@@ -103,10 +103,10 @@ i.k{color:#ff7ab6}i.s{color:#ffd166}i.c{color:#6f7d91}i.n{color:#7ee0c3}i.f{colo
 .route.end .arrive{opacity:1;transform:none}
 .route.end .fill{animation:glow 1.8s ease-in-out infinite}
 .route.party .train{animation:hop .45s ease-out .55s 3}
-.route .cf{position:absolute;top:20px;width:9px;height:14px;border-radius:2px;pointer-events:none;animation:cf 1.6s cubic-bezier(.2,.6,.4,1) forwards}
+.route .cf{position:absolute;top:20px;width:9px;height:14px;border-radius:2px;pointer-events:none;opacity:0;animation:cf 1.6s cubic-bezier(.2,.6,.4,1) both}
 @keyframes hop{50%{transform:translateY(-12px) rotate(-4deg)}}
 @keyframes glow{50%{box-shadow:0 0 22px color-mix(in srgb,var(--green) 70%,transparent)}}
-@keyframes cf{0%{transform:translate(0,0) rotate(0);opacity:1}55%{transform:translate(calc(var(--dx)*.8),var(--dy)) rotate(calc(var(--r)*.6));opacity:1}100%{transform:translate(var(--dx),calc(var(--dy) + 140px)) rotate(var(--r));opacity:0}}
+@keyframes cf{0%{transform:translate(0,0) rotate(0);opacity:0}6%{opacity:1}55%{transform:translate(calc(var(--dx)*.8),var(--dy)) rotate(calc(var(--r)*.6));opacity:1}100%{transform:translate(var(--dx),calc(var(--dy) + 140px)) rotate(var(--r));opacity:0}}
 .prog{display:flex;justify-content:space-between;color:var(--mute);font-size:14px}
 .prog b{color:var(--ink)}
 .weeks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:18px}
