@@ -15,6 +15,7 @@
    LAYOUT sticky section nav; map + station panel; then guide, concepts, lab, cards, project, route, quiz, glossary */
 :root{color-scheme:dark;--bg:#0b0e14;--panel:#121823;--panel2:#0e131c;--rule:#232c3a;--ink:#eef2f7;--mute:#9aa6b6;--red:#ff4d3d;--blue:#3d8bff;--amber:#ffb400;--green:#18c26e;--grey:#8b95a5}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
 .band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));scroll-margin-top:50px}
@@ -248,6 +249,91 @@ i.k{color:#ff7ab6}i.s{color:#ffd166}i.c{color:#6f7d91}i.n{color:#7ee0c3}i.f{colo
 ul.res{list-style:none;padding:0;margin:14px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22em),1fr));gap:4px 28px}
 ul.res li{padding:10px 0;border-bottom:1px solid var(--rule);font-size:15px}
 ul.res span{color:var(--mute)}
+.topnav a.hot{color:var(--green)}
+.shift{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:20px}
+.shift>div{background:var(--panel);border:1px solid var(--rule);border-radius:14px;padding:18px 20px}
+.shift ul{margin:8px 0 0;padding:0;list-style:none}
+.shift li{padding:8px 0 8px 26px;position:relative;border-top:1px solid var(--rule);font-size:15px;color:#d5dce6}
+.shift li:first-child{border-top:0}
+.shift li::before{position:absolute;left:2px;top:8px;font-weight:800}
+.have h3{color:var(--green)}.have li::before{content:"✓";color:var(--green)}
+.gap h3{color:var(--amber)}.gap li::before{content:"+";color:var(--amber)}
+.subh{font-size:23px;margin:52px 0 6px;display:flex;align-items:center;gap:12px}
+.subh i{font-style:normal;flex:none;width:32px;height:32px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-size:15px}
+.ritmo{max-width:720px;margin:16px 0}
+.ritmo button{padding:10px 14px;font-size:15px;text-align:left;white-space:normal;flex:1 1 180px}
+.ritmo small{display:block;font-weight:400;font-size:13px;opacity:.85}
+.wplan{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.wday{background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:12px;font-size:13.5px;color:#d5dce6;transition:border-color .3s}
+.wday b{display:block;font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
+.wday strong{display:block;font-size:22px;color:var(--ink);margin:2px 0 4px}
+.wday.off strong{color:var(--mute)}
+.wday.now{border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green)}
+.wsum{color:var(--mute);font-size:14px;margin-top:10px}
+.wsum b{color:var(--ink)}
+.trk{display:grid;grid-template-columns:minmax(0,330px) minmax(0,1fr);gap:20px;margin-top:16px;align-items:start}
+.tbox{background:var(--panel);border:1px solid var(--rule);border-radius:16px;padding:18px;display:grid;gap:12px;justify-items:center;text-align:center}
+.tday{font-weight:800;font-size:17px}
+.ring{position:relative;width:150px;height:150px}
+.ring svg{transform:rotate(-90deg);display:block}
+.ring circle{fill:none;stroke-width:12}
+.ring .bg{stroke:var(--panel2)}
+.ring .fg{stroke:var(--green);stroke-linecap:round;transition:stroke-dashoffset .6s cubic-bezier(.4,.2,.2,1)}
+.ring div{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.ring b{font-size:36px;line-height:1;font-weight:800}
+.ring span{font-size:13px;color:var(--mute)}
+.ring.hit .fg{stroke:url(#rgrad)}
+#tmsg{color:var(--mute);font-size:14px;min-height:21px}
+#tmsg.ok{color:var(--green);font-weight:800}
+.qadd{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.qadd .btn{padding:7px 11px}
+.note-in{width:100%;background:var(--panel2);border:1px solid var(--rule);border-radius:10px;color:var(--ink);font:14px Figtree,sans-serif;padding:10px 12px}
+.note-in:focus{outline:none;border-color:var(--blue)}
+.timer{width:100%;border-top:1px solid var(--rule);padding-top:14px}
+.timer small{color:var(--mute);display:block}
+.timer b{display:block;font:600 42px "JetBrains Mono",monospace;margin:2px 0 8px;transition:color .3s}
+.timer.run b{color:var(--green)}.timer.pause b{color:var(--amber)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:10px}
+.kpi{background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:12px 14px}
+.kpi b{display:block;font-size:26px;font-weight:800;line-height:1.15;letter-spacing:-.01em}
+.kpi span{color:var(--mute);font-size:13px}
+.heatw{margin-top:12px;background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:14px}
+.heatw h4{margin:0 0 10px;font-size:14px;color:var(--mute);font-weight:600}
+.heats{display:flex;gap:6px;overflow-x:auto;padding:2px}
+.hrows{display:grid;grid-template-rows:repeat(7,15px);gap:3px;font-size:10.5px;color:var(--mute);line-height:15px}
+.heat{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,15px);grid-auto-columns:15px;gap:3px;width:max-content}
+.heat button{width:15px;height:15px;border-radius:3px;border:0;padding:0;background:#1a2230;cursor:pointer;transition:transform .15s}
+.heat button:hover{transform:scale(1.25)}
+.heat .l1,.hleg .l1{background:#0f4a2e}.heat .l2,.hleg .l2{background:#147a40}.heat .l3,.hleg .l3{background:#17a557}.heat .l4,.hleg .l4{background:#2be07f}
+.heat .fut{visibility:hidden}
+.heat .td{box-shadow:inset 0 0 0 2px var(--amber)}
+.heat .sel{outline:2px solid var(--ink);outline-offset:1px}
+.hleg{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--mute);font-size:12.5px;margin-top:10px}
+.hleg i{display:inline-block;width:11px;height:11px;border-radius:2px;margin:0 2px;vertical-align:-1px;background:#1a2230}
+.recent{list-style:none;padding:0;margin:12px 0 0}
+.recent li{display:flex;gap:12px;padding:8px 2px;border-bottom:1px solid var(--rule);font-size:14.5px;color:#d5dce6}
+.recent b{width:96px;flex:none;color:var(--mute);font-weight:600}
+.recent em{font-style:normal;color:var(--green);font-weight:800;width:62px;flex:none}
+.tkio{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px;color:var(--mute);font-size:13px}
+.ovr{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline;margin-top:12px;font-size:15px;color:var(--mute)}
+.ovr b{color:var(--ink)}
+.phases{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;margin-top:16px}
+.phase h4{margin:4px 0 0;font-size:19px}
+.phase .meta{color:var(--mute);font-size:13px;display:block;margin:2px 0 10px}
+.pbar{height:6px;border-radius:3px;background:var(--panel2);overflow:hidden;margin-bottom:6px}
+.pbar i{display:block;height:100%;background:var(--c);width:0;transition:width .5s}
+.phase.cur{box-shadow:0 0 0 1px var(--c),0 0 28px -8px var(--c)}
+.phase .now{float:right;background:var(--c);color:#0b0e14;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;text-transform:uppercase;letter-spacing:.05em}
+.phase label .pill{padding:1px 7px;font-size:12px;margin-left:4px;vertical-align:1px}
+.projs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:14px;margin-top:16px}
+.projc{background:var(--panel);border:1px solid var(--rule);border-left:4px solid var(--c);border-radius:12px;padding:16px 18px;transition:transform .2s}
+.projc:hover{transform:translateY(-3px)}
+.projc small{color:var(--c);font-weight:800;font-size:13px}
+.projc h4{margin:2px 0 8px;font-size:18px}
+.projc p{font-size:14.5px;color:#d5dce6;margin:0 0 10px}
+.projc code{font-size:12.5px;color:var(--mute)}
+@media(max-width:900px){.shift,.trk{grid-template-columns:1fr}.wplan{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:520px){.wplan{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:900px){.panel,.lab,.cgrid,.pgrid{grid-template-columns:1fr}.weeks{grid-template-columns:repeat(2,minmax(0,1fr))}.clist{flex-direction:row;overflow-x:auto}.clist button{white-space:nowrap}}
 @media(max-width:760px){.hint{display:block}.top{grid-template-columns:1fr}.codes{grid-template-columns:1fr}}
 @media(max-width:520px){.weeks,.ua{grid-template-columns:1fr}.stats{gap:18px}.stats b{font-size:30px}}
@@ -257,7 +343,7 @@ ul.res span{color:var(--mute)}
 <body>
 
 <nav class="topnav" aria-label="Seções"><div>
-  <a href="#mapa">Mapa</a><a href="#qual">Qual usar?</a><a href="#fundamentos">Fundamentos</a><a href="#lab">Laboratório</a><a href="#cartas">SQL → pandas</a><a href="#projeto">Projeto completo</a><a href="#roteiro">Roteiro</a><a href="#quiz">Quiz</a><a href="#glossario">Glossário</a><a href="#estudar">Onde estudar</a>
+  <a href="#mapa">Mapa</a><a href="#qual">Qual usar?</a><a href="#fundamentos">Fundamentos</a><a href="#lab">Laboratório</a><a href="#cartas">SQL → pandas</a><a href="#projeto">Projeto completo</a><a href="#roteiro">Roteiro</a><a href="#carreira" class="hot">Carreira: DBA → Eng. de Dados</a><a href="#quiz">Quiz</a><a href="#glossario">Glossário</a><a href="#estudar">Onde estudar</a>
 </div></nav>
 
 <section class="band" id="mapa"><div class="wrap">
@@ -376,6 +462,83 @@ ul.res span{color:var(--mute)}
   </div>
   <div class="prog"><span id="ptext"></span><span>Fim da linha: seu painel no ar · <button class="linkbtn" id="reset">recomeçar</button></span></div>
   <div class="weeks" id="weeks"></div>
+</div></section>
+
+<section class="band sec" id="carreira"><div class="wrap">
+  <h2>De DBA a engenheiro de dados</h2>
+  <p class="lead">Um plano de transição em 6 fases, com quanto estudar por dia, um registro dos dias estudados e uma trilha para ir marcando. Você não começa do zero: boa parte do caminho é o que você já faz todo dia.</p>
+  <div class="shift">
+    <div class="have"><h3>O que você já traz do DBA</h3><ul>
+      <li>SQL avançado e tuning de consulta: a base de todo pipeline</li>
+      <li>Modelagem relacional, chaves e integridade</li>
+      <li>Backup, recuperação e rotina de madrugada: vira confiabilidade de pipeline</li>
+      <li>Segurança, permissões e auditoria</li>
+      <li>Conhecer os sistemas e as fontes de dados da empresa, que é o que mais demora a aprender</li>
+      <li>Monitorar e reagir a alertas: vira observabilidade de dados</li>
+    </ul></div>
+    <div class="gap"><h3>O que falta construir</h3><ul>
+      <li>Python para dados e Git no dia a dia</li>
+      <li>Modelagem analítica (dimensional) em vez de transacional</li>
+      <li>Orquestração (Airflow) e transformação como código (dbt)</li>
+      <li>Processamento distribuído (Spark) e formatos de lake (Parquet, Iceberg)</li>
+      <li>Uma nuvem (AWS ou Azure), Docker e CI/CD</li>
+      <li>Testes e qualidade de dados, e um portfólio que mostre tudo isso</li>
+    </ul></div>
+  </div>
+
+  <h3 class="subh"><i>1</i>Quanto estudar</h3>
+  <p class="lead">A trilha inteira dá cerca de 260 horas. Escolha um ritmo que caiba na sua rotina; a meta diária, a semana-tipo e a previsão de término se ajustam sozinhas.</p>
+  <div class="seg ritmo" id="ritmo"></div>
+  <div class="wplan" id="wplan"></div>
+  <p class="wsum" id="wsum"></p>
+
+  <h3 class="subh"><i>2</i>Registro de estudo</h3>
+  <p class="lead">Anote os minutos de cada dia, ou use o timer: cada sessão de foco concluída entra sozinha no dia de hoje. Clique num quadrado do calendário para ver ou corrigir outro dia.</p>
+  <div class="trk">
+    <div class="tbox">
+      <div class="tday" id="tday"></div>
+      <div class="ring" id="ring"><svg width="150" height="150" viewBox="0 0 150 150"><defs><linearGradient id="rgrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#18c26e"/><stop offset="1" stop-color="#3d8bff"/></linearGradient></defs><circle class="bg" cx="75" cy="75" r="62"/><circle class="fg" id="rfg" cx="75" cy="75" r="62" stroke-dasharray="389.6" stroke-dashoffset="389.6"/></svg><div><b id="rmin">0</b><span id="rtgt"></span></div></div>
+      <div id="tmsg"></div>
+      <div class="qadd"><button class="btn" data-add="-15">−15</button><button class="btn" data-add="15">+15 min</button><button class="btn" data-add="30">+30 min</button><button class="btn" data-add="60">+1 h</button></div>
+      <input class="note-in" id="tnote" placeholder="O que estudou? (ex.: window functions)" maxlength="140" aria-label="Anotação do dia">
+      <div class="timer" id="timer"><small id="tmlab">Sessão de foco (Pomodoro 25 + 5)</small><b id="tmclock">25:00</b><div class="qadd"><button class="btn run" id="tmgo">▶ Começar foco</button><button class="btn" id="tmstop" hidden>■ Parar e registrar</button></div></div>
+    </div>
+    <div>
+      <div class="kpis" id="kpis"></div>
+      <div class="heatw">
+        <h4>Últimos 6 meses</h4>
+        <div class="heats"><div class="hrows"><span>Seg</span><span></span><span>Qua</span><span></span><span>Sex</span><span></span><span>Dom</span></div><div class="heat" id="heat"></div></div>
+        <div class="hleg"><span>borda amarela = hoje · clique para escolher o dia</span><span>menos <i></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i> mais</span></div>
+      </div>
+      <ul class="recent" id="recent"></ul>
+      <div class="tkio"><button class="btn" id="tkexp">Baixar meu progresso</button><button class="btn" id="tkimp">Carregar progresso</button><input type="file" id="tkfile" accept=".json,application/json" hidden><span>O progresso fica salvo só neste navegador; baixe um backup para levar para outro PC.</span></div>
+    </div>
+  </div>
+
+  <h3 class="subh"><i>3</i>A trilha</h3>
+  <p class="lead">Seis fases, uma de cada vez. As semanas de cada fase seguem o ritmo escolhido acima. Marque os tópicos conforme concluir; as estações coloridas abrem o assunto no mapa.</p>
+  <div class="ovr"><span id="ovtext"></span><span id="ovcur"></span></div>
+  <div class="sbar"><i id="ovbar"></i></div>
+  <div class="phases" id="phases"></div>
+
+  <h3 class="subh"><i>4</i>Projetos para o portfólio</h3>
+  <p class="lead">Recrutador de dados olha o GitHub. Dois ou três projetos bem documentados valem mais que muitos certificados.</p>
+  <div class="projs" id="projs"></div>
+
+  <h3 class="subh"><i>5</i>Dicas de estudo</h3>
+  <div class="tips" id="stips"></div>
+
+  <h3 class="subh"><i>6</i>Material da transição</h3>
+  <ul class="res">
+    <li><a href="https://github.com/DataTalksClub/data-engineering-zoomcamp">Data Engineering Zoomcamp</a> <span>· curso gratuito completo, do Docker ao Spark</span></li>
+    <li><a href="https://www.oreilly.com/library/view/fundamentals-of-data/9781098108298/">Fundamentals of Data Engineering</a> <span>· Reis e Housley, o mapa da profissão</span></li>
+    <li><a href="https://www.kimballgroup.com/data-warehouse-business-intelligence-resources/books/data-warehouse-dw-toolkit/">The Data Warehouse Toolkit</a> <span>· Kimball, a bíblia da modelagem dimensional</span></li>
+    <li><a href="https://learn.getdbt.com/">dbt Learn</a> <span>· cursos gratuitos de dbt</span></li>
+    <li><a href="https://academy.astronomer.io/">Astronomer Academy</a> <span>· cursos gratuitos de Airflow</span></li>
+    <li><a href="https://spark.apache.org/docs/latest/api/python/getting_started/index.html">PySpark: primeiros passos</a> <span>· documentação oficial</span></li>
+    <li><a href="https://dataintensive.net/">Designing Data-Intensive Applications</a> <span>· Kleppmann, para entender sistemas de dados a fundo</span></li>
+    <li><a href="https://iceberg.apache.org/docs/latest/">Apache Iceberg</a> <span>· documentação do table format</span></li>
+  </ul>
 </div></section>
 
 <section class="band sec" id="quiz"><div class="wrap">
@@ -1363,7 +1526,7 @@ function party(){
   }
 }
 function prog(){
-  const all=[...document.querySelectorAll(".week input")],n=all.filter(x=>x.checked).length,pct=n/all.length*100,end=n===all.length;
+  const all=[...document.querySelectorAll("#weeks input")],n=all.filter(x=>x.checked).length,pct=n/all.length*100,end=n===all.length;
   $("fill").style.width=pct+"%";
   $("rtrain").style.left=`calc(28px + (100% - 56px) * ${pct/100})`;
   $("ptext").innerHTML=end?`<b>${n} de ${all.length}</b> tarefas feitas. Parabéns!`:`<b>${n} de ${all.length}</b> tarefas feitas`;
@@ -1373,8 +1536,270 @@ function prog(){
   save(KEY,all.filter(x=>x.checked).map(x=>x.id));
 }
 $("weeks").addEventListener("change",prog);
-$("reset").addEventListener("click",()=>{document.querySelectorAll(".week input").forEach(x=>x.checked=false);prog()});
+$("reset").addEventListener("click",()=>{document.querySelectorAll("#weeks input").forEach(x=>x.checked=false);prog()});
 prog();
+
+/* ---------- carreira: ritmo, registro de estudo, trilha ---------- */
+const TK="mapa-python-estudo",PLAN_H=260;
+const T=load(TK,{ritmo:"rec",log:{}});
+if(!T.log||typeof T.log!=="object")T.log={};
+const RIT={
+ leve:{n:"Leve",m:[0,45,45,45,45,0,120]},
+ rec:{n:"Recomendado",m:[0,60,60,60,60,60,180]},
+ int:{n:"Intenso",m:[90,90,90,90,90,90,180]}
+};
+if(!RIT[T.ritmo])T.ritmo="rec";
+const DN=["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];
+const ACT=["Leitura e revisão da semana","Conceito novo: teoria + exercício","Praticar o conceito de ontem","Conceito novo: teoria + exercício","Aplicar no projeto da fase","Revisão leve e anotar as dúvidas","Bloco longo: projeto da fase"];
+const weekMin=()=>RIT[T.ritmo].m.reduce((a,b)=>a+b,0);
+const dkey=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const kd=k=>{const [y,m,d]=k.split("-").map(Number);return new Date(y,m-1,d)};
+const today0=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
+const mins=k=>(T.log[k]&&T.log[k].m)||0;
+const target=d=>RIT[T.ritmo].m[d.getDay()];
+const fmtM=m=>m>=60?`${Math.floor(m/60)} h${m%60?` ${m%60}`:""}`:`${m} min`;
+const fmtD=d=>d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"});
+const monday=d=>{const x=new Date(d);x.setDate(x.getDate()-(x.getDay()+6)%7);return x};
+let selDay=dkey(today0());
+const saveT=()=>save(TK,T);
+
+function addMin(k,v){
+  const e=T.log[k]||{m:0,n:""};
+  e.m=Math.max(0,Math.min(720,e.m+v));
+  if(!e.m&&!e.n)delete T.log[k];else T.log[k]=e;
+  saveT();renderT();
+}
+function curStreak(){
+  const d=today0();let n=0;
+  if(!mins(dkey(d)))d.setDate(d.getDate()-1);
+  for(let i=0;i<2000;i++){
+    if(mins(dkey(d))>0)n++;else if(target(d)>0)break;
+    d.setDate(d.getDate()-1);
+  }
+  return n;
+}
+function bestStreak(){
+  const ks=Object.keys(T.log).filter(k=>mins(k)>0).sort();
+  if(!ks.length)return 0;
+  const d=kd(ks[0]),end=today0();let run=0,best=0;
+  while(d<=end){
+    if(mins(dkey(d))>0){run++;best=Math.max(best,run)}else if(target(d)>0)run=0;
+    d.setDate(d.getDate()+1);
+  }
+  return best;
+}
+
+function renderRitmo(){
+  $("ritmo").innerHTML=Object.entries(RIT).map(([k,r])=>{
+    const h=r.m.reduce((a,b)=>a+b,0)/60,meses=Math.round(PLAN_H/h/4.345);
+    return `<button data-r="${k}" aria-pressed="${k===T.ritmo}">${r.n}<small>~${h.toLocaleString("pt-BR",{maximumFractionDigits:1})} h por semana · trilha em ~${meses} meses</small></button>`;
+  }).join("");
+  const td=today0().getDay();
+  $("wplan").innerHTML=[1,2,3,4,5,6,0].map(i=>{
+    const m=RIT[T.ritmo].m[i];
+    return `<div class="wday${m?"":" off"}${i===td?" now":""}"><b>${DN[i]}${i===td?" · hoje":""}</b><strong>${m?fmtM(m):"folga"}</strong>${m?ACT[i]:"Descanso também é plano."}</div>`;
+  }).join("");
+  $("wsum").innerHTML=`Total: <b>${fmtM(weekMin())} por semana</b>. Dica: marque esses horários na agenda como compromisso fixo.`;
+}
+
+function renderT(){
+  const t0=today0(),tk=dkey(t0),sd=kd(selDay),m=mins(selDay),tg=target(sd);
+  $("tday").textContent=selDay===tk?`Hoje · ${DN[sd.getDay()]} ${fmtD(sd)}`:`${DN[sd.getDay()]} ${fmtD(sd)}`;
+  const pct=tg?Math.min(1,m/tg):(m?1:0);
+  $("rfg").style.strokeDashoffset=String(389.6*(1-pct));
+  $("ring").classList.toggle("hit",tg>0&&m>=tg);
+  $("rmin").textContent=m;
+  $("rtgt").textContent=tg?`de ${tg} min`:"dia de folga";
+  const msg=$("tmsg");
+  msg.className=tg&&m>=tg?"ok":"";
+  msg.textContent=tg?(m>=tg?"Meta do dia batida!":`faltam ${tg-m} min para a meta`):(m?"Estudou na folga: bônus!":"Folga planejada");
+  const nt=$("tnote");if(document.activeElement!==nt)nt.value=(T.log[selDay]&&T.log[selDay].n)||"";
+  /* números */
+  const total=Object.keys(T.log).reduce((a,k)=>a+mins(k),0);
+  const ws=monday(t0);let wk=0;for(let i=0;i<7;i++){const d=new Date(ws);d.setDate(d.getDate()+i);wk+=mins(dkey(d))}
+  let l28=0;for(let i=0;i<28;i++){const d=new Date(t0);d.setDate(d.getDate()-i);l28+=mins(dkey(d))}
+  const avg=l28/4,useAvg=avg>=60,pace=useAvg?avg:weekMin();
+  const rest=Math.max(0,PLAN_H*60-total),fim=new Date(t0);fim.setDate(fim.getDate()+Math.ceil(rest/pace*7));
+  const days=Object.keys(T.log).filter(k=>mins(k)>0).length;
+  const K=[
+   [`${curStreak()} dia${curStreak()===1?"":"s"}`,"sequência atual (folgas não quebram)"],
+   [`${bestStreak()}`,"maior sequência"],
+   [`${days}`,"dias estudados"],
+   [`${(total/60).toLocaleString("pt-BR",{maximumFractionDigits:1})} h`,`de ~${PLAN_H} h da trilha (${Math.min(100,Math.round(total/60/PLAN_H*100))}%)`],
+   [`${fmtM(wk)}`,`nesta semana, meta ${fmtM(weekMin())}`],
+   [rest?fim.toLocaleDateString("pt-BR",{month:"short",year:"numeric"}).replace(". de "," ").replace(" de "," "):"concluída!",rest?(useAvg?"previsão de término no seu ritmo real":"previsão de término no ritmo escolhido"):"trilha de horas completa"]
+  ];
+  $("kpis").innerHTML=K.map(k=>`<div class="kpi"><b>${esc(k[0])}</b><span>${esc(k[1])}</span></div>`).join("");
+  /* calendário */
+  const start=monday(t0);start.setDate(start.getDate()-25*7);
+  let h="";
+  for(let i=0;i<26*7;i++){
+    const d=new Date(start);d.setDate(d.getDate()+i);
+    const k=dkey(d),v=mins(k),fut=d>t0;
+    const lv=v===0?"":v<30?"l1":v<60?"l2":v<90?"l3":"l4";
+    h+=`<button class="${lv}${fut?" fut":""}${k===tk?" td":""}${k===selDay?" sel":""}" data-d="${k}" title="${DN[d.getDay()]} ${fmtD(d)}: ${v?fmtM(v):"sem estudo"}"${fut?' tabindex="-1" disabled':""}></button>`;
+  }
+  $("heat").innerHTML=h;
+  /* últimos registros */
+  const rec=Object.keys(T.log).filter(k=>mins(k)>0).sort().reverse().slice(0,6);
+  $("recent").innerHTML=rec.length?rec.map(k=>{const d=kd(k);return `<li><b>${DN[d.getDay()]} ${fmtD(d)}</b><em>${fmtM(mins(k))}</em><span>${esc(T.log[k].n||"")}</span></li>`}).join(""):`<li><span class="none">Nenhum dia registrado ainda. Comece hoje: +15 min já conta.</span></li>`;
+}
+
+$("ritmo").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;T.ritmo=b.dataset.r;saveT();renderRitmo();renderT();renderPhases()});
+document.querySelector(".tbox").addEventListener("click",e=>{const b=e.target.closest("[data-add]");if(b)addMin(selDay,+b.dataset.add)});
+$("tnote").addEventListener("input",e=>{
+  const v=e.target.value.slice(0,140),cur=T.log[selDay]||{m:0,n:""};
+  cur.n=v;if(!cur.m&&!cur.n)delete T.log[selDay];else T.log[selDay]=cur;
+  saveT();
+});
+$("tnote").addEventListener("change",renderT);
+$("heat").addEventListener("click",e=>{const b=e.target.closest("button");if(b&&!b.disabled){selDay=b.dataset.d;renderT()}});
+
+/* timer pomodoro: o foco concluído entra no dia de hoje */
+const FOCO=25,PAUSA=5,TITLE=document.title;
+const tm={mode:null,start:0,end:0,iv:0};
+function beep(){
+  try{const a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();
+  o.frequency.value=880;o.connect(g);g.connect(a.destination);
+  g.gain.setValueAtTime(.15,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.7);
+  o.start();o.stop(a.currentTime+.7)}catch(_){}
+}
+function tmStart(mode){
+  tm.mode=mode;tm.start=Date.now();tm.end=tm.start+(mode==="foco"?FOCO:PAUSA)*60000;
+  clearInterval(tm.iv);tm.iv=setInterval(tmTick,500);
+  $("tmgo").hidden=true;$("tmstop").hidden=false;
+  $("tmstop").textContent=mode==="foco"?"■ Parar e registrar":"Pular a pausa";
+  $("timer").className="timer "+(mode==="foco"?"run":"pause");
+  $("tmlab").textContent=mode==="foco"?"Foco: celular longe, uma coisa só":"Pausa: levante, beba água";
+  tmTick();
+}
+function tmIdle(){
+  clearInterval(tm.iv);tm.mode=null;
+  $("tmgo").hidden=false;$("tmstop").hidden=true;
+  $("timer").className="timer";$("tmclock").textContent=`${FOCO}:00`;
+  $("tmlab").textContent="Sessão de foco (Pomodoro 25 + 5)";
+  document.title=TITLE;
+}
+function tmTick(){
+  const left=Math.max(0,tm.end-Date.now()),s=Math.ceil(left/1000);
+  const txt=`${String(Math.floor(s/60)).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`;
+  $("tmclock").textContent=txt;document.title=`${txt} · ${tm.mode==="foco"?"foco":"pausa"}`;
+  if(left<=0){
+    beep();
+    if(tm.mode==="foco"){selDay=dkey(today0());addMin(selDay,FOCO);tmStart("pausa")}
+    else tmIdle();
+  }
+}
+$("tmgo").addEventListener("click",()=>tmStart("foco"));
+$("tmstop").addEventListener("click",()=>{
+  if(tm.mode==="foco"){const el=Math.floor((Date.now()-tm.start)/60000);if(el>=1){selDay=dkey(today0());addMin(selDay,el)}}
+  tmIdle();
+});
+
+/* backup do progresso (tudo do mapa: estações, roteiro, quiz, estudo, trilha) */
+$("tkexp").addEventListener("click",()=>{
+  const data={};
+  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith("mapa-python"))data[k]=localStorage.getItem(k)}
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:"application/json"}));
+  a.download=`mapa-python-progresso-${dkey(today0())}.json`;a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+});
+$("tkimp").addEventListener("click",()=>$("tkfile").click());
+$("tkfile").addEventListener("change",e=>{
+  const f=e.target.files[0];if(!f)return;
+  f.text().then(t=>{
+    const o=JSON.parse(t);let n=0;
+    for(const k in o)if(k.startsWith("mapa-python")&&typeof o[k]==="string"){localStorage.setItem(k,o[k]);n++}
+    if(!n)throw new Error("vazio");
+    location.reload();
+  }).catch(()=>alert("Arquivo inválido: use o arquivo gerado em \"Baixar meu progresso\"."));
+});
+
+/* trilha em 6 fases */
+const PH=[
+ {c:"var(--red)",t:"Base de engenheiro",h:40,it:[
+  ["Completar o Roteiro de 4 semanas deste mapa",["pandas"]],
+  ["Git e GitHub: commit, branch, merge e pull request; todo script versionado",[]],
+  ["Terminal Linux: navegar, permissões, ssh, variáveis de ambiente e cron",[]],
+  ["Python intermediário: funções, módulos, tratamento de erro e logging",["logging"]],
+  ["Ler e gravar Parquet com pandas e polars",["polars"]]]},
+ {c:"var(--blue)",t:"SQL analítico e modelagem",h:35,it:[
+  ["OLTP x OLAP: por que o modelo do sistema transacional não serve para análise",[]],
+  ["Modelagem dimensional (Kimball): fato, dimensão, grão e esquema estrela",[]],
+  ["Dimensões que mudam com o tempo: SCD tipo 1 e tipo 2",[]],
+  ["SQL analítico a fundo: window functions, CTEs e GROUPING SETS",[]],
+  ["Arquitetura medallion: bronze, prata e ouro",["trino"]]]},
+ {c:"var(--amber)",t:"Pipelines e orquestração",h:60,it:[
+  ["ETL x ELT, carga full x incremental e idempotência (rodar duas vezes dá o mesmo resultado)",[]],
+  ["Carga incremental por marca d'água (data de alteração) e noções de CDC",["SQLAlchemy"]],
+  ["Airflow: DAGs, tasks, agendamento, retries e backfill",["APScheduler"]],
+  ["dbt: models, ref, sources, materializações, testes e documentação",["Jinja2"]],
+  ["Qualidade de dados: testes de nulo, unicidade, volume e frescor",[]]]},
+ {c:"var(--green)",t:"Big data e lakehouse",h:50,it:[
+  ["Parquet a fundo: formato colunar, particionamento e compactação",["polars"]],
+  ["Table formats: Iceberg e Delta (snapshots, time travel, evolução de schema)",["pyiceberg"]],
+  ["Spark com PySpark: transformações x ações, partições, shuffle e joins",[]],
+  ["Motores SQL de lake (Trino, Athena) e custo por consulta",["trino"]],
+  ["Streaming na teoria: Kafka, eventos e garantias de entrega",[]]]},
+ {c:"#b18cff",t:"Cloud e infraestrutura",h:45,it:[
+  ["Escolher uma nuvem (AWS ou Azure) e aprender armazenamento, permissões (IAM), rede e custo",[]],
+  ["Serviços de dados da nuvem escolhida (AWS: S3, Glue, Athena · Azure: ADLS, Data Factory, Fabric)",[]],
+  ["Docker e docker compose: subir Airflow e um banco localmente",[]],
+  ["CI/CD com GitHub Actions: rodar testes e dbt a cada commit",[]],
+  ["Infra como código na prática: criar um bucket e um banco com Terraform",[]]]},
+ {c:"var(--ink)",t:"Portfólio e transição",h:30,it:[
+  ["Projeto 1 no GitHub com README, diagrama e instruções para rodar",[]],
+  ["Projeto 2 juntando Airflow, dbt e lake",[]],
+  ["Certificação (opcional): AWS Data Engineer Associate, Microsoft DP-700 ou Databricks Data Engineer Associate",[]],
+  ["Currículo e LinkedIn de engenheiro de dados: projetos e resultados na frente",[]],
+  ["Treinar entrevista: SQL ao vivo, modelagem e desenho de pipeline",[]],
+  ["Propor ao gestor um pipeline real para você assumir na empresa",[]]]}
+];
+const CK="mapa-python-carreira";
+const cdone=new Set(load(CK,[]));
+function renderPhases(){
+  const wh=weekMin()/60;let acc=0,cur=-1;
+  PH.forEach((p,i)=>{if(cur<0&&!p.it.every((_,j)=>cdone.has(`c${i}${j}`)))cur=i});
+  $("phases").innerHTML=PH.map((p,i)=>{
+    const w0=Math.floor(acc/wh)+1;acc+=p.h;const w1=Math.max(w0,Math.ceil(acc/wh));
+    const n=p.it.filter((_,j)=>cdone.has(`c${i}${j}`)).length;
+    return `<div class="week phase${i===cur?" cur":""}" style="--c:${p.c}">${i===cur?`<span class="now">você está aqui</span>`:""}<small>Fase ${i+1}</small><h4>${esc(p.t)}</h4><span class="meta">Semanas ${w0}–${w1} · ~${p.h} h · ${n} de ${p.it.length} tópicos</span><div class="pbar"><i style="width:${n/p.it.length*100}%"></i></div>${p.it.map((t,j)=>`<label><input type="checkbox" data-c="c${i}${j}"${cdone.has(`c${i}${j}`)?" checked":""}><span>${esc(t[0])}${t[1].map(pill).join("")}</span></label>`).join("")}</div>`;
+  }).join("");
+  const tot=PH.reduce((a,p)=>a+p.it.length,0),dn=cdone.size;
+  $("ovtext").innerHTML=`<b>${dn} de ${tot}</b> tópicos concluídos (${Math.round(dn/tot*100)}%)`;
+  $("ovcur").innerHTML=cur<0?`<b>Trilha completa. Hora de mandar currículo!</b>`:`Fase atual: <b>${cur+1} · ${esc(PH[cur].t)}</b>`;
+  $("ovbar").style.width=`${dn/tot*100}%`;
+}
+$("phases").addEventListener("change",e=>{
+  const c=e.target.dataset.c;if(!c)return;
+  if(e.target.checked)cdone.add(c);else cdone.delete(c);
+  save(CK,[...cdone]);renderPhases();
+});
+
+const PROJS=[
+ ["var(--blue)","Projeto 1","Do banco relacional ao lake","Extraia tabelas do Oracle e do SQL Server com carga incremental, grave em Parquet/Iceberg nas camadas bronze, prata e ouro e consulte pelo Trino. Mostra que você sabe mover dados com segurança, o que um DBA já domina.","oracledb · pyodbc · Parquet · Iceberg · Trino"],
+ ["var(--amber)","Projeto 2","Monitor de bancos orquestrado","Uma DAG diária coleta tamanho, crescimento, backups e queries lentas de todos os bancos, grava no lake e alerta quando algo foge do normal. Junta a sua experiência de DBA com orquestração.","Airflow · Python · SQL Server · Oracle · Streamlit"],
+ ["var(--green)","Projeto 3","Data warehouse com dbt","Um esquema estrela (fato + dimensões, com uma SCD tipo 2) construído em dbt, com testes de qualidade e a documentação publicada no GitHub Pages.","dbt · modelagem dimensional · testes"],
+ ["#b18cff","Projeto 4","Pipeline na nuvem","Dados públicos (por exemplo, dados abertos do governo) chegando num bucket, transformados e servidos num painel, com a infraestrutura criada por código e o deploy automático.","AWS ou Azure · Terraform · GitHub Actions · Docker"]
+];
+$("projs").innerHTML=PROJS.map(p=>`<div class="projc" style="--c:${p[0]}"><small>${p[1]}</small><h4>${esc(p[2])}</h4><p>${esc(p[3])}</p><code>${esc(p[4])}</code></div>`).join("");
+
+const STIPS=[
+ ["var(--green)","Constância vence intensidade","1 hora todo dia rende mais que 7 horas no domingo. O cérebro fixa no intervalo entre as sessões."],
+ ["var(--blue)","Horário fixo na agenda","Mesmo horário, celular em outro cômodo, Pomodoro de 25 + 5. Estudo que depende de \"sobrar tempo\" não acontece."],
+ ["var(--amber)","20% teoria, 80% prática","Leu um conceito? Implemente no mesmo dia, nem que seja um exemplo pequeno."],
+ ["var(--red)","Um projeto âncora","Tudo o que estudar vira peça do mesmo projeto. No fim da trilha ele é o seu portfólio."],
+ ["var(--green)","Seu trabalho é o laboratório","Automatize uma rotina real de DBA com as ferramentas novas. Isso vira experiência para contar na entrevista."],
+ ["var(--blue)","Escreva o que aprendeu","Anotação do dia, README, post curto no LinkedIn. Explicar é a forma mais rápida de descobrir o que você ainda não entendeu."],
+ ["var(--amber)","Revise em 1, 7 e 30 dias","Use o registro acima: volte nos assuntos de uma semana e de um mês atrás antes de começar algo novo."],
+ ["var(--red)","Uma fase por vez","Não abra cinco cursos. Cloud só depois da base: sem SQL analítico e pipeline, a nuvem vira só clicar em botão."],
+ ["var(--green)","Travou 30 minutos? Peça ajuda","Pergunte ao Claude, a um fórum ou a um colega, anote a resposta e siga. Insistir sozinho por horas só desanima."],
+ ["var(--blue)","Folga também é plano","Um dia livre por semana evita largar tudo no segundo mês. A sequência do registro não quebra nas folgas."]
+];
+$("stips").innerHTML=STIPS.map(t=>`<div style="--c:${t[0]}"><h3>${esc(t[1])}</h3><p>${esc(t[2])}</p></div>`).join("");
+
+renderRitmo();renderT();renderPhases();
 
 /* ---------- quiz ---------- */
 const QS=[
