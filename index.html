@@ -181,6 +181,18 @@ i.k{color:#ff7ab6}i.s{color:#ffd166}i.c{color:#6f7d91}i.n{color:#7ee0c3}i.f{colo
 .face code i{font-style:normal}
 .front code{color:#ffd166}
 .flipall{margin-top:14px}
+.dtabs{margin:18px 0 14px;overflow:visible}
+.dtabs button{font-size:15px;padding:10px 16px}
+.codes{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+.codes pre{font-size:12.5px!important;white-space:pre-wrap;overflow-wrap:anywhere}
+.spk{color:#ffa45c!important}
+.spknote{max-width:90ch;margin-top:16px}
+.spknote code{color:var(--amber)}
+.cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))!important}
+.card{height:215px!important}
+.back{justify-content:flex-start!important;gap:4px}
+.back code{font-size:12.5px!important;margin-bottom:8px}
+@media(max-width:1100px){.codes{grid-template-columns:1fr!important}.codes pre{min-height:0!important}}
 .steps{display:flex;margin:24px 0 20px;overflow-x:auto;padding-bottom:4px}
 .stp{flex:1 0 110px;position:relative;background:none;border:0;color:var(--mute);font:600 14px Figtree,sans-serif;cursor:pointer;padding:0 6px;text-align:center;transition:color .2s}
 .stp::before{content:"";position:absolute;top:18px;left:-50%;right:50%;height:4px;background:var(--rule);transition:background .4s}
@@ -346,7 +358,7 @@ ul.res span{color:var(--mute)}
 <body>
 
 <nav class="topnav" aria-label="Seções"><div>
-  <a href="#mapa">Mapa</a><a href="#qual">Qual usar?</a><a href="#fundamentos">Fundamentos</a><a href="#lab">Laboratório</a><a href="#cartas">SQL → pandas</a><a href="#projeto">Projeto completo</a><a href="#roteiro">Roteiro</a><a href="#carreira" class="hot">Carreira</a><a href="#quiz">Quiz</a><a href="#glossario">Glossário</a><a href="#estudar">Onde estudar</a>
+  <a href="#mapa">Mapa</a><a href="#qual">Qual usar?</a><a href="#fundamentos">Fundamentos</a><a href="#lab">SQL → DataFrame</a><a href="#projeto">Projeto completo</a><a href="#roteiro">Roteiro</a><a href="#carreira" class="hot">Carreira</a><a href="#quiz">Quiz</a><a href="#glossario">Glossário</a><a href="#estudar">Onde estudar</a>
 </div></nav>
 
 <section class="band" id="mapa"><div class="wrap">
@@ -427,26 +439,33 @@ ul.res span{color:var(--mute)}
 </div></section>
 
 <section class="band sec" id="lab"><div class="wrap">
-  <h2>Laboratório: monte a consulta, veja o pandas</h2>
-  <p class="lead">Mexa nos controles como se estivesse escrevendo um SELECT. A tabela muda na hora e, lado a lado, aparecem o SQL e o código pandas que fazem exatamente a mesma coisa.</p>
+  <h2>SQL → DataFrame: a mesma consulta em SQL, pandas e PySpark</h2>
+  <p class="lead">O raciocínio de filtrar, agrupar e juntar é o mesmo nas três ferramentas; só muda a escrita. Aprenda no pandas e chegue ao Spark da fase 4 com metade do caminho feito.</p>
+  <div class="tabs dtabs" role="tablist" id="dtabs" style="--c:var(--blue)">
+    <button role="tab" data-d="lab" aria-selected="true">Laboratório</button>
+    <button role="tab" data-d="cards" aria-selected="false">Cartas</button>
+  </div>
+  <div id="dlab">
+  <p class="note" style="margin:0 0 4px">Mexa nos controles como se estivesse escrevendo um SELECT: a tabela muda na hora e os três códigos fazem exatamente a mesma coisa.</p>
   <div class="lab">
     <div class="ctrl" id="ctrl"></div>
     <div>
       <div class="codes">
         <div><h4>SQL</h4><pre><code id="lsql"></code></pre></div>
         <div><h4>pandas</h4><pre><code id="lpd"></code></pre></div>
+        <div><h4 class="spk">PySpark</h4><pre><code id="lspk"></code></pre></div>
       </div>
       <div class="rtable"><table id="ltab"></table></div>
       <div class="rcap"><span id="lcount"></span><span>arraste a borda do cabeçalho para ajustar as colunas</span></div>
     </div>
   </div>
-</div></section>
-
-<section class="band sec" id="cartas"><div class="wrap">
-  <h2>Você já sabe pandas, só não sabe ainda</h2>
-  <p class="lead">Tudo o que você faz em SQL tem um equivalente direto. Clique na carta para virar.</p>
-  <div class="cards" id="cards"></div>
-  <button class="btn flipall" id="flipall">Virar todas</button>
+  </div>
+  <div id="dcards" hidden>
+    <p class="note" style="margin:0">Você já sabe pandas e PySpark, só não sabe ainda: tudo o que faz em SQL tem um equivalente direto. Clique na carta para virar.</p>
+    <div class="cards" id="cards"></div>
+    <button class="btn flipall" id="flipall">Virar todas</button>
+  </div>
+  <p class="note spknote">No PySpark, os exemplos usam <code>from pyspark.sql import functions as F</code> (e <code>Window</code> para funções de janela). O DataFrame do Spark é imutável e preguiçoso: cada operação gera um novo DataFrame, e nada roda até um <code>.show()</code>, <code>.collect()</code> ou uma gravação.</p>
 </div></section>
 
 <section class="band sec" id="projeto"><div class="wrap">
@@ -1362,6 +1381,19 @@ function lab(){
   if(L.lim)pd.push(`r = r.head(${L.lim})`);
   pd.push(`print(r)`);
   $("lpd").innerHTML=hl(pd.join("\n"));
+  /* PySpark */
+  const sc=[];
+  if(L.motor)sc.push(`F.col("motor") == "${L.motor}"`);
+  if(L.bk)sc.push(`F.col("backup") == "${L.bk}"`);
+  if(L.min)sc.push(`F.col("gb") >= ${L.min}`);
+  const sp=[`from pyspark.sql import functions as F`,``];
+  sp.push(sc.length===0?`r = df`:sc.length===1?`r = df.filter(${sc[0]})`:`r = df.filter(${sc.map(x=>`(${x})`).join("\n             & ")})`);
+  const SAG={sum:`F.sum("gb")`,mean:`F.avg("gb")`,count:`F.count("*")`,max:`F.max("gb")`};
+  if(L.grp)sp.push(`r = r.groupBy("${L.grp}").agg(\n    ${SAG[L.agg]}.alias("${val}"))`);
+  sp.push(L.ord==="desc"?`r = r.orderBy(F.col("${ordcol}").desc())`:`r = r.orderBy("${ordcol}")`);
+  if(L.lim)sp.push(`r = r.limit(${L.lim})`);
+  sp.push(`r.show()`);
+  $("lspk").innerHTML=hl(sp.join("\n"));
   /* tabela */
   const fmt=(k,v)=>typeof v==="number"?(k==="qtd"?String(v):v.toFixed(2)):esc(v);
   $("ltab").innerHTML=`<thead><tr>${cols.map(k=>`<th><div>${esc(k)}</div></th>`).join("")}</tr></thead><tbody>${rows.length?rows.map((r,i)=>`<tr style="animation-delay:${i*0.03}s">${cols.map(k=>`<td class="${typeof r[k]==="number"?"num":""}${r[k]==="falhou"?" bad":""}">${fmt(k,r[k])}</td>`).join("")}</tr>`).join(""):`<tr><td colspan="${cols.length}" class="none">Nenhuma linha: o filtro não deixou passar nada.</td></tr>`}</tbody>`;
@@ -1371,24 +1403,32 @@ lab();
 
 /* ---------- cartas ---------- */
 const CARDS=[
- ["SELECT * FROM t WHERE gb > 1","df[df.gb > 1]"],
- ["SELECT banco, gb FROM t","df[[\"banco\", \"gb\"]]"],
- ["ORDER BY gb DESC","df.sort_values(\"gb\", ascending=False)"],
- ["SELECT servidor, SUM(gb) FROM t GROUP BY servidor","df.groupby(\"servidor\").gb.sum()"],
- ["SELECT TOP 10 * FROM t","df.head(10)"],
- ["LEFT JOIN b ON a.banco = b.banco","a.merge(b, on=\"banco\", how=\"left\")"],
- ["SELECT COUNT(DISTINCT banco) FROM t","df.banco.nunique()"],
- ["WHERE nome LIKE 'Procom%'","df[df.nome.str.startswith(\"Procom\")]"],
- ["WHERE motor IN ('Oracle', 'MySQL')","df[df.motor.isin([\"Oracle\", \"MySQL\"])]"],
- ["WHERE dono IS NULL","df[df.dono.isna()]"],
- ["SELECT DISTINCT servidor FROM t","df.servidor.drop_duplicates()"],
- ["CASE WHEN gb > 100 THEN 'grande' ELSE 'ok' END","np.where(df.gb > 100, \"grande\", \"ok\")"],
- ["HAVING SUM(gb) > 100","g = df.groupby(\"servidor\").gb.sum()\ng[g > 100]"],
- ["UNION ALL","pd.concat([a, b])"],
- ["ROW_NUMBER() OVER (PARTITION BY servidor ORDER BY gb DESC)","df.groupby(\"servidor\").gb.rank(method=\"first\", ascending=False)"],
- ["UPDATE t SET gb = gb * 1024 WHERE motor = 'Oracle'","df.loc[df.motor == \"Oracle\", \"gb\"] *= 1024"]
+ ["SELECT * FROM t WHERE gb > 1",`df[df.gb > 1]`,`df.filter(F.col("gb") > 1)`],
+ ["SELECT banco, gb FROM t",`df[["banco", "gb"]]`,`df.select("banco", "gb")`],
+ ["ORDER BY gb DESC",`df.sort_values("gb", ascending=False)`,`df.orderBy(F.col("gb").desc())`],
+ ["SELECT servidor, SUM(gb) FROM t GROUP BY servidor",`df.groupby("servidor").gb.sum()`,`df.groupBy("servidor").agg(F.sum("gb"))`],
+ ["SELECT TOP 10 * FROM t",`df.head(10)`,`df.limit(10)`],
+ ["LEFT JOIN b ON a.banco = b.banco",`a.merge(b, on="banco", how="left")`,`a.join(b, on="banco", how="left")`],
+ ["SELECT COUNT(DISTINCT banco) FROM t",`df.banco.nunique()`,`df.select(F.countDistinct("banco"))`],
+ ["WHERE nome LIKE 'Procom%'",`df[df.nome.str.startswith("Procom")]`,`df.filter(F.col("nome").like("Procom%"))`],
+ ["WHERE motor IN ('Oracle', 'MySQL')",`df[df.motor.isin(["Oracle", "MySQL"])]`,`df.filter(F.col("motor").isin("Oracle", "MySQL"))`],
+ ["WHERE dono IS NULL",`df[df.dono.isna()]`,`df.filter(F.col("dono").isNull())`],
+ ["SELECT DISTINCT servidor FROM t",`df.servidor.drop_duplicates()`,`df.select("servidor").distinct()`],
+ ["CASE WHEN gb > 100 THEN 'grande' ELSE 'ok' END",`np.where(df.gb > 100, "grande", "ok")`,`F.when(F.col("gb") > 100, "grande")\\\n .otherwise("ok")`],
+ ["HAVING SUM(gb) > 100",`g = df.groupby("servidor").gb.sum()\ng[g > 100]`,`(df.groupBy("servidor")\n   .agg(F.sum("gb").alias("gb"))\n   .filter("gb > 100"))`],
+ ["UNION ALL",`pd.concat([a, b])`,`a.unionByName(b)`],
+ ["ROW_NUMBER() OVER (PARTITION BY servidor ORDER BY gb DESC)",`df.groupby("servidor").gb.rank(\n    method="first", ascending=False)`,`w = (Window.partitionBy("servidor")\n       .orderBy(F.col("gb").desc()))\nF.row_number().over(w)`],
+ ["SELECT banco, gb * 1024 AS mb FROM t",`df.assign(mb=df.gb * 1024)`,`df.withColumn("mb", F.col("gb") * 1024)`],
+ ["COALESCE(dono, 'sem dono')",`df.dono.fillna("sem dono")`,`F.coalesce(F.col("dono"), F.lit("sem dono"))`],
+ ["UPDATE t SET gb = gb * 1024 WHERE motor = 'Oracle'",`df.loc[df.motor == "Oracle", "gb"] *= 1024`,`oracle = F.col("motor") == "Oracle"\ngb = F.col("gb")\ndf.withColumn("gb", F.when(oracle, gb * 1024)\n                    .otherwise(gb))`]
 ];
-$("cards").innerHTML=CARDS.map(c=>`<button class="card" aria-label="Virar carta"><div class="inner"><div class="face front"><small>SQL</small><code>${esc(c[0])}</code><small>clique para virar ↻</small></div><div class="face back"><small>pandas</small><code>${hl(c[1]).replace(/\n/g,"<br>")}</code><small>mesmo resultado</small></div></div></button>`).join("");
+const brk=s=>hl(s).replace(/\n/g,"<br>").replace(/ {2,}/g,m=>"&nbsp;".repeat(m.length));
+$("cards").innerHTML=CARDS.map(c=>`<button class="card" aria-label="Virar carta"><div class="inner"><div class="face front"><small>SQL</small><code>${esc(c[0])}</code><small>clique para virar ↻</small></div><div class="face back"><small>pandas</small><code>${brk(c[1])}</code><small class="spk">PySpark</small><code>${brk(c[2])}</code></div></div></button>`).join("");
+$("dtabs").addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  $("dtabs").querySelectorAll("button").forEach(x=>x.setAttribute("aria-selected",String(x===b)));
+  $("dlab").hidden=b.dataset.d!=="lab";$("dcards").hidden=b.dataset.d!=="cards";
+});
 $("cards").addEventListener("click",e=>{const c=e.target.closest(".card");if(c)c.classList.toggle("on")});
 $("flipall").addEventListener("click",()=>{
   const cs=[...document.querySelectorAll(".card")],to=!cs.every(c=>c.classList.contains("on"));
