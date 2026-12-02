@@ -97,6 +97,16 @@ i.k{color:#ff7ab6}i.s{color:#ffd166}i.c{color:#6f7d91}i.n{color:#7ee0c3}i.f{colo
 .route .rail{position:absolute;left:0;right:0;top:22px;height:12px;border-radius:6px;background:var(--panel);border:1px solid var(--rule)}
 .route .fill{position:absolute;left:0;top:22px;height:12px;border-radius:6px;background:linear-gradient(90deg,var(--red),var(--blue) 33%,var(--amber) 66%,var(--green));width:0;transition:width .6s cubic-bezier(.4,.2,.2,1)}
 .route .train{position:absolute;top:8px;width:56px;height:40px;margin-left:-28px;left:0;transition:left .6s cubic-bezier(.4,.2,.2,1)}
+.route{margin-top:70px}
+.route .arrive{position:absolute;right:0;bottom:58px;background:var(--green);color:#06130c;font-weight:800;font-size:15px;padding:8px 14px;border-radius:10px;white-space:nowrap;opacity:0;transform:translateY(10px) scale(.85);transform-origin:right bottom;transition:opacity .4s .5s,transform .5s .5s cubic-bezier(.3,1.6,.5,1);pointer-events:none}
+.route .arrive::after{content:"";position:absolute;right:22px;bottom:-6px;border:6px solid transparent;border-bottom:0;border-top-color:var(--green)}
+.route.end .arrive{opacity:1;transform:none}
+.route.end .fill{animation:glow 1.8s ease-in-out infinite}
+.route.party .train{animation:hop .45s ease-out .55s 3}
+.route .cf{position:absolute;top:20px;width:9px;height:14px;border-radius:2px;pointer-events:none;animation:cf 1.6s cubic-bezier(.2,.6,.4,1) forwards}
+@keyframes hop{50%{transform:translateY(-12px) rotate(-4deg)}}
+@keyframes glow{50%{box-shadow:0 0 22px color-mix(in srgb,var(--green) 70%,transparent)}}
+@keyframes cf{0%{transform:translate(0,0) rotate(0);opacity:1}55%{transform:translate(calc(var(--dx)*.8),var(--dy)) rotate(calc(var(--r)*.6));opacity:1}100%{transform:translate(var(--dx),calc(var(--dy) + 140px)) rotate(var(--r));opacity:0}}
 .prog{display:flex;justify-content:space-between;color:var(--mute);font-size:14px}
 .prog b{color:var(--ink)}
 .weeks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:18px}
@@ -614,11 +624,34 @@ const KEY="mapa-python-roteiro";
 let done=[];
 try{done=JSON.parse(localStorage.getItem(KEY)||"[]")}catch(_){done=[]}
 $("weeks").innerHTML=WEEKS.map((w,i)=>`<div class="week" style="--c:var(--${w[0]})"><small>${esc(w[1])}</small>${w[2].map((t,j)=>`<label><input type="checkbox" id="t${i}${j}"${done.includes(`t${i}${j}`)?" checked":""}><span>${esc(t)}</span></label>`).join("")}</div>`).join("");
+const route=document.querySelector(".route");
+route.insertAdjacentHTML("beforeend",`<div class="arrive">Chegou! Fim da linha, seu painel está no ar</div>`);
+let prevN=null;
+function party(){
+  if(reduce)return;
+  route.classList.remove("party");void route.offsetWidth;route.classList.add("party");
+  const cols=["var(--red)","var(--blue)","var(--amber)","var(--green)","#eef2f7"];
+  for(let i=0;i<46;i++){
+    const c=document.createElement("span");
+    c.className="cf";
+    c.style.left=`calc(100% - ${20+Math.random()*30}px)`;
+    c.style.background=cols[i%cols.length];
+    c.style.setProperty("--dx",`${Math.round(-260+Math.random()*300)}px`);
+    c.style.setProperty("--dy",`${Math.round(-170+Math.random()*90)}px`);
+    c.style.setProperty("--r",`${Math.round(-540+Math.random()*1080)}deg`);
+    c.style.animationDelay=`${(0.5+Math.random()*0.25).toFixed(2)}s`;
+    route.appendChild(c);
+    setTimeout(()=>c.remove(),2600);
+  }
+}
 function prog(){
-  const all=[...document.querySelectorAll(".week input")],n=all.filter(x=>x.checked).length,pct=n/all.length*100;
+  const all=[...document.querySelectorAll(".week input")],n=all.filter(x=>x.checked).length,pct=n/all.length*100,end=n===all.length;
   $("fill").style.width=pct+"%";
   $("rtrain").style.left=`calc(28px + (100% - 56px) * ${pct/100})`;
-  $("ptext").innerHTML=`<b>${n} de ${all.length}</b> tarefas feitas`;
+  $("ptext").innerHTML=end?`<b>${n} de ${all.length}</b> tarefas feitas. Parabéns!`:`<b>${n} de ${all.length}</b> tarefas feitas`;
+  route.classList.toggle("end",end);
+  if(end&&prevN!==null&&prevN<all.length)party();
+  prevN=n;
   try{localStorage.setItem(KEY,JSON.stringify(all.filter(x=>x.checked).map(x=>x.id)))}catch(_){}
 }
 $("weeks").addEventListener("change",prog);
