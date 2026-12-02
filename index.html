@@ -29,7 +29,7 @@ code,pre,.mono{font-family:"JetBrains Mono",Consolas,monospace}
 .lead{color:var(--mute);font-size:17px;max-width:62ch}
 .topnav{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--rule)}
 .topnav div{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;max-width:1240px;margin:0 auto;padding:8px max(5vw,16px)}
-.topnav a{color:var(--mute);text-decoration:none;font-weight:600;font-size:14px;padding:6px 12px;border-radius:999px;white-space:nowrap;transition:background .2s,color .2s}
+.topnav a{flex:none;color:var(--mute);text-decoration:none;font-weight:600;font-size:14px;padding:6px 12px;border-radius:999px;white-space:nowrap;transition:background .2s,color .2s}
 .topnav a:hover,.topnav a.on{color:var(--ink);background:var(--panel)}
 .topnav a.on{box-shadow:inset 0 0 0 1px var(--rule)}
 .top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:end}
@@ -274,13 +274,13 @@ ul.res span{color:var(--mute)}
 .trk{display:grid;grid-template-columns:minmax(0,330px) minmax(0,1fr);gap:20px;margin-top:16px;align-items:start}
 .tbox{background:var(--panel);border:1px solid var(--rule);border-radius:16px;padding:18px;display:grid;gap:12px;justify-items:center;text-align:center}
 .tday{font-weight:800;font-size:17px}
-.ring{position:relative;width:150px;height:150px}
-.ring svg{transform:rotate(-90deg);display:block}
-.ring circle{fill:none;stroke-width:12}
+.ring{position:relative;width:170px;height:170px;margin:4px 0}
+.ring svg{transform:rotate(-90deg);display:block;width:170px;height:170px}
+.ring circle{fill:none;stroke-width:10}
 .ring .bg{stroke:var(--panel2)}
 .ring .fg{stroke:var(--green);stroke-linecap:round;transition:stroke-dashoffset .6s cubic-bezier(.4,.2,.2,1)}
-.ring div{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
-.ring b{font-size:36px;line-height:1;font-weight:800}
+.ring div{position:absolute;inset:26px;display:grid;place-content:center;text-align:center;gap:4px}
+.ring b{font-size:34px;line-height:1;font-weight:800}
 .ring span{font-size:13px;color:var(--mute)}
 .ring.hit .fg{stroke:url(#rgrad)}
 #tmsg{color:var(--mute);font-size:14px;min-height:21px}
@@ -346,7 +346,7 @@ ul.res span{color:var(--mute)}
 <body>
 
 <nav class="topnav" aria-label="Seções"><div>
-  <a href="#mapa">Mapa</a><a href="#qual">Qual usar?</a><a href="#fundamentos">Fundamentos</a><a href="#lab">Laboratório</a><a href="#cartas">SQL → pandas</a><a href="#projeto">Projeto completo</a><a href="#roteiro">Roteiro</a><a href="#carreira" class="hot">Carreira: DBA → Eng. de Dados</a><a href="#quiz">Quiz</a><a href="#glossario">Glossário</a><a href="#estudar">Onde estudar</a>
+  <a href="#mapa">Mapa</a><a href="#qual">Qual usar?</a><a href="#fundamentos">Fundamentos</a><a href="#lab">Laboratório</a><a href="#cartas">SQL → pandas</a><a href="#projeto">Projeto completo</a><a href="#roteiro">Roteiro</a><a href="#carreira" class="hot">Carreira</a><a href="#quiz">Quiz</a><a href="#glossario">Glossário</a><a href="#estudar">Onde estudar</a>
 </div></nav>
 
 <section class="band" id="mapa"><div class="wrap">
@@ -589,8 +589,8 @@ ul.res span{color:var(--mute)}
 <script>
 {
 const LINES=[
- {k:"red",n:1,name:"Dados",st:[["pandas",8,6,"n"],["numpy",6,6,"s"],["polars",4,4,"n"],["openpyxl",2.6,4,"n"],["matplotlib",1.2,4,"n"]]},
- {k:"blue",n:2,name:"Bancos",st:[["pyodbc",12,6,"n"],["oracledb",14,6,"s"],["SQLAlchemy",16,4,"n"],["trino",17.5,4,"n"],["pyiceberg",18.8,4,"n"]]},
+ {k:"red",n:1,name:"Dados",st:[["pandas",8,6,"n"],["numpy",6,6,"s"],["polars",4,4,"n"],["openpyxl",2.6,4,"n"],["matplotlib",1.2,4,"s"]]},
+ {k:"blue",n:2,name:"Bancos",st:[["pyodbc",12,6,"n"],["oracledb",14,6,"s"],["SQLAlchemy",16,4,"n"],["trino",17.5,4,"s"],["pyiceberg",18.8,4,"n"]]},
  {k:"amber",n:3,name:"Automação",st:[["pathlib",10,4.5,"e"],["logging",10,3,"e"],["requests",8.5,1.5,"n"],["pywin32",6.5,1.5,"n"],["APScheduler",4.5,1.5,"n"]]},
  {k:"green",n:4,name:"Telas e APIs",st:[["Streamlit",10,7.5,"e"],["FastAPI",10,9,"e"],["Flask",11.5,10.5,"s"],["Django",13.5,10.5,"s"],["Jinja2",15.5,10.5,"s"]]},
  {k:"grey",n:5,name:"ML e IA",future:1,st:[["scikit-learn",8.5,7.5,"w"],["statsmodels",7,9,"w"],["PyTorch",5.5,10.5,"s"],["anthropic",3.5,10.5,"s"],["LangChain",1.5,10.5,"s"]]}
@@ -1001,10 +1001,10 @@ function typeOut(el,full){
 
 /* ---------- mapa ---------- */
 function label(side,x,y){
-  if(side==="n")return[x,y-20,"middle"];
-  if(side==="s")return[x,y+32,"middle"];
-  if(side==="e")return[x+20,y+5,"start"];
-  return[x-20,y+5,"end"];
+  if(side==="n")return[x,y-25,"middle"];
+  if(side==="s")return[x,y+37,"middle"];
+  if(side==="e")return[x+24,y+5,"start"];
+  return[x-24,y+5,"end"];
 }
 
 function draw(){
