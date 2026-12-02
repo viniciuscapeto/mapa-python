@@ -12,12 +12,12 @@
    PICTURE live metro map with lines drawing in and trains running; clicking a station opens it with code and a running terminal
    COLOUR night #0b0e14 ground, white ink, metro red blue amber green, grey for the future line
    TYPE Figtree 800 + Figtree, JetBrains Mono for code
-   LAYOUT title and line chips on top, map full width, station panel beneath (info | code + terminal); phone: map scrolls sideways, panel stacks */
+   LAYOUT sticky section nav; map + station panel; then guide, concepts, lab, cards, project, route, quiz, glossary */
 :root{color-scheme:dark;--bg:#0b0e14;--panel:#121823;--panel2:#0e131c;--rule:#232c3a;--ink:#eef2f7;--mute:#9aa6b6;--red:#ff4d3d;--blue:#3d8bff;--amber:#ffb400;--green:#18c26e;--grey:#8b95a5}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
-.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));scroll-margin-top:50px}
 .wrap{max-width:1240px;margin:0 auto}
 h1{font-weight:800;font-size:clamp(32px,5vw,52px);line-height:1.05;letter-spacing:-.02em;margin:0;max-width:16ch}
 h2{font-weight:800;font-size:clamp(24px,3vw,34px);line-height:1.1;letter-spacing:-.02em;margin:0 0 8px}
@@ -26,24 +26,47 @@ p{margin:0 0 12px;max-width:68ch}
 a{color:var(--blue)}
 code,pre,.mono{font-family:"JetBrains Mono",Consolas,monospace}
 .lead{color:var(--mute);font-size:17px;max-width:62ch}
+.topnav{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--rule)}
+.topnav div{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;max-width:1240px;margin:0 auto;padding:8px max(5vw,16px)}
+.topnav a{color:var(--mute);text-decoration:none;font-weight:600;font-size:14px;padding:6px 12px;border-radius:999px;white-space:nowrap;transition:background .2s,color .2s}
+.topnav a:hover,.topnav a.on{color:var(--ink);background:var(--panel)}
+.topnav a.on{box-shadow:inset 0 0 0 1px var(--rule)}
 .top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:end}
 .stats{display:flex;gap:28px}
 .stats b{display:block;font-size:40px;font-weight:800;line-height:1;letter-spacing:-.02em}
 .stats span{color:var(--mute);font-size:14px}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 14px}
+.tools{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:flex-start;justify-content:space-between;margin:24px 0 12px}
+.find{position:relative;flex:1 1 360px;max-width:560px}
+.find input,.gfind{width:100%;background:var(--panel);border:1px solid var(--rule);border-radius:12px;color:var(--ink);font:16px Figtree,sans-serif;padding:12px 14px 12px 42px;transition:border-color .2s}
+.find input:focus,.gfind:focus{outline:none;border-color:var(--blue)}
+.find svg,.gwrap svg{position:absolute;left:14px;top:14px;width:18px;height:18px;stroke:var(--mute);fill:none;stroke-width:2.2;pointer-events:none}
+#qres{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#qres:empty{display:none}
+.none{color:var(--mute);font-size:14px}
+.studied{min-width:230px}
+.studied b{font-size:15px}
+.studied small{display:block;color:var(--mute);font-size:13px}
+.sbar{height:8px;border-radius:4px;background:var(--panel);border:1px solid var(--rule);margin-top:8px;overflow:hidden}
+.sbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--red),var(--blue),var(--amber),var(--green));transition:width .5s}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}
 .chip{display:inline-flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--rule);color:var(--ink);border-radius:999px;padding:8px 14px 8px 8px;font:600 14px Figtree,sans-serif;cursor:pointer;transition:background .2s,border-color .2s,opacity .2s}
 .chip i{width:22px;height:22px;border-radius:50%;background:var(--c);display:grid;place-items:center;font-style:normal;font-size:12px;color:#0b0e14;font-weight:800}
 .chip:hover{border-color:var(--c)}
 .chip[aria-pressed=true]{background:color-mix(in srgb,var(--c) 18%,var(--panel));border-color:var(--c)}
 .chip.all{padding-left:14px}
+.pill{display:inline-flex;align-items:center;background:var(--panel);border:1px solid var(--rule);border-left:4px solid var(--c);color:var(--ink);border-radius:8px;padding:5px 10px;font:600 14px Figtree,sans-serif;cursor:pointer;transition:border-color .2s,transform .2s}
+.pill:hover{border-color:var(--c);transform:translateY(-1px)}
 .mapbox{position:relative;border:1px solid var(--rule);border-radius:14px;background:radial-gradient(circle at 1px 1px,#ffffff12 1px,transparent 0) 0 0/26px 26px,var(--panel2);overflow:hidden}
 #mapwrap{overflow-x:auto}
 #map{display:block}
 #map .ln{fill:none;stroke-width:10;stroke-linecap:round;stroke-linejoin:round;transition:opacity .35s}
 #map .dim{opacity:.12}
 #map .st{cursor:pointer;outline:none;transition:opacity .35s}
-#map .st .dot{fill:var(--bg);stroke:var(--c);stroke-width:5;transition:r .2s}
+#map .st .dot{fill:var(--bg);stroke:var(--c);stroke-width:5;transition:r .2s,fill .3s}
 #map .st .ring{fill:none;stroke:var(--c);stroke-width:2;opacity:0;transform-box:fill-box;transform-origin:center}
+#map .st .ck{fill:none;stroke:#0b0e14;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;opacity:0;pointer-events:none;transition:opacity .3s}
+#map .st.done .dot{fill:var(--c)}
+#map .st.done .ck{opacity:1}
 #map .st:hover .dot,#map .st:focus-visible .dot{r:12}
 #map .st.on .dot{fill:var(--c);r:12}
 #map .st.on .ring{animation:pulse 1.6s ease-out infinite}
@@ -57,34 +80,96 @@ code,pre,.mono{font-family:"JetBrains Mono",Consolas,monospace}
 @keyframes pulse{from{opacity:.9;transform:scale(.8)}to{opacity:0;transform:scale(2.2)}}
 @keyframes pop{from{opacity:0;transform:translateY(6px)}}
 @keyframes fade{from{opacity:0}}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
 .hint{display:none;position:absolute;right:12px;bottom:10px;font-size:13px;color:var(--mute);background:var(--panel);padding:4px 10px;border-radius:999px;pointer-events:none}
-.panel{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:28px;margin-top:22px;align-items:start}
+.panel{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:28px;margin-top:22px;align-items:start;scroll-margin-top:64px}
+.panel .fresh{animation:rise .35s backwards}
 .tag{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:14px;color:var(--c)}
 .tag::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--c)}
-#sname{font-size:clamp(34px,4.5vw,48px);font-weight:800;letter-spacing:-.02em;line-height:1.05;margin:6px 0 10px}
+.lv{display:inline-block;font-size:12px;font-weight:800;padding:3px 9px;border-radius:999px;border:1px solid var(--rule);color:var(--mute);margin-left:10px;vertical-align:middle}
+#sname{font-size:clamp(34px,4.5vw,48px);font-weight:800;letter-spacing:-.02em;line-height:1.05;margin:6px 0 10px;display:flex;align-items:center;flex-wrap:wrap}
 #sdesc{font-size:17px;color:#d5dce6}
-.pip{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:8px 8px 8px 14px;margin:16px 0}
+.ua{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.ua div{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:10px 12px;font-size:14.5px;color:#d5dce6}
+.ua b{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px}
+.ua .y b{color:var(--green)}.ua .n b{color:var(--red)}
+.pip{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:8px 8px 8px 14px;margin:14px 0}
 .pip code{flex:1;font-size:14px;overflow-x:auto;white-space:nowrap;color:var(--amber)}
-.btn{background:var(--panel2);color:var(--ink);border:1px solid var(--rule);border-radius:8px;padding:8px 14px;font:600 14px Figtree,sans-serif;cursor:pointer;transition:border-color .2s,background .2s;white-space:nowrap}
+.rel{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 14px}
+.rel small{color:var(--mute);font-size:13px;margin-right:4px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.btn{background:var(--panel2);color:var(--ink);border:1px solid var(--rule);border-radius:8px;padding:8px 14px;font:600 14px Figtree,sans-serif;cursor:pointer;transition:border-color .2s,background .2s;white-space:nowrap;text-decoration:none;display:inline-block}
 .btn:hover{border-color:var(--ink)}
 .btn.run{background:var(--green);color:#06130c;border-color:var(--green)}
 .btn.run:hover{background:#2bd982}
+.btn.on{background:color-mix(in srgb,var(--green) 22%,var(--panel2));border-color:var(--green)}
 .nav{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .nav small{color:var(--mute);font-size:13px}
+.tabs{display:flex;gap:4px;margin-bottom:12px;border-bottom:1px solid var(--rule);overflow-x:auto}
+.tabs button{background:none;border:0;border-bottom:3px solid transparent;color:var(--mute);font:600 14px Figtree,sans-serif;padding:8px 12px;cursor:pointer;margin-bottom:-1px;white-space:nowrap;transition:color .2s,border-color .2s}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--c,var(--blue))}
 .win{border:1px solid var(--rule);border-radius:12px;overflow:hidden;background:var(--panel2)}
 .bar{display:flex;align-items:center;gap:6px;padding:10px 12px;background:var(--panel);border-bottom:1px solid var(--rule)}
 .bar b{width:11px;height:11px;border-radius:50%;background:#3a4352}
 .bar span{flex:1;text-align:center;font-size:13px;color:var(--mute)}
 .win pre{margin:0;padding:16px;overflow-x:auto;font-size:13.5px;line-height:1.6;min-height:150px}
-.win pre i{font-style:normal}
+.win pre i,.codes i,.fnl i{font-style:normal}
 i.k{color:#ff7ab6}i.s{color:#ffd166}i.c{color:#6f7d91}i.n{color:#7ee0c3}i.f{color:#7cb7ff}i.d{color:#c79bff}
-#term{margin:0;padding:14px 16px;min-height:120px;background:#06080c;border-top:1px solid var(--rule);font-size:13.5px;line-height:1.55;white-space:pre;overflow-x:auto;color:#cfe3d6}
-#term::after{content:"▌";color:var(--green);animation:blink 1s steps(1) infinite}
+.win pre.term{margin:0;padding:14px 16px;min-height:110px;background:#06080c;border-top:1px solid var(--rule);font-size:13.5px;line-height:1.55;white-space:pre;overflow-x:auto;color:#cfe3d6}
+.term::after{content:"▌";color:var(--green);animation:blink 1s steps(1) infinite}
 @keyframes blink{50%{opacity:0}}
 .note{font-size:13px;color:var(--mute);margin:8px 0 0}
+.fnl{list-style:none;margin:0;padding:0;border:1px solid var(--rule);border-radius:12px;overflow:hidden;background:var(--panel2)}
+.fnl li{padding:11px 14px;border-top:1px solid var(--rule);display:grid;gap:3px;animation:rise .3s backwards}
+.fnl li:first-child{border-top:0}
+.fnl code{font-size:13.5px;overflow-x:auto;white-space:pre;padding-bottom:2px}
+.fnl span{color:var(--mute);font-size:14px}
+.trl li{grid-template-columns:auto minmax(0,1fr);gap:12px;color:#d5dce6;font-size:15px;align-items:start}
+.trl li::before{content:"!";width:22px;height:22px;border-radius:50%;background:var(--amber);color:#0b0e14;font-weight:800;display:grid;place-items:center;font-size:13px;margin-top:1px}
 .sec{border-top:1px solid var(--rule)}
+.goals{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:10px;margin-top:20px}
+.goal{background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:14px;text-align:left;color:var(--ink);font:600 15px/1.35 Figtree,sans-serif;cursor:pointer;transition:border-color .2s,background .2s,transform .2s}
+.goal:hover{transform:translateY(-2px);border-color:#3a4352}
+.goal[aria-pressed=true]{border-color:var(--ink);background:#19212e}
+.goal i{display:flex;gap:4px;margin-bottom:10px}
+.goal i b{width:10px;height:10px;border-radius:50%;background:var(--c)}
+#gout{margin-top:16px;background:var(--panel);border:1px solid var(--rule);border-radius:14px;padding:18px 20px;animation:rise .35s backwards}
+#gout:empty{display:none}
+#gout h3{font-size:20px}
+.gpath{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 12px}
+.gpath .arr{color:var(--mute);font-weight:800}
+#gout p{color:#d5dce6;margin:0}
+.cgrid{display:grid;grid-template-columns:minmax(0,270px) minmax(0,1fr);gap:22px;margin-top:20px;align-items:start}
+.clist{display:flex;flex-direction:column;gap:4px}
+.clist button{text-align:left;background:none;border:1px solid transparent;border-radius:10px;padding:10px 12px;color:var(--mute);font:600 15px Figtree,sans-serif;cursor:pointer;display:flex;gap:10px;align-items:baseline;transition:background .2s,color .2s}
+.clist button:hover{color:var(--ink)}
+.clist button b{color:var(--amber);font:600 13px "JetBrains Mono",monospace;width:22px;flex:none}
+.clist button[aria-selected=true]{background:var(--panel);border-color:var(--rule);color:var(--ink)}
+.sqlnote{background:color-mix(in srgb,var(--blue) 12%,var(--panel));border-left:4px solid var(--blue);border-radius:8px;padding:10px 14px;margin:0 0 12px;font-size:15px;color:#d5dce6;animation:rise .35s backwards}
+.sqlnote b{color:#8fb9ff}
+.lab{display:grid;grid-template-columns:minmax(0,310px) minmax(0,1fr);gap:20px;margin-top:20px;align-items:start}
+.ctrl{background:var(--panel);border:1px solid var(--rule);border-radius:14px;padding:16px;display:grid;gap:14px}
+.ctrl .lbl{font-size:12px;color:var(--mute);font-weight:800;letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px}
+.seg{display:flex;flex-wrap:wrap;gap:4px}
+.seg button{flex:1 1 auto;background:var(--panel2);border:1px solid var(--rule);color:var(--ink);border-radius:8px;padding:7px 9px;font:600 13px Figtree,sans-serif;cursor:pointer;white-space:nowrap;transition:background .2s,border-color .2s}
+.seg button:hover{border-color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#06101f}
+.codes{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.codes h4{margin:0 0 6px;font-size:12px;color:var(--mute);letter-spacing:.06em;text-transform:uppercase}
+.codes pre{margin:0;padding:14px;font-size:13px;line-height:1.55;overflow-x:auto;background:var(--panel2);border:1px solid var(--rule);border-radius:12px;min-height:180px}
+.rtable{margin-top:14px;border:1px solid var(--rule);border-radius:12px;overflow:auto;background:var(--panel2)}
+.rtable table{border-collapse:collapse;font-size:14px;min-width:100%}
+.rtable th{text-align:left;background:var(--panel);color:var(--mute);font-weight:800;font-size:12px;letter-spacing:.05em;text-transform:uppercase;border-bottom:1px solid var(--rule);padding:0}
+.rtable th div{resize:horizontal;overflow:hidden;min-width:70px;padding:9px 12px;border-right:1px solid var(--rule)}
+.rtable td{padding:8px 12px;border-bottom:1px solid var(--rule);white-space:nowrap}
+.rtable tr:last-child td{border-bottom:0}
+.rtable tbody tr{animation:rise .3s backwards}
+.rtable td.num{text-align:right;font-family:"JetBrains Mono",monospace}
+.rtable .bad{color:var(--red);font-weight:600}
+.rcap{display:flex;justify-content:space-between;color:var(--mute);font-size:13px;margin-top:6px}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px;margin-top:20px}
-.card{perspective:900px;height:150px;background:none;border:0;padding:0;cursor:pointer;color:inherit;text-align:left;font:inherit}
+.card{perspective:900px;height:172px;background:none;border:0;padding:0;cursor:pointer;color:inherit;text-align:left;font:inherit}
 .inner{position:relative;height:100%;transition:transform .6s cubic-bezier(.4,.2,.2,1);transform-style:preserve-3d}
 .card.on .inner{transform:rotateY(180deg)}
 .face{position:absolute;inset:0;backface-visibility:hidden;border-radius:12px;padding:16px;display:flex;flex-direction:column;justify-content:space-between;border:1px solid var(--rule)}
@@ -92,12 +177,27 @@ i.k{color:#ff7ab6}i.s{color:#ffd166}i.c{color:#6f7d91}i.n{color:#7ee0c3}i.f{colo
 .back{background:color-mix(in srgb,var(--blue) 16%,var(--panel));border-color:var(--blue);transform:rotateY(180deg)}
 .face small{font-size:13px;color:var(--mute);font-weight:600}
 .face code{font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.face code i{font-style:normal}
 .front code{color:#ffd166}
-.route{position:relative;height:56px;margin:26px 0 8px}
+.flipall{margin-top:14px}
+.steps{display:flex;margin:24px 0 20px;overflow-x:auto;padding-bottom:4px}
+.stp{flex:1 0 110px;position:relative;background:none;border:0;color:var(--mute);font:600 14px Figtree,sans-serif;cursor:pointer;padding:0 6px;text-align:center;transition:color .2s}
+.stp::before{content:"";position:absolute;top:18px;left:-50%;right:50%;height:4px;background:var(--rule);transition:background .4s}
+.stp:first-child::before{display:none}
+.stp span{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;margin:0 auto 8px;background:var(--panel);border:3px solid var(--rule);color:var(--ink);font-weight:800;position:relative;z-index:1;transition:background .3s,border-color .3s,transform .3s}
+.stp:hover span{transform:scale(1.08)}
+.stp.past span,.stp.on span{border-color:var(--green)}
+.stp.on span{background:var(--green);color:#06130c}
+.stp.past::before,.stp.on::before{background:var(--green)}
+.stp.on{color:var(--ink)}
+.pgrid{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:26px;align-items:start}
+.pgrid .fresh{animation:rise .35s backwards}
+.pgrid p{color:#d5dce6}
+.pgrid .rel{margin:10px 0 16px}
+.route{position:relative;height:56px;margin:70px 0 8px}
 .route .rail{position:absolute;left:0;right:0;top:22px;height:12px;border-radius:6px;background:var(--panel);border:1px solid var(--rule)}
 .route .fill{position:absolute;left:0;top:22px;height:12px;border-radius:6px;background:linear-gradient(90deg,var(--red),var(--blue) 33%,var(--amber) 66%,var(--green));width:0;transition:width .6s cubic-bezier(.4,.2,.2,1)}
 .route .train{position:absolute;top:8px;width:56px;height:40px;margin-left:-28px;left:0;transition:left .6s cubic-bezier(.4,.2,.2,1)}
-.route{margin-top:70px}
 .route .arrive{position:absolute;right:0;bottom:58px;background:var(--green);color:#06130c;font-weight:800;font-size:15px;padding:8px 14px;border-radius:10px;white-space:nowrap;opacity:0;transform:translateY(10px) scale(.85);transform-origin:right bottom;transition:opacity .4s .5s,transform .5s .5s cubic-bezier(.3,1.6,.5,1);pointer-events:none}
 .route .arrive::after{content:"";position:absolute;right:22px;bottom:-6px;border:6px solid transparent;border-bottom:0;border-top-color:var(--green)}
 .route.end .arrive{opacity:1;transform:none}
@@ -107,8 +207,10 @@ i.k{color:#ff7ab6}i.s{color:#ffd166}i.c{color:#6f7d91}i.n{color:#7ee0c3}i.f{colo
 @keyframes hop{50%{transform:translateY(-12px) rotate(-4deg)}}
 @keyframes glow{50%{box-shadow:0 0 22px color-mix(in srgb,var(--green) 70%,transparent)}}
 @keyframes cf{0%{transform:translate(0,0) rotate(0);opacity:0}6%{opacity:1}55%{transform:translate(calc(var(--dx)*.8),var(--dy)) rotate(calc(var(--r)*.6));opacity:1}100%{transform:translate(var(--dx),calc(var(--dy) + 140px)) rotate(var(--r));opacity:0}}
-.prog{display:flex;justify-content:space-between;color:var(--mute);font-size:14px}
+.prog{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;color:var(--mute);font-size:14px}
 .prog b{color:var(--ink)}
+.linkbtn{background:none;border:0;color:var(--mute);font:600 13px Figtree,sans-serif;text-decoration:underline;cursor:pointer;padding:0}
+.linkbtn:hover{color:var(--ink)}
 .weeks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:18px}
 .week{background:var(--panel);border:1px solid var(--rule);border-top:4px solid var(--c);border-radius:12px;padding:16px}
 .week small{color:var(--c);font-weight:800;font-size:14px}
@@ -118,28 +220,62 @@ i.k{color:#ff7ab6}i.s{color:#ffd166}i.c{color:#6f7d91}i.n{color:#7ee0c3}i.f{colo
 .week input:checked{background:var(--c)}
 .week input:checked::after{content:"";width:6px;height:10px;border:solid #0b0e14;border-width:0 3px 3px 0;transform:rotate(45deg) translate(-1px,-1px)}
 .week input:checked+span{color:var(--mute);text-decoration:line-through}
+.quiz{background:var(--panel);border:1px solid var(--rule);border-radius:16px;padding:22px clamp(16px,3vw,28px);margin-top:20px;max-width:780px}
+.qtop{display:flex;justify-content:space-between;color:var(--mute);font-size:14px;font-weight:600}
+.qbar{height:6px;background:var(--panel2);border-radius:3px;margin:8px 0 18px;overflow:hidden}
+.qbar i{display:block;height:100%;width:0;background:var(--green);transition:width .4s}
+.qq{font-size:20px;font-weight:800;line-height:1.3;margin-bottom:14px;animation:rise .35s backwards}
+.opts{display:grid;gap:8px}
+.opt{text-align:left;background:var(--panel2);border:1px solid var(--rule);border-radius:10px;padding:12px 14px;color:var(--ink);font:600 15px Figtree,sans-serif;cursor:pointer;transition:border-color .2s,background .2s}
+.opt:hover:not(:disabled){border-color:var(--ink)}
+.opt:disabled{cursor:default}
+.opt.ok{border-color:var(--green);background:color-mix(in srgb,var(--green) 18%,var(--panel2))}
+.opt.bad{border-color:var(--red);background:color-mix(in srgb,var(--red) 18%,var(--panel2));animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.qexp{margin:14px 0;padding:12px 14px;border-radius:10px;background:var(--panel2);font-size:15px;color:#d5dce6;border-left:4px solid var(--c);animation:rise .3s backwards}
+.qend{text-align:center;padding:10px 0}
+.qend b{display:block;font-size:64px;line-height:1;font-weight:800;letter-spacing:-.03em}
+.qend p{margin:10px auto 16px;color:var(--mute)}
 .tips{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17em),1fr));gap:18px 28px;margin-top:18px}
 .tips div{border-top:3px solid var(--rule);padding-top:12px;transition:border-color .3s}
 .tips div:hover{border-color:var(--c)}
 .tips p{font-size:15px;color:#d5dce6;margin:0}
+.gwrap{position:relative;max-width:520px;margin-top:16px}
+.gl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px;margin:16px 0 0}
+.gl div{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:12px 14px}
+.gl dt{font-weight:600;font-family:"JetBrains Mono",monospace;color:var(--amber);font-size:14.5px}
+.gl dd{margin:4px 0 0;color:#d5dce6;font-size:14.5px}
 ul.res{list-style:none;padding:0;margin:14px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22em),1fr));gap:4px 28px}
 ul.res li{padding:10px 0;border-bottom:1px solid var(--rule);font-size:15px}
 ul.res span{color:var(--mute)}
-@media(max-width:900px){.panel{grid-template-columns:1fr}.weeks{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:760px){.hint{display:block}.top{grid-template-columns:1fr}}
-@media(max-width:520px){.weeks{grid-template-columns:1fr}.stats b{font-size:32px}}
+@media(max-width:900px){.panel,.lab,.cgrid,.pgrid{grid-template-columns:1fr}.weeks{grid-template-columns:repeat(2,minmax(0,1fr))}.clist{flex-direction:row;overflow-x:auto}.clist button{white-space:nowrap}}
+@media(max-width:760px){.hint{display:block}.top{grid-template-columns:1fr}.codes{grid-template-columns:1fr}}
+@media(max-width:520px){.weeks,.ua{grid-template-columns:1fr}.stats{gap:18px}.stats b{font-size:30px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 
-<section class="band"><div class="wrap">
+<nav class="topnav" aria-label="Seções"><div>
+  <a href="#mapa">Mapa</a><a href="#qual">Qual usar?</a><a href="#fundamentos">Fundamentos</a><a href="#lab">Laboratório</a><a href="#cartas">SQL → pandas</a><a href="#projeto">Projeto completo</a><a href="#roteiro">Roteiro</a><a href="#quiz">Quiz</a><a href="#glossario">Glossário</a><a href="#estudar">Onde estudar</a>
+</div></nav>
+
+<section class="band" id="mapa"><div class="wrap">
   <div class="top">
     <div>
       <h1>O mapa do Python para quem vive de banco de dados</h1>
-      <p class="lead" style="margin-top:14px">Cada área é uma linha de metrô e cada biblioteca, uma estação. Clique numa estação para ver o que ela faz e rodar um exemplo.</p>
+      <p class="lead" style="margin-top:14px">Cada área é uma linha de metrô e cada biblioteca, uma estação. Clique numa estação para ver o que ela faz, as funções que mais importam, as armadilhas e um exemplo rodando.</p>
     </div>
-    <div class="stats"><div><b>5</b><span>linhas</span></div><div><b>25</b><span>estações</span></div><div><b>4</b><span>semanas</span></div></div>
+    <div class="stats"><div><b>5</b><span>linhas</span></div><div><b>25</b><span>estações</span></div><div><b>10</b><span>conceitos</span></div><div><b>4</b><span>semanas</span></div></div>
+  </div>
+
+  <div class="tools">
+    <div class="find">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+      <input id="q" type="search" placeholder="Buscar biblioteca ou tarefa: excel, e-mail, gráfico, oracle…" aria-label="Buscar estação" autocomplete="off">
+      <div id="qres"></div>
+    </div>
+    <div class="studied"><b id="scount"></b><small>marque as estações conforme estudar</small><div class="sbar"><i id="sbar"></i></div></div>
   </div>
   <div class="chips" id="chips"></div>
   <div class="mapbox">
@@ -148,39 +284,111 @@ ul.res span{color:var(--mute)}
   </div>
 
   <div class="panel" id="panel">
-    <div>
+    <div id="pleft">
       <span class="tag" id="stag"></span>
       <div id="sname"></div>
       <p id="sdesc"></p>
+      <div class="ua"><div class="y"><b>Use quando</b><span id="suse"></span></div><div class="n"><b>Evite quando</b><span id="savoid"></span></div></div>
       <div class="pip"><code id="spip"></code><button class="btn" id="copy">Copiar</button></div>
-      <div class="nav"><button class="btn" id="prev">← Estação anterior</button><button class="btn" id="next">Próxima estação →</button><small>ou use as setas ← →</small></div>
+      <div class="rel" id="srel"></div>
+      <div class="acts"><button class="btn" id="sstudy"></button><a class="btn" id="sdoc" target="_blank" rel="noopener">Documentação ↗</a></div>
+      <div class="nav"><button class="btn" id="prev">← Anterior</button><button class="btn" id="next">Próxima →</button><small>ou use as setas ← →</small></div>
     </div>
     <div>
-      <div class="win">
-        <div class="bar"><b></b><b></b><b></b><span id="fname">exemplo.py</span><button class="btn run" id="run">▶ Rodar</button></div>
-        <pre><code id="scode"></code></pre>
-        <pre id="term" aria-live="polite"></pre>
+      <div class="tabs" role="tablist" id="stabs">
+        <button role="tab" data-t="ex" aria-selected="true">Exemplo</button>
+        <button role="tab" data-t="fn" aria-selected="false">Funções essenciais</button>
+        <button role="tab" data-t="tr" aria-selected="false">Armadilhas</button>
       </div>
-      <p class="note">Saídas ilustrativas, com dados de exemplo.</p>
+      <div id="pex">
+        <div class="win">
+          <div class="bar"><b></b><b></b><b></b><span id="fname">exemplo.py</span><button class="btn run" id="run">▶ Rodar</button></div>
+          <pre><code id="scode"></code></pre>
+          <pre class="term" id="term" aria-live="polite"></pre>
+        </div>
+        <p class="note">Saídas ilustrativas, com dados de exemplo.</p>
+      </div>
+      <ul class="fnl" id="pfn" hidden></ul>
+      <ul class="fnl trl" id="ptr" hidden></ul>
     </div>
   </div>
 </div></section>
 
-<section class="band sec"><div class="wrap">
+<section class="band sec" id="qual"><div class="wrap">
+  <h2>Qual biblioteca eu uso?</h2>
+  <p class="lead">Escolha o que você quer fazer e veja a rota: quais estações pegar, em que ordem e por quê. Clique numa estação da rota para abrir os detalhes no mapa.</p>
+  <div class="goals" id="goals"></div>
+  <div id="gout" aria-live="polite"></div>
+</div></section>
+
+<section class="band sec" id="fundamentos"><div class="wrap">
+  <h2>Python em 10 conceitos, traduzidos do SQL</h2>
+  <p class="lead">A linguagem que fica por baixo de todas as estações. Cada conceito vem com o equivalente que você já conhece do banco.</p>
+  <div class="cgrid">
+    <div class="clist" id="clist" role="tablist"></div>
+    <div>
+      <div class="sqlnote" id="cnote"></div>
+      <div class="win">
+        <div class="bar"><b></b><b></b><b></b><span>conceito.py</span><button class="btn run" id="crun">▶ Rodar</button></div>
+        <pre><code id="ccode"></code></pre>
+        <pre class="term" id="cterm" aria-live="polite"></pre>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band sec" id="lab"><div class="wrap">
+  <h2>Laboratório: monte a consulta, veja o pandas</h2>
+  <p class="lead">Mexa nos controles como se estivesse escrevendo um SELECT. A tabela muda na hora e, lado a lado, aparecem o SQL e o código pandas que fazem exatamente a mesma coisa.</p>
+  <div class="lab">
+    <div class="ctrl" id="ctrl"></div>
+    <div>
+      <div class="codes">
+        <div><h4>SQL</h4><pre><code id="lsql"></code></pre></div>
+        <div><h4>pandas</h4><pre><code id="lpd"></code></pre></div>
+      </div>
+      <div class="rtable"><table id="ltab"></table></div>
+      <div class="rcap"><span id="lcount"></span><span>arraste a borda do cabeçalho para ajustar as colunas</span></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="band sec" id="cartas"><div class="wrap">
   <h2>Você já sabe pandas, só não sabe ainda</h2>
   <p class="lead">Tudo o que você faz em SQL tem um equivalente direto. Clique na carta para virar.</p>
   <div class="cards" id="cards"></div>
+  <button class="btn flipall" id="flipall">Virar todas</button>
 </div></section>
 
-<section class="band sec"><div class="wrap">
+<section class="band sec" id="projeto"><div class="wrap">
+  <h2>Projeto completo: monitor de backups</h2>
+  <p class="lead">Um sistema de verdade, do zero ao painel, usando várias estações juntas. Cada parada é um pedaço do código; as paradas 1 a 4 formam o <code>coleta.py</code>.</p>
+  <div class="steps" id="steps"></div>
+  <div class="pgrid" id="pgrid"></div>
+</div></section>
+
+<section class="band sec" id="roteiro"><div class="wrap">
   <h2>Roteiro de 4 semanas</h2>
   <p class="lead">Uma linha por semana, cada uma com um mini-projeto do seu dia a dia. Marque o que for fazendo: o trem anda junto, e o progresso fica salvo neste navegador.</p>
   <div class="route" aria-hidden="true">
     <div class="rail"></div><div class="fill" id="fill"></div>
     <svg class="train" id="rtrain" viewBox="0 0 56 40"><rect x="2" y="6" width="52" height="24" rx="12" fill="#eef2f7"/><rect x="10" y="11" width="9" height="8" rx="2" fill="#0b0e14"/><rect x="23" y="11" width="9" height="8" rx="2" fill="#0b0e14"/><rect x="36" y="11" width="11" height="8" rx="2" fill="#0b0e14"/><circle cx="16" cy="32" r="4" fill="#9aa6b6"/><circle cx="40" cy="32" r="4" fill="#9aa6b6"/></svg>
   </div>
-  <div class="prog"><span id="ptext"></span><span>Fim da linha: seu painel no ar</span></div>
+  <div class="prog"><span id="ptext"></span><span>Fim da linha: seu painel no ar · <button class="linkbtn" id="reset">recomeçar</button></span></div>
   <div class="weeks" id="weeks"></div>
+</div></section>
+
+<section class="band sec" id="quiz"><div class="wrap">
+  <h2>Teste rápido</h2>
+  <p class="lead">Dez situações do dia a dia. Escolha a resposta e veja a explicação; o seu melhor resultado fica salvo.</p>
+  <div class="quiz" id="qbox"></div>
+</div></section>
+
+<section class="band sec" id="glossario"><div class="wrap">
+  <h2>Glossário</h2>
+  <p class="lead">Os termos que aparecem nas documentações e nos erros, em uma frase cada.</p>
+  <div class="gwrap"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input class="gfind" id="gq" type="search" placeholder="Filtrar termos…" aria-label="Filtrar glossário" autocomplete="off"></div>
+  <dl class="gl" id="gl"></dl>
 </div></section>
 
 <section class="band sec"><div class="wrap">
@@ -195,13 +403,15 @@ ul.res span{color:var(--mute)}
   </div>
 </div></section>
 
-<section class="band sec"><div class="wrap">
+<section class="band sec" id="estudar"><div class="wrap">
   <h2>Onde estudar</h2>
   <ul class="res">
     <li><a href="https://pandas.pydata.org/docs/user_guide/10min.html">10 minutes to pandas</a> <span>· o melhor começo</span></li>
+    <li><a href="https://wesmckinney.com/book/">Python for Data Analysis</a> <span>· livro do criador do pandas, grátis online</span></li>
     <li><a href="https://automatetheboringstuff.com/">Automate the Boring Stuff</a> <span>· livro gratuito de automação</span></li>
     <li><a href="https://docs.sqlalchemy.org/en/20/tutorial/">Tutorial do SQLAlchemy 2.0</a> <span>· conexão e consultas</span></li>
     <li><a href="https://python-oracledb.readthedocs.io/">python-oracledb</a> <span>· driver oficial do Oracle</span></li>
+    <li><a href="https://docs.pola.rs/user-guide/">Guia do polars</a> <span>· quando o pandas ficar pequeno</span></li>
     <li><a href="https://docs.streamlit.io/get-started">Streamlit: primeiros passos</a> <span>· painel em uma tarde</span></li>
     <li><a href="https://fastapi.tiangolo.com/pt/tutorial/">Tutorial do FastAPI em português</a> <span>· APIs</span></li>
     <li><a href="https://realpython.com/">Real Python</a> <span>· artigos práticos por assunto</span></li>
@@ -283,7 +493,7 @@ for r in cn.execute("SELECT name, recovery_model_desc FROM sys.databases"):
 model FULL
 msdb SIMPLE
 ERP_PROD FULL`},
- oracledb:{d:"Driver oficial do Oracle, sucessor do cx_Oracle. No modo padrão nem precisa do Oracle Client instalado.",pip:"oracledb",code:`import oracledb
+ oracledb:{d:"Driver oficial do Oracle, sucessor do cx_Oracle. No modo padrão (thin) nem precisa do Oracle Client instalado.",pip:"oracledb",code:`import oracledb
 
 cn = oracledb.connect(user="leitura", password=senha,
                       dsn="srvora01/orcl")
@@ -438,17 +648,160 @@ llm = ChatAnthropic(model="claude-sonnet-5-5")
 r = llm.invoke("Resuma este log de expdp em uma frase: ...")
 print(r.content)`,out:`O export terminou com 1 erro esperado (ORA-39139) e gerou 2 arquivos .dmp.`}
 };
+
+/* Camada de profundidade: nível, quando usar/evitar, funções essenciais, armadilhas, relações e documentação */
+const DEEP={
+ python:{lv:1,tags:"ambiente venv pip instalar requirements começar",doc:"https://docs.python.org/pt-br/3/tutorial/venv.html",rel:["pandas","pathlib","logging"],
+  u:"Sempre. Todo projeto começa com um ambiente isolado e uma lista de dependências.",
+  e:"Nunca instale tudo no Python global: cedo ou tarde uma biblioteca quebra a outra.",
+  fn:[[`python -m venv .venv`,"cria o ambiente isolado na pasta .venv"],[`.venv\\Scripts\\activate`,"ativa no Windows (o prompt ganha (.venv) na frente)"],[`pip install -r requirements.txt`,"instala exatamente as versões do projeto"],[`pip list --outdated`,"mostra o que tem versão nova"],[`py -0`,"lista as versões de Python instaladas no Windows"],[`python -m pip install --upgrade pip`,"atualiza o próprio pip"]],
+  tr:[`Na rede da empresa o pip pode precisar de proxy: pip install --proxy http://proxy:porta pacote (ou configure uma vez no pip.ini).`,`No VS Code, escolha o interpretador da .venv (Ctrl+Shift+P → Python: Select Interpreter); senão ele roda com o Python global.`,`Não versione a pasta .venv no git: versione só o requirements.txt.`]},
+ pandas:{lv:1,tags:"tabela dataframe excel csv sql groupby join filtro planilha dados limpar cruzar",doc:"https://pandas.pydata.org/docs/user_guide/index.html",rel:["numpy","SQLAlchemy","openpyxl","polars"],
+  u:"Dados que cabem na memória (até alguns milhões de linhas): limpar, cruzar, agrupar e exportar.",
+  e:"Arquivos de vários GB: prefira polars ou faça o banco agregar antes (GROUP BY no SQL).",
+  fn:[[`pd.read_sql(sql, engine, params={"x": 1})`,"roda a consulta e devolve um DataFrame"],[`pd.read_excel("a.xlsx", sheet_name="Aba")`,"lê uma aba do Excel (usa o openpyxl por baixo)"],[`df.loc[df.gb > 1, ["banco", "gb"]]`,"filtra linhas e escolhe colunas (WHERE + SELECT)"],[`df.groupby("servidor").agg(total=("gb", "sum"))`,"GROUP BY dando nome à coluna agregada"],[`a.merge(b, on="banco", how="left")`,"JOIN entre dois DataFrames"],[`df.pivot_table(index="banco", columns="mes", values="gb")`,"tabela dinâmica, como no Excel"],[`pd.to_datetime(df.data, dayfirst=True)`,"converte texto em data no formato brasileiro"],[`df.to_excel("saida.xlsx", index=False)`,"exporta sem a coluna de índice"]],
+  tr:[`Alterar um pedaço filtrado gera SettingWithCopyWarning: use df.loc[filtro, "col"] = valor, nunca df[filtro]["col"] = valor.`,`Fuja do laço com iterrows: operar na coluna inteira (df.gb * 1024) é centenas de vezes mais rápido.`,`Datas de CSV chegam como texto: use parse_dates ou pd.to_datetime antes de comparar ou ordenar.`,`NaN não é igual a nada, nem a ele mesmo: use df.col.isna() no lugar de == None.`]},
+ numpy:{lv:2,tags:"vetor matriz array conta estatistica percentil media",doc:"https://numpy.org/doc/stable/user/absolute_beginners.html",rel:["pandas","scikit-learn","matplotlib"],
+  u:"Contas numéricas em lote, estatística simples e quando outra biblioteca pede um array.",
+  e:"Dados com colunas de tipos diferentes e com nome: aí é pandas.",
+  fn:[[`np.array([1, 2, 3])`,"cria um vetor"],[`a.mean(), a.std(), a.max()`,"estatísticas básicas"],[`np.where(a > 2, "alto", "ok")`,"um CASE WHEN aplicado no vetor inteiro"],[`np.percentile(a, 95)`,"percentil 95 (ótimo para tempo de resposta)"],[`np.diff(a)`,"diferença entre vizinhos (crescimento)"],[`a.reshape(-1, 1)`,"vira uma coluna (o formato que o scikit-learn pede)"]],
+  tr:[`np.nan == np.nan é False: use np.isnan(x).`,`Fatiar um array (a[2:5]) devolve uma visão: alterar a fatia altera o original. Use .copy() quando precisar.`,`Inteiros têm tamanho fixo (int32/int64) e podem estourar sem aviso em contas muito grandes.`]},
+ polars:{lv:2,tags:"arquivo grande rapido csv parquet gb memoria lazy",doc:"https://docs.pola.rs/user-guide/",rel:["pandas","pyiceberg","trino"],
+  u:"CSV ou Parquet grandes, transformações pesadas, quando o pandas fica lento ou sem memória.",
+  e:"Quando a biblioteca seguinte espera pandas (muitas esperam); .to_pandas() converte.",
+  fn:[[`pl.scan_csv("grande.csv")`,"leitura preguiçosa: só lê o necessário"],[`.filter(pl.col("gb") > 1)`,"WHERE"],[`.with_columns((pl.col("gb") * 1024).alias("mb"))`,"cria ou altera colunas"],[`.group_by("banco").agg(pl.col("gb").sum())`,"GROUP BY"],[`.collect()`,"executa o plano preguiçoso"],[`df.write_parquet("saida.parquet")`,"salva em Parquet, bem menor que CSV"]],
+  tr:[`Não existe índice como no pandas: tudo é por coluna.`,`Os nomes mudam: group_by (não groupby), with_columns (não assign).`,`Com scan_* nada roda até o .collect().`]},
+ openpyxl:{lv:1,tags:"excel xlsx planilha relatorio formatacao aba",doc:"https://openpyxl.readthedocs.io/en/stable/tutorial.html",rel:["pandas","Jinja2"],
+  u:"Relatório Excel com formatação, várias abas, larguras e cores, ou preencher uma planilha modelo.",
+  e:"Só ler ou gravar dados: pd.read_excel e df.to_excel resolvem em uma linha.",
+  fn:[[`load_workbook("modelo.xlsx")`,"abre uma planilha existente"],[`ws = wb["Resumo"]`,"pega a aba pelo nome"],[`ws["B2"] = 3.14`,"escreve numa célula"],[`ws.cell(row=2, column=3).value`,"lê por número de linha e coluna"],[`ws["A1"].font = Font(bold=True)`,"negrito (from openpyxl.styles import Font)"],[`ws.column_dimensions["A"].width = 30`,"largura da coluna"]],
+  tr:[`Não abre .xls antigo, só .xlsx.`,`Fórmulas voltam como texto ("=SUM(A1:A3)"); com data_only=True vem o último valor calculado, mas só se o arquivo foi salvo pelo Excel.`,`Arquivo aberto no Excel bloqueia o save: PermissionError.`,`Planilhas grandes: read_only=True para ler e write_only=True para escrever.`]},
+ matplotlib:{lv:1,tags:"grafico barras linha png imagem plot",doc:"https://matplotlib.org/stable/users/explain/quick_start.html",rel:["pandas","Streamlit","numpy"],
+  u:"Gráfico estático em PNG para relatório, e-mail ou apresentação.",
+  e:"Gráfico interativo no navegador: plotly ou os gráficos do Streamlit.",
+  fn:[[`fig, ax = plt.subplots(figsize=(8, 4))`,"cria a figura (a forma recomendada)"],[`ax.plot(x, y, marker="o")`,"linha"],[`ax.bar(nomes, valores)`,"barras"],[`ax.set_title("Crescimento"); ax.set_ylabel("GB")`,"títulos"],[`fig.savefig("g.png", dpi=150, bbox_inches="tight")`,"salva sem cortar os rótulos"],[`df.plot(x="data", y="gb")`,"atalho do pandas (usa matplotlib por baixo)"]],
+  tr:[`Gerando muitos gráficos num laço, chame plt.close(fig) ou a memória só cresce.`,`Em script agendado (sem tela) use savefig, não plt.show().`,`Rótulos longos no eixo X: ax.tick_params(axis="x", rotation=45).`]},
+ pyodbc:{lv:1,tags:"sql server conectar consulta odbc msdb ssms",doc:"https://github.com/mkleehammer/pyodbc/wiki",rel:["SQLAlchemy","pandas","oracledb"],
+  u:"Falar direto com o SQL Server: consultas, comandos e cargas com fast_executemany.",
+  e:"Para usar com pandas (read_sql/to_sql), crie um engine SQLAlchemy, que usa o pyodbc por baixo.",
+  fn:[[`cur.execute("SELECT ... WHERE id = ?", 10)`,"parâmetros com ?, nunca f-string"],[`cur.fetchall() / cur.fetchone()`,"busca as linhas"],[`cur.fast_executemany = True`,"acelera muito as cargas"],[`cur.executemany(sql, lista_de_tuplas)`,"insere várias linhas"],[`cn.commit()`,"confirma (o autocommit vem desligado)"],[`pyodbc.drivers()`,"lista os drivers ODBC instalados"]],
+  tr:[`O nome do driver tem que bater com o instalado: confira com pyodbc.drivers().`,`O ODBC Driver 18 criptografa por padrão; em servidor com certificado próprio, acrescente TrustServerCertificate=yes.`,`Esqueceu o commit? O INSERT some quando a conexão fecha.`,`SQL montado com f-string abre porta para SQL injection e quebra com aspas no texto.`]},
+ oracledb:{lv:1,tags:"oracle conectar consulta plsql dump expdp tablespace",doc:"https://python-oracledb.readthedocs.io/en/latest/user_guide/introduction.html",rel:["SQLAlchemy","pandas","pyodbc"],
+  u:"Qualquer acesso a Oracle: consultas, PL/SQL, cargas.",
+  e:"Código antigo com cx_Oracle: migre, o oracledb é o sucessor com a mesma interface.",
+  fn:[[`oracledb.connect(user=u, password=s, dsn="host:1521/servico")`,"conexão no modo thin (sem Oracle Client)"],[`oracledb.init_oracle_client()`,"liga o modo thick (usa o Instant Client)"],[`cur.execute("... WHERE id = :id", id=10)`,"bind variables com :nome"],[`cur.callproc("pkg.proc", [arg])`,"chama uma procedure"],[`cur.arraysize = 5000`,"traz mais linhas por ida ao banco"],[`oracledb.create_pool(user=u, password=s, dsn=d, min=1, max=4)`,"pool de conexões para APIs"]],
+  tr:[`O modo thin só conecta em Oracle 12.1 ou mais novo; em 10g/11g dá DPY-3010. Use o modo thick com um Instant Client compatível com a versão do banco.`,`Use bind variables: além de seguro, o Oracle reaproveita o plano de execução.`,`Não deixe senha no código: use variável de ambiente ou wallet.`]},
+ SQLAlchemy:{lv:2,tags:"engine conexao orm pandas read_sql to_sql gravar pool",doc:"https://docs.sqlalchemy.org/en/20/tutorial/",rel:["pyodbc","oracledb","pandas","FastAPI"],
+  u:"Usar pandas com banco (read_sql/to_sql), trocar de banco sem reescrever, pool de conexões em APIs.",
+  e:"Script curto e pontual: o driver direto (pyodbc/oracledb) é mais simples.",
+  fn:[[`create_engine("mssql+pyodbc://SRV/banco?driver=...")`,"cria o engine (uma vez por programa)"],[`create_engine("oracle+oracledb://u:s@host:1521/?service_name=orcl")`,"engine para Oracle"],[`with engine.connect() as cn:`,"abre e fecha a conexão sozinho"],[`cn.execute(text("SELECT ... WHERE id = :id"), {"id": 1})`,"SQL em texto com parâmetro"],[`with engine.begin() as cn:`,"transação: commit no fim, rollback se der erro"],[`df.to_sql("tabela", engine, if_exists="append", index=False)`,"grava um DataFrame"]],
+  tr:[`Senha com @ ou # quebra a URL: monte com URL.create(...).`,`if_exists="replace" apaga a tabela e recria sem índices nem chaves.`,`No SQL Server, create_engine(..., fast_executemany=True) deixa o to_sql dezenas de vezes mais rápido.`,`Na versão 2.0, SQL em texto precisa de text("...").`]},
+ trino:{lv:2,tags:"datalake lake iceberg sql consulta",doc:"https://github.com/trinodb/trino-python-client",rel:["pyiceberg","pandas","SQLAlchemy"],
+  u:"Consultar o datalake (Iceberg) com SQL e trazer o resultado para o Python.",
+  e:"Cargas grandes de escrita: pyiceberg, ou o próprio Trino com INSERT ... SELECT.",
+  fn:[[`trino.dbapi.connect(host=h, port=8080, user=u, catalog="iceberg", schema="gold")`,"conexão DBAPI"],[`cur.execute(sql); cur.fetchall()`,"consulta"],[`create_engine("trino://user@host:8080/iceberg")`,"dialeto SQLAlchemy (para o pandas)"],[`http_scheme="https", auth=BasicAuthentication(u, s)`,"conexão com senha"],[`[c[0] for c in cur.description]`,"nomes das colunas do resultado"]],
+  tr:[`Sem LIMIT, um SELECT * no lake pode trazer milhões de linhas para a memória.`,`Catálogo e schema fazem parte do nome: iceberg.bruto.producao.`,`Autenticação por senha exige HTTPS.`]},
+ pyiceberg:{lv:3,tags:"iceberg lake tabela parquet carga",doc:"https://py.iceberg.apache.org/",rel:["trino","polars","pandas"],
+  u:"Ler e gravar tabelas Iceberg direto do Python, sem subir um motor SQL.",
+  e:"Consultas com JOIN e agregações pesadas: deixe com o Trino.",
+  fn:[[`load_catalog("lake")`,"abre o catálogo (configurado no .pyiceberg.yaml)"],[`cat.list_namespaces()`,"lista os schemas"],[`t = cat.load_table("gold.producao")`,"abre a tabela"],[`t.scan(row_filter="linha = 'LF1'", selected_fields=("data", "toneladas"))`,"lê só o que precisa"],[`.to_pandas() / .to_arrow()`,"converte o resultado"],[`t.append(tabela_arrow)`,"grava linhas novas"]],
+  tr:[`O append exige um pyarrow.Table com o mesmo schema da tabela (nomes e tipos).`,`Cada append cria um snapshot; muitos appends pequenos geram arquivos pequenos demais. Agrupe as cargas.`,`Um scan sem filtro lê a tabela inteira.`]},
+ pathlib:{lv:1,tags:"arquivo pasta caminho log procurar mover copiar",doc:"https://docs.python.org/pt-br/3/library/pathlib.html",rel:["logging","pywin32","Jinja2"],
+  u:"Qualquer coisa com arquivos e pastas: achar logs, montar caminhos, criar pastas.",
+  e:"Copiar e mover entre discos: use shutil.copy2 e shutil.move.",
+  fn:[[`Path("C:/dados") / "logs" / "a.txt"`,"monta caminhos com /"],[`p.glob("*.log") / p.rglob("*.log")`,"procura arquivos (rglob entra nas subpastas)"],[`p.mkdir(parents=True, exist_ok=True)`,"cria a pasta sem erro se já existir"],[`p.read_text(encoding="utf-8")`,"lê o arquivo inteiro"],[`p.stem, p.suffix, p.parent`,"nome sem extensão, extensão, pasta"],[`p.stat().st_mtime`,"data de modificação"]],
+  tr:[`No Windows use r"C:\\pasta" ou barras normais: numa string comum, "\\t" vira um TAB.`,`rename falha se o destino estiver em outro disco; use shutil.move.`,`Informe o encoding ao ler texto: arquivos do Windows costumam vir em cp1252, não em utf-8.`]},
+ logging:{lv:1,tags:"log registro erro madrugada agendado monitorar",doc:"https://docs.python.org/pt-br/3/howto/logging.html",rel:["pathlib","APScheduler"],
+  u:"Todo script que roda sem ninguém olhando.",
+  e:"Script de 5 linhas que você roda na mão: print resolve.",
+  fn:[[`logging.basicConfig(filename="app.log", level=logging.INFO, encoding="utf-8")`,"configuração rápida"],[`log = logging.getLogger(__name__)`,"um logger por módulo"],[`log.info(...) / log.warning(...) / log.error(...)`,"níveis de gravidade"],[`log.exception("coleta falhou")`,"dentro do except: grava o traceback completo"],[`TimedRotatingFileHandler("app.log", when="midnight", backupCount=30)`,"um arquivo por dia, guarda 30 (logging.handlers)"],[`format="%(asctime)s %(levelname)s %(message)s"`,"formato de cada linha"]],
+  tr:[`basicConfig só vale na primeira chamada; se uma biblioteca configurou antes, a sua é ignorada. Use force=True.`,`Prefira log.info("%s bancos", n) a f-string: a formatação só acontece se a linha for gravada.`,`Sem rotação o arquivo de log cresce para sempre.`]},
+ requests:{lv:1,tags:"api http web baixar json rest proxy",doc:"https://requests.readthedocs.io/en/latest/user/quickstart/",rel:["FastAPI","anthropic"],
+  u:"Chamar APIs REST, baixar arquivos, integrar com sistemas web.",
+  e:"Centenas de chamadas em paralelo: httpx com async.",
+  fn:[[`requests.get(url, params={"q": "x"}, timeout=10)`,"GET com query string"],[`requests.post(url, json=dados, timeout=10)`,"POST enviando JSON"],[`r.raise_for_status()`,"gera erro se a resposta for 4xx/5xx"],[`r.json()`,"converte a resposta em dict/list"],[`s = requests.Session()`,"reaproveita conexão, cookies e cabeçalhos"],[`proxies={"https": "http://proxy:8080"}`,"proxy da empresa"]],
+  tr:[`Sem timeout, uma API que não responde trava o script para sempre.`,`Erro de certificado na rede corporativa: aponte verify= para o certificado da empresa em vez de usar verify=False.`,`Não deixe token no código: leia de variável de ambiente.`]},
+ pywin32:{lv:2,tags:"outlook email e-mail anexo excel word windows com",doc:"https://github.com/mhammond/pywin32",rel:["pathlib","Jinja2","logging"],
+  u:"Automatizar Outlook, Excel e Word que já estão instalados no Windows.",
+  e:"Outlook novo (sem COM) ou servidor sem Office: Microsoft Graph ou exchangelib.",
+  fn:[[`ol = win32com.client.Dispatch("Outlook.Application")`,"abre o Outlook (escondido, se estiver fechado)"],[`ol.GetNamespace("MAPI").GetDefaultFolder(6)`,"a Caixa de Entrada (6 = inbox)"],[`itens.Sort("[ReceivedTime]", True)`,"mais recentes primeiro"],[`m.Attachments.Item(1).SaveAsFile(caminho)`,"salva o anexo (índices começam em 1)"],[`mail = ol.CreateItem(0)`,"novo e-mail: .To, .Subject, .HTMLBody, .Send()"],[`Dispatch("Excel.Application")`,"controla o Excel (macro, atualizar dados)"]],
+  tr:[`Só funciona com o Outlook clássico: o Outlook novo não tem automação COM.`,`Coleções do Office começam no índice 1, não 0.`,`Percorrer milhares de itens é lento: ordene e pare cedo, ou filtre com Restrict.`,`Feche o Excel aberto por COM (wb.Close(); xl.Quit()) ou ele fica preso no Gerenciador de Tarefas.`]},
+ APScheduler:{lv:2,tags:"agendar cron horario todo dia tarefa",doc:"https://apscheduler.readthedocs.io/en/3.x/",rel:["logging","FastAPI"],
+  u:"Agendar tarefas dentro de um programa que já fica rodando (uma API, um serviço).",
+  e:"Script diário simples: o Agendador de Tarefas do Windows é mais robusto e não depende de um processo aberto.",
+  fn:[[`BlockingScheduler()`,"o script só fica agendando"],[`BackgroundScheduler()`,"agenda em paralelo ao seu programa"],[`s.add_job(f, "interval", minutes=15)`,"a cada 15 minutos"],[`s.add_job(f, "cron", day_of_week="mon-fri", hour=7)`,"dias úteis às 7h"],[`max_instances=1, coalesce=True`,"não empilha execuções atrasadas"],[`misfire_grace_time=300`,"tolera até 5 min de atraso"]],
+  tr:[`Se o processo fechar, o agendamento morre junto.`,`Os exemplos são da versão 3.x; a 4.x mudou a API.`,`Erro dentro do job não derruba o agendador, mas some se você não registrar com logging.`]},
+ Streamlit:{lv:1,tags:"painel dashboard tela gestor grafico filtro web",doc:"https://docs.streamlit.io/get-started",rel:["pandas","matplotlib","SQLAlchemy"],
+  u:"Painel interno rápido para mostrar dados e filtros a outras pessoas.",
+  e:"Sistema com muitas telas, login e regras: FastAPI com um front, ou Django.",
+  fn:[[`st.dataframe(df)`,"tabela com ordenação e busca"],[`st.metric("Bancos", 42, delta=3)`,"número em destaque"],[`st.selectbox / st.date_input / st.slider`,"filtros"],[`c1, c2 = st.columns(2)`,"elementos lado a lado"],[`@st.cache_data(ttl=600)`,"guarda o resultado da consulta por 10 min"],[`@st.cache_resource`,"guarda a conexão/engine"]],
+  tr:[`A cada clique o script roda de novo do início: sem cache, a consulta ao banco roda a cada interação.`,`Para outras pessoas acessarem: streamlit run painel.py --server.address 0.0.0.0 e libere a porta.`,`Não foi feito para muitos usuários simultâneos.`]},
+ FastAPI:{lv:2,tags:"api rest json endpoint sistema integrar",doc:"https://fastapi.tiangolo.com/pt/tutorial/",rel:["SQLAlchemy","requests","Streamlit"],
+  u:"Expor dados ou ações como API para outros sistemas consumirem.",
+  e:"Tela para pessoas: Streamlit ou um front.",
+  fn:[[`@app.get("/bancos/{nome}")`,"rota com parâmetro no caminho"],[`def listar(limite: int = 10):`,"parâmetro de query com tipo validado"],[`class Banco(BaseModel): nome: str; gb: float`,"modelo pydantic do corpo ou da resposta"],[`raise HTTPException(404, "banco não encontrado")`,"erro HTTP"],[`cn = Depends(get_conexao)`,"injeta dependências (conexão, usuário)"],[`uvicorn api:app --reload`,"roda e reinicia ao salvar"]],
+  tr:[`Driver síncrono (pyodbc, oracledb padrão) dentro de async def trava o servidor: use def normal.`,`A documentação em /docs é gerada sozinha; teste as rotas por lá.`,`Front em outra porta precisa do CORSMiddleware.`]},
+ Flask:{lv:1,tags:"site web pagina webhook simples",doc:"https://flask.palletsprojects.com/en/stable/quickstart/",rel:["Jinja2","FastAPI","Django"],
+  u:"Site interno pequeno ou webhook simples.",
+  e:"API com validação e documentação: o FastAPI faz mais com menos código.",
+  fn:[[`@app.route("/", methods=["GET", "POST"])`,"rota"],[`request.args.get("q")`,"parâmetro da URL"],[`jsonify(dados)`,"responde JSON"],[`render_template("pagina.html", x=1)`,"HTML com Jinja2"],[`flask --app app run --debug`,"servidor de desenvolvimento"]],
+  tr:[`app.run() é servidor de desenvolvimento; em produção no Windows use o waitress.`,`Nunca deixe o debug ligado em produção: ele permite executar código pelo navegador.`]},
+ Django:{lv:3,tags:"sistema completo login admin cadastro orm",doc:"https://docs.djangoproject.com/pt-br/stable/intro/tutorial01/",rel:["Flask","Jinja2","SQLAlchemy"],
+  u:"Sistema completo com login, permissões, cadastros e tela de administração.",
+  e:"Painel ou API pequenos: é peso demais.",
+  fn:[[`python manage.py inspectdb > models.py`,"gera os models a partir de tabelas que já existem"],[`python manage.py makemigrations; python manage.py migrate`,"versiona as mudanças de tabela"],[`Banco.objects.filter(gb__gt=1)`,"consulta pelo ORM"],[`admin.site.register(Banco)`,"tela de cadastro pronta"],[`python manage.py createsuperuser`,"usuário do admin"]],
+  tr:[`Em banco legado, deixe managed = False nos models do inspectdb para o Django não alterar as tabelas.`,`A curva de aprendizado é maior: comece pelo tutorial oficial.`]},
+ Jinja2:{lv:1,tags:"modelo template email html relatorio texto",doc:"https://jinja.palletsprojects.com/en/stable/templates/",rel:["pywin32","Flask","pandas"],
+  u:"Gerar e-mails HTML, relatórios, scripts ou arquivos de configuração a partir de dados.",
+  e:"Uma frase simples: f-string basta.",
+  fn:[[`Template("Olá {{ nome }}").render(nome="Ana")`,"modelo direto no código"],[`Environment(loader=FileSystemLoader("modelos"))`,"modelos em arquivos"],[`{% for r in linhas %} ... {% endfor %}`,"laço"],[`{% if r.ok %} ... {% else %} ... {% endif %}`,"condição"],[`{{ gb|round(2) }}`,"filtro"],[`autoescape=select_autoescape()`,"escapa o HTML dos valores"]],
+  tr:[`O Environment não escapa HTML por padrão: ligue o autoescape ao gerar HTML.`,`Gerar SQL com Jinja não substitui parâmetros: valores de usuário continuam indo como bind.`]},
+ "scikit-learn":{lv:3,tags:"machine learning previsao prever classificar modelo",doc:"https://scikit-learn.org/stable/getting_started.html",rel:["numpy","pandas","statsmodels"],
+  u:"Previsão (regressão), classificação e agrupamento com dados de tabela.",
+  e:"Só uma tendência linear simples: numpy.polyfit ou statsmodels já resolvem.",
+  fn:[[`train_test_split(X, y, test_size=0.2)`,"separa treino e teste"],[`LinearRegression().fit(X, y)`,"treina"],[`modelo.predict(X_novo)`,"prevê"],[`RandomForestRegressor()`,"modelo mais robusto para relações não lineares"],[`mean_absolute_error(y, y_prev)`,"erro médio"],[`KMeans(n_clusters=3)`,"agrupa itens parecidos"]],
+  tr:[`X tem que ser 2D (tabela), mesmo com uma coluna: use reshape(-1, 1) ou df[["col"]].`,`Avalie sempre em dados que o modelo não viu no treino.`,`Extrapolar muito além dos dados (prever 5 anos com 8 semanas) é chute.`]},
+ statsmodels:{lv:3,tags:"estatistica serie temporal previsao tendencia sazonal",doc:"https://www.statsmodels.org/stable/user-guide.html",rel:["scikit-learn","pandas","matplotlib"],
+  u:"Entender relações com estatística (p-valor, intervalo de confiança) e séries temporais.",
+  e:"Só quer prever, sem interpretar: scikit-learn.",
+  fn:[[`sm.OLS(y, sm.add_constant(X)).fit()`,"regressão linear"],[`modelo.summary()`,"tabela completa de resultados"],[`seasonal_decompose(serie, period=7)`,"tendência + sazonalidade semanal"],[`ExponentialSmoothing(serie, trend="add").fit()`,"previsão de série temporal"],[`modelo.forecast(30)`,"os próximos 30 períodos"]],
+  tr:[`Sem add_constant a regressão é forçada a passar pela origem.`,`Séries temporais precisam de índice de datas com frequência definida.`]},
+ PyTorch:{lv:3,tags:"deep learning rede neural gpu ia",doc:"https://pytorch.org/tutorials/beginner/basics/intro.html",rel:["numpy","scikit-learn"],
+  u:"Deep learning: imagens, texto, modelos próprios.",
+  e:"Dados de tabela comuns: o scikit-learn resolve melhor e mais rápido.",
+  fn:[[`torch.tensor(dados)`,"cria um tensor"],[`x.to("cuda")`,"manda para a GPU"],[`class Rede(nn.Module): ...`,"define a rede"],[`loss.backward(); opt.step()`,"um passo de treino"],[`torch.save(modelo.state_dict(), "m.pt")`,"salva os pesos"]],
+  tr:[`A instalação com GPU depende da versão do CUDA: use o comando gerado em pytorch.org.`,`É pesado (vários GB): instale só quando for usar.`]},
+ anthropic:{lv:2,tags:"ia claude llm resumir classificar texto log",doc:"https://github.com/anthropics/anthropic-sdk-python",rel:["requests","LangChain","pathlib"],
+  u:"Usar o Claude dentro de scripts: resumir, classificar, extrair dados de texto.",
+  e:"Regra exata e simples (regex, if): não precisa de IA.",
+  fn:[[`client = anthropic.Anthropic()`,"lê a chave de ANTHROPIC_API_KEY"],[`client.messages.create(model=m, max_tokens=500, messages=[...])`,"uma chamada"],[`system="Você é um DBA experiente."`,"instrução de comportamento"],[`with client.messages.stream(...) as s:`,"resposta chegando em tempo real"],[`r.usage.input_tokens`,"quanto foi consumido"]],
+  tr:[`Não envie dados sensíveis sem aprovação da empresa.`,`Na rede corporativa o SDK respeita a variável HTTPS_PROXY.`,`Peça a saída em JSON e valide: o modelo pode errar.`]},
+ LangChain:{lv:3,tags:"agente ia llm rag fluxo ferramentas",doc:"https://python.langchain.com/docs/introduction/",rel:["anthropic"],
+  u:"Fluxos com várias etapas, ferramentas e busca em documentos (RAG).",
+  e:"Uma chamada só: use o SDK direto, é mais simples de entender e depurar.",
+  fn:[[`ChatAnthropic(model=m)`,"o modelo"],[`ChatPromptTemplate.from_messages([...])`,"modelo de prompt"],[`chain = prompt | llm`,"encadeia etapas"],[`llm.bind_tools([...])`,"dá ferramentas ao modelo"],[`chain.invoke({...}) / chain.stream({...})`,"executa"]],
+  tr:[`A API muda rápido entre versões: fixe a versão no requirements.`,`Abstração demais esconde o que foi enviado ao modelo; ligue o modo debug ao depurar.`]}
+};
+for(const k in DEEP)Object.assign(INFO[k],DEEP[k]);
+
+const LV={1:"Comece aqui",2:"Intermediário",3:"Avançado"};
 const ORDER=["python",...LINES.flatMap(l=>l.st.map(s=>s[0]))];
 const lineOf=id=>LINES.find(l=>l.st.some(s=>s[0]===id));
+const colorOf=id=>{const l=lineOf(id);return l?`var(--${l.k})`:"var(--ink)"};
 const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const norm=s=>String(s).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
 const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const $=id=>document.getElementById(id);
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(_){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(_){}};
+const pill=id=>`<button class="pill" data-go="${esc(id)}" style="--c:${colorOf(id)}">${esc(id)}</button>`;
 const svg=$("map"),wrap=$("mapwrap");
-let sel="pandas",filt=null,drawn=false,trains=[];
+let sel="pandas",filt=null,qhits=null,drawn=false,trains=[],tab="ex";
+const studied=new Set(load("mapa-python-estudadas",[]));
 
-const KW=/^(import|from|as|def|return|for|in|if|else|elif|with|class|True|False|None|lambda|and|or|not|print)$/;
+const KW=/^(import|from|as|def|return|for|in|if|else|elif|with|class|True|False|None|lambda|and|or|not|print|try|except|finally|raise|while|break|continue|is|pass|async|await|yield)$/;
 function hl(code){
-  const re=/(#[^\n]*)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|(@[\w.]+)|\b(\d+(?:\.\d+)?)\b|\b([A-Za-z_]\w*)\b(?=\s*\()|\b([A-Za-z_]\w*)\b/g;
+  const re=/(#[^\n]*)|("""[\s\S]*?"""|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|(@[\w.]+)|\b(\d+(?:\.\d+)?)\b|\b([A-Za-z_]\w*)\b(?=\s*\()|\b([A-Za-z_]\w*)\b/g;
   let o="",i=0,m;
   while((m=re.exec(code))){
     o+=esc(code.slice(i,m.index));i=re.lastIndex;
@@ -461,7 +814,25 @@ function hl(code){
   }
   return o+esc(code.slice(i));
 }
+const SQLK=/^(SELECT|TOP|FROM|WHERE|AND|GROUP|BY|ORDER|DESC|ASC|AS|SUM|AVG|COUNT|MAX)$/;
+function sqlhl(s){
+  return esc(s).replace(/('[^']*')|\b(\d+(?:\.\d+)?)\b|\b([A-Za-z_]+)\b/g,(m,str,num,w)=>str?`<i class="s">${str}</i>`:num?`<i class="n">${num}</i>`:SQLK.test(w)?`<i class="k">${w}</i>`:w);
+}
 
+/* terminal que "digita" a saída */
+function typeOut(el,full){
+  const my=el._run=(el._run||0)+1;
+  if(reduce){el.textContent=full;return}
+  let i=0;
+  (function st(){
+    if(el._run!==my)return;
+    i+=Math.max(2,Math.round(full.length/70));
+    el.textContent=full.slice(0,i);
+    if(i<full.length)setTimeout(st,18);
+  })();
+}
+
+/* ---------- mapa ---------- */
 function label(side,x,y){
   if(side==="n")return[x,y-20,"middle"];
   if(side==="s")return[x,y+32,"middle"];
@@ -482,7 +853,7 @@ function draw(){
   let n=0;
   LINES.forEach(l=>l.st.forEach(t=>{
     const x=t[1]*ux,y=t[2]*uy,[lx,ly,a]=label(t[3],x,y);
-    s+=`<g class="st" data-id="${esc(t[0])}" data-l="${l.k}" tabindex="0" role="button" aria-label="${esc(t[0])}" style="--c:var(--${l.k});animation-delay:${(0.5+n++*0.04).toFixed(2)}s"><circle class="ring" cx="${x}" cy="${y}" r="12"/><circle class="dot" cx="${x}" cy="${y}" r="9"/><text x="${lx}" y="${ly}" text-anchor="${a}">${esc(t[0])}</text></g>`;
+    s+=`<g class="st" data-id="${esc(t[0])}" data-l="${l.k}" tabindex="0" role="button" aria-label="${esc(t[0])}" style="--c:var(--${l.k});animation-delay:${(0.5+n++*0.04).toFixed(2)}s"><circle class="ring" cx="${x}" cy="${y}" r="12"/><circle class="dot" cx="${x}" cy="${y}" r="9"/><path class="ck" d="M${x-4} ${y} l3 3 l5 -6"/><text x="${lx}" y="${ly}" text-anchor="${a}">${esc(t[0])}</text></g>`;
   }));
   s+=`<g class="st hub" data-id="python" tabindex="0" role="button" aria-label="Python, estação central"><circle cx="${hx}" cy="${hy}" r="34"/><text x="${hx}" y="${hy+5}" text-anchor="middle">Python</text></g>`;
   svg.innerHTML=s;
@@ -509,12 +880,13 @@ function draw(){
   mark();
 }
 
+const lineDim=k=>(filt&&filt!==k)||(qhits&&!LINES.find(l=>l.k===k).st.some(s=>qhits.has(s[0])));
 function place(){
   trains.forEach(tr=>{
     const at=tr.t*tr.L,a=tr.p.getPointAtLength(at),b=tr.p.getPointAtLength(Math.min(tr.L,at+2)),c=tr.p.getPointAtLength(Math.max(0,at-2));
     const ang=Math.atan2(b.y-c.y,b.x-c.x)*180/Math.PI;
     tr.el.setAttribute("transform",`translate(${a.x.toFixed(1)} ${a.y.toFixed(1)}) rotate(${ang.toFixed(1)})`);
-    tr.el.style.opacity=filt&&filt!==tr.k?.1:1;
+    tr.el.style.opacity=lineDim(tr.k)?.1:1;
   });
 }
 
@@ -533,46 +905,65 @@ function tick(ts){
 
 function mark(){
   svg.querySelectorAll(".st").forEach(g=>{
-    g.classList.toggle("on",g.dataset.id===sel);
-    g.classList.toggle("dim",!!filt&&g.dataset.l!==filt&&!g.classList.contains("hub"));
+    const id=g.dataset.id,hub=g.classList.contains("hub");
+    g.classList.toggle("on",id===sel);
+    g.classList.toggle("done",studied.has(id));
+    g.classList.toggle("dim",!hub&&((!!filt&&g.dataset.l!==filt)||(!!qhits&&!qhits.has(id))));
   });
-  svg.querySelectorAll(".ln").forEach(p=>p.classList.toggle("dim",!!filt&&p.dataset.l!==filt));
+  svg.querySelectorAll(".ln").forEach(p=>p.classList.toggle("dim",!!lineDim(p.dataset.l)));
   document.querySelectorAll(".chip").forEach(c=>c.setAttribute("aria-pressed",String((c.dataset.k||null)===filt)));
+  const n=studied.size;
+  $("scount").textContent=`${n} de ${ORDER.length} estações estudadas`;
+  $("sbar").style.width=`${n/ORDER.length*100}%`;
 }
 
-let runId=0;
 function run(){
-  const info=INFO[sel],my=++runId,full=`$ ${info.cmd||"python "+(info.fname||"exemplo.py")}\n${info.out}`,term=$("term");
-  if(reduce){term.textContent=full;return}
-  let i=0;
-  (function step(){
-    if(my!==runId)return;
-    i+=Math.max(2,Math.round(full.length/70));
-    term.textContent=full.slice(0,i);
-    if(i<full.length)setTimeout(step,18);
-  })();
+  const info=INFO[sel];
+  typeOut($("term"),`$ ${info.cmd||"python "+(info.fname||"exemplo.py")}\n${info.out}`);
+}
+
+function setTab(t){
+  tab=t;
+  $("stabs").querySelectorAll("button").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.t===t)));
+  $("pex").hidden=t!=="ex";$("pfn").hidden=t!=="fn";$("ptr").hidden=t!=="tr";
+  if(t==="ex")run();
+}
+
+function updStudy(){
+  const on=studied.has(sel),b=$("sstudy");
+  b.textContent=on?"✓ Estudada":"Marcar como estudada";
+  b.classList.toggle("on",on);
 }
 
 function select(id,scroll){
   sel=id;
-  const info=INFO[id],l=lineOf(id),c=l?`var(--${l.k})`:"var(--ink)";
-  const p=$("panel");p.style.setProperty("--c",c);
+  const info=INFO[id],l=lineOf(id);
+  const p=$("panel");p.style.setProperty("--c",colorOf(id));
   $("stag").textContent=l?`Linha ${l.n} · ${l.name}`:"Estação central";
-  $("sname").textContent=id;
+  $("sname").innerHTML=`${esc(id)}<span class="lv">${esc(LV[info.lv])}</span>`;
   $("sdesc").textContent=info.d;
+  $("suse").textContent=info.u;
+  $("savoid").textContent=info.e;
   $("spip").textContent=info.pip.startsWith("(")||id==="python"?info.pip:`pip install ${info.pip}`;
   $("copy").textContent="Copiar";
+  $("srel").innerHTML=`<small>Combina com</small>`+info.rel.map(pill).join("");
+  $("sdoc").href=info.doc;
   $("fname").textContent=info.fname||(id==="python"?"terminal":"exemplo.py");
   $("scode").innerHTML=hl(info.code);
-  mark();run();
-  if(scroll&&p.getBoundingClientRect().top>innerHeight*.8)p.scrollIntoView({behavior:reduce?"auto":"smooth",block:"start"});
+  $("pfn").innerHTML=info.fn.map((f,i)=>`<li style="animation-delay:${i*0.04}s"><code>${hl(f[0])}</code><span>${esc(f[1])}</span></li>`).join("");
+  $("ptr").innerHTML=info.tr.map((t,i)=>`<li style="animation-delay:${i*0.05}s"><span style="color:inherit;font-size:inherit">${esc(t)}</span></li>`).join("");
+  const left=$("pleft");left.classList.remove("fresh");void left.offsetWidth;left.classList.add("fresh");
+  updStudy();mark();
+  if(tab==="ex")run();
+  if(scroll==="force"||(scroll&&p.getBoundingClientRect().top>innerHeight*.8))p.scrollIntoView({behavior:reduce?"auto":"smooth",block:"start"});
 }
 
 function step(dir){
-  const list=filt?ORDER.filter(id=>lineOf(id)?.k===filt):ORDER;
-  let i=list.indexOf(sel);
-  i=i<0?0:(i+dir+list.length)%list.length;
-  select(list[i]);
+  const list=ORDER.filter(id=>(!filt||lineOf(id)?.k===filt)&&(!qhits||qhits.has(id)));
+  const use=list.length?list:ORDER;
+  let i=use.indexOf(sel);
+  i=i<0?0:(i+dir+use.length)%use.length;
+  select(use[i]);
 }
 
 $("chips").innerHTML=`<button class="chip all" data-k="" style="--c:var(--ink)">Todas as linhas</button>`+LINES.map(l=>`<button class="chip" data-k="${l.k}" style="--c:var(--${l.k})"><i>${l.n}</i>${esc(l.name)}</button>`).join("");
@@ -586,21 +977,232 @@ $("chips").addEventListener("click",e=>{
 svg.addEventListener("click",e=>{const g=e.target.closest(".st");if(g)select(g.dataset.id,true)});
 svg.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){const g=e.target.closest(".st");if(g){e.preventDefault();select(g.dataset.id,true)}}});
 document.addEventListener("keydown",e=>{
-  if(e.target.closest("input,textarea"))return;
+  if(e.target.closest("input,textarea,select"))return;
   if(e.key==="ArrowRight"){step(1)}else if(e.key==="ArrowLeft"){step(-1)}
 });
+document.addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(b)select(b.dataset.go,"force")});
 $("prev").addEventListener("click",()=>step(-1));
 $("next").addEventListener("click",()=>step(1));
 $("run").addEventListener("click",run);
+$("stabs").addEventListener("click",e=>{const b=e.target.closest("button");if(b)setTab(b.dataset.t)});
+$("sstudy").addEventListener("click",()=>{
+  if(studied.has(sel))studied.delete(sel);else studied.add(sel);
+  save("mapa-python-estudadas",[...studied]);
+  updStudy();mark();
+});
 $("copy").addEventListener("click",()=>{
   const b=$("copy"),t=$("spip").textContent;
   try{navigator.clipboard.writeText(t).then(()=>b.textContent="Copiado!",()=>b.textContent="Selecione e copie")}catch(_){b.textContent="Selecione e copie"}
 });
 
+/* busca */
+const q=$("q");
+q.addEventListener("input",()=>{
+  const v=norm(q.value.trim());
+  if(!v){qhits=null;$("qres").innerHTML=""}
+  else{
+    qhits=new Set(ORDER.filter(id=>norm(`${id} ${INFO[id].tags} ${INFO[id].d}`).includes(v)));
+    $("qres").innerHTML=qhits.size?[...qhits].map(pill).join(""):`<span class="none">Nenhuma estação com "${esc(q.value.trim())}". Tente outra palavra.</span>`;
+  }
+  mark();place();
+});
+q.addEventListener("keydown",e=>{if(e.key==="Enter"&&qhits&&qhits.size){e.preventDefault();select([...qhits][0],"force")}});
+
 const ro=new ResizeObserver(()=>draw());ro.observe(wrap);
 select("pandas");
 if(!reduce)requestAnimationFrame(tick);
 
+/* ---------- qual biblioteca eu uso? ---------- */
+const GOALS=[
+ ["Ler e gerar planilhas Excel",["pandas","openpyxl"],"pd.read_excel e df.to_excel resolvem a maioria dos casos (o pandas usa o openpyxl por baixo). Chame o openpyxl direto quando precisar de formatação, várias abas ou preencher um modelo pronto."],
+ ["Consultar o SQL Server",["pyodbc","SQLAlchemy","pandas"],"O pyodbc é o driver. Crie um engine do SQLAlchemy em cima dele e use pd.read_sql para receber a consulta já como tabela."],
+ ["Consultar o Oracle",["oracledb","SQLAlchemy","pandas"],"Mesmo caminho do SQL Server, trocando o driver. Banco 10g ou 11g precisa do modo thick (oracledb.init_oracle_client)."],
+ ["Comparar dados de dois bancos",["SQLAlchemy","pandas"],"Leia as duas consultas em DataFrames e use a.merge(b, on=chave, how=\"outer\", indicator=True): a coluna _merge mostra o que só existe de um lado."],
+ ["Ler e-mails e anexos do Outlook",["pywin32","pathlib"],"O pywin32 abre o Outlook clássico, percorre a pasta e salva os anexos; o pathlib organiza os arquivos salvos."],
+ ["Rodar todo dia sozinho",["logging","APScheduler"],"Para um script diário, o Agendador de Tarefas do Windows chamando o Python da .venv é o mais robusto. O APScheduler serve quando o agendamento vive dentro de um programa que já fica rodando. Nos dois casos, logging é obrigatório."],
+ ["Mandar relatório por e-mail",["pandas","Jinja2","pywin32"],"O pandas prepara os dados, o Jinja2 monta o HTML e o pywin32 envia pelo Outlook (ou o smtplib, que já vem com o Python, se houver servidor SMTP liberado)."],
+ ["Fazer um gráfico",["pandas","matplotlib"],"df.plot() já desenha com o matplotlib. Para salvar em PNG use fig.savefig; para gráfico interativo num painel, Streamlit."],
+ ["Painel para o gestor",["SQLAlchemy","pandas","Streamlit"],"Consulta com cache (st.cache_data), filtros na lateral e st.dataframe/st.metric. Fica pronto numa tarde."],
+ ["Expor dados para outro sistema",["SQLAlchemy","FastAPI"],"FastAPI com o pool de conexões do SQLAlchemy. A documentação automática em /docs vira o contrato com o outro time."],
+ ["Arquivo enorme (vários GB)",["polars","trino","pyiceberg"],"O polars com scan_csv/scan_parquet lê só o necessário. Se o dado já está no lake, consulte pelo Trino ou leia com o pyiceberg filtrando colunas."],
+ ["Prever o crescimento do banco",["pandas","statsmodels","scikit-learn"],"Monte a série diária de tamanho com o pandas; o statsmodels (ExponentialSmoothing) projeta a tendência; o scikit-learn entra quando houver várias variáveis."],
+ ["Resumir logs com IA",["pathlib","anthropic"],"O pathlib acha os logs do dia e o SDK anthropic manda o texto ao Claude, que devolve um resumo ou um JSON com os erros."]
+];
+$("goals").innerHTML=GOALS.map((g,i)=>`<button class="goal" data-g="${i}" aria-pressed="false"><i>${g[1].map(id=>`<b style="--c:${colorOf(id)}"></b>`).join("")}</i>${esc(g[0])}</button>`).join("");
+$("goals").addEventListener("click",e=>{
+  const b=e.target.closest(".goal");if(!b)return;
+  const g=GOALS[b.dataset.g],on=b.getAttribute("aria-pressed")==="true";
+  document.querySelectorAll(".goal").forEach(x=>x.setAttribute("aria-pressed","false"));
+  if(on){$("gout").innerHTML="";return}
+  b.setAttribute("aria-pressed","true");
+  const out=$("gout");out.innerHTML="";void out.offsetWidth;
+  out.innerHTML=`<h3>${esc(g[0])}</h3><div class="gpath">${g[1].map(pill).join(`<span class="arr">→</span>`)}</div><p>${esc(g[2])}</p>`;
+});
+
+/* ---------- fundamentos ---------- */
+const CONC=[
+ ["Tipos e o None","<b>Tipos de coluna:</b> VARCHAR vira str, INT vira int, DECIMAL/FLOAT vira float, BIT vira bool e o NULL vira None.",`banco = "ERP_PROD"      # str
+tamanho = 238.4          # float
+tabelas = 412            # int
+online = True            # bool
+dono = None              # o NULL do Python
+
+print(type(tamanho), dono is None)`,`<class 'float'> True`],
+ ["Listas e dicionários","<b>Uma lista é como uma coluna</b> e um dicionário é como uma linha (coluna → valor). Uma lista de dicionários é uma tabela.",`bancos = ["ERP_PROD", "RH_PROD", "BI_STAGE"]   # lista
+linha = {"banco": "ERP_PROD", "gb": 238.4}      # dicionário
+
+bancos.append("PORTAL")
+print(len(bancos), linha["gb"])`,`4 238.4`],
+ ["f-strings","<b>Como CONCAT e FORMAT</b>, mas direto no texto. Nunca use para montar SQL com valores: aí são parâmetros.",`banco, gb = "ERP_PROD", 238.4567
+
+print(f"{banco}: {gb:.1f} GB")
+print(f"{banco:<10}|{gb:>8.2f}")`,`ERP_PROD: 238.5 GB
+ERP_PROD  |  238.46`],
+ ["if e for","<b>if/elif/else é o CASE WHEN</b> e o for percorre item por item, como um cursor. A indentação de 4 espaços é o BEGIN/END do Python.",`tamanhos = {"ERP_PROD": 238.4, "PORTAL": 41.9, "BI_STAGE": 78.2}
+
+for banco, gb in tamanhos.items():
+    if gb > 100:
+        print(banco, "grande")
+    elif gb > 50:
+        print(banco, "médio")
+    else:
+        print(banco, "pequeno")`,`ERP_PROD grande
+PORTAL pequeno
+BI_STAGE médio`],
+ ["Compreensões","<b>Um SELECT ... WHERE em uma linha:</b> monta uma lista ou um dicionário novo filtrando e transformando outro.",`tamanhos = {"ERP_PROD": 238.4, "PORTAL": 41.9, "BI_STAGE": 78.2}
+
+grandes = [b for b, gb in tamanhos.items() if gb > 50]
+em_mb = {b: gb * 1024 for b, gb in tamanhos.items()}
+
+print(grandes)
+print(em_mb["PORTAL"])`,`['ERP_PROD', 'BI_STAGE']
+42905.6`],
+ ["Funções","<b>Como uma function ou procedure:</b> parâmetros, valor padrão e retorno. A docstring é a documentação.",`def status_backup(horas, limite=26):
+    """Classifica a idade do último backup."""
+    if horas is None:
+        return "nunca"
+    return "ok" if horas <= limite else "atrasado"
+
+print(status_backup(12), status_backup(40), status_backup(None))
+print(status_backup(30, limite=48))`,`ok atrasado nunca
+ok`],
+ ["try / except","<b>BEGIN TRY ... BEGIN CATCH:</b> o except trata o erro e o finally roda sempre, dando certo ou não.",`try:
+    gb = float("3,14")
+except ValueError as erro:
+    print("valor inválido:", erro)
+    gb = float("3,14".replace(",", "."))
+finally:
+    print("gb =", gb)`,`valor inválido: could not convert string to float: '3,14'
+gb = 3.14`],
+ ["with","<b>Fecha sozinho</b> o arquivo, o cursor ou a conexão, mesmo se der erro. Com engine.begin() do SQLAlchemy vira uma transação: COMMIT no fim, ROLLBACK no erro.",`from pathlib import Path
+
+with open("relatorio.txt", "w", encoding="utf-8") as f:
+    f.write("backup ok\\n")
+
+# aqui o arquivo já foi fechado
+print(Path("relatorio.txt").read_text(encoding="utf-8"))`,`backup ok`],
+ ["Módulos e import","<b>Reaproveitar código</b> entre scripts, como uma function usada em várias procedures: separe em arquivos e importe com from util import gb.",`# arquivo util.py
+def gb(bytes_):
+    return round(bytes_ / 1024**3, 2)
+
+if __name__ == "__main__":
+    # só roda quando você executa: python util.py
+    print(gb(3_371_000_000))`,`3.14`],
+ ["Datas","<b>timedelta é o DATEADD</b>, subtrair datas é o DATEDIFF e strftime é o FORMAT/CONVERT.",`from datetime import datetime, timedelta
+
+ultimo = datetime(2026, 12, 1, 22, 30)
+agora = datetime(2026, 12, 2, 7, 0)
+
+horas = (agora - ultimo).total_seconds() / 3600
+print(f"{horas:.1f} h desde o backup")
+print((agora - timedelta(days=7)).strftime("%d/%m/%Y"))`,`8.5 h desde o backup
+25/11/2026`]
+];
+let ci=0;
+$("clist").innerHTML=CONC.map((c,i)=>`<button role="tab" data-c="${i}" aria-selected="${i===0}"><b>${String(i+1).padStart(2,"0")}</b>${esc(c[0])}</button>`).join("");
+function showConc(i,runIt){
+  ci=i;const c=CONC[i];
+  $("clist").querySelectorAll("button").forEach(b=>b.setAttribute("aria-selected",String(+b.dataset.c===i)));
+  const n=$("cnote");n.innerHTML=c[1];n.style.animation="none";void n.offsetWidth;n.style.animation="";
+  $("ccode").innerHTML=hl(c[2]);
+  if(runIt)typeOut($("cterm"),`$ python conceito.py\n${c[3]}`);else{$("cterm")._run=($("cterm")._run||0)+1;$("cterm").textContent=`$ python conceito.py\n${c[3]}`}
+}
+$("clist").addEventListener("click",e=>{const b=e.target.closest("button");if(b)showConc(+b.dataset.c,true)});
+$("crun").addEventListener("click",()=>showConc(ci,true));
+showConc(0,false);
+
+/* ---------- laboratório ---------- */
+const DATA=[
+ ["SRVSQL01","ERP_PROD","SQL Server",238.4,"ok"],["SRVSQL01","RH_PROD","SQL Server",96.1,"ok"],["SRVSQL01","BI_STAGE","SQL Server",78.2,"falhou"],
+ ["SRVSQL02","PORTAL","SQL Server",41.9,"ok"],["SRVSQL02","LOGS_APP","SQL Server",156.4,"ok"],
+ ["SRVORA01","ProcomEAF","Oracle",1.65,"ok"],["SRVORA01","ProcomLF","Oracle",2.48,"ok"],["SRVORA01","ProcomRHF","Oracle",3.14,"falhou"],
+ ["SRVORA02","ProcomLAB","Oracle",0.51,"ok"],["SRVORA02","ProcomRM","Oracle",1.22,"ok"]
+].map(r=>({servidor:r[0],banco:r[1],motor:r[2],gb:r[3],backup:r[4]}));
+const CTRL=[
+ ["motor","WHERE motor",[["","Todos"],["SQL Server","SQL Server"],["Oracle","Oracle"]]],
+ ["bk","WHERE backup",[["","Todos"],["ok","ok"],["falhou","falhou"]]],
+ ["min","WHERE gb >=",[[0,"0"],[1,"1"],[50,"50"],[100,"100"]]],
+ ["grp","GROUP BY",[["","nenhum"],["servidor","servidor"],["motor","motor"]]],
+ ["agg","agregação",[["sum","SUM"],["mean","AVG"],["count","COUNT"],["max","MAX"]]],
+ ["ord","ORDER BY",[["desc","gb ↓"],["asc","gb ↑"],["nome","nome"]]],
+ ["lim","TOP",[[0,"todos"],[3,"3"],[5,"5"]]]
+];
+const L={motor:"",bk:"",min:0,grp:"",agg:"sum",ord:"desc",lim:0};
+$("ctrl").innerHTML=CTRL.map(c=>`<div data-k="${c[0]}"><div class="lbl">${esc(c[1])}</div><div class="seg">${c[2].map(o=>`<button data-v="${esc(o[0])}" aria-pressed="false">${esc(o[1])}</button>`).join("")}</div></div>`).join("");
+$("ctrl").addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  const k=b.closest("[data-k]").dataset.k,v=b.dataset.v;
+  L[k]=typeof L[k]==="number"?+v:v;
+  lab();
+});
+function lab(){
+  $("ctrl").querySelectorAll("[data-k]").forEach(d=>d.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(String(L[d.dataset.k])===b.dataset.v))));
+  $("ctrl").querySelector('[data-k="agg"]').style.opacity=L.grp?1:.4;
+  let rows=DATA.filter(r=>(!L.motor||r.motor===L.motor)&&(!L.bk||r.backup===L.bk)&&r.gb>=L.min);
+  const val=L.agg==="count"?"qtd":"gb";
+  let cols;
+  if(L.grp){
+    const m=new Map();
+    rows.forEach(r=>{if(!m.has(r[L.grp]))m.set(r[L.grp],[]);m.get(r[L.grp]).push(r.gb)});
+    rows=[...m].map(([k,a])=>({[L.grp]:k,[val]:L.agg==="sum"?a.reduce((x,y)=>x+y,0):L.agg==="mean"?a.reduce((x,y)=>x+y,0)/a.length:L.agg==="count"?a.length:Math.max(...a)}));
+    cols=[L.grp,val];
+  } else cols=["servidor","banco","motor","gb","backup"];
+  const ordcol=L.ord==="nome"?(L.grp||"banco"):(L.grp?val:"gb");
+  rows.sort((a,b)=>{const x=a[ordcol],y=b[ordcol];const c=typeof x==="number"?x-y:String(x).localeCompare(String(y));return L.ord==="desc"?-c:c});
+  if(L.lim)rows=rows.slice(0,L.lim);
+  /* SQL */
+  const w=[];
+  if(L.motor)w.push(`motor = '${L.motor}'`);
+  if(L.bk)w.push(`backup = '${L.bk}'`);
+  if(L.min)w.push(`gb >= ${L.min}`);
+  const AG={sum:"SUM",mean:"AVG",count:"COUNT",max:"MAX"};
+  const selc=L.grp?`${L.grp}, ${AG[L.agg]}(${L.agg==="count"?"*":"gb"}) AS ${val}`:"*";
+  const dir=L.ord==="desc"?" DESC":"";
+  let sql=`SELECT ${L.lim?`TOP ${L.lim} `:""}${selc}\nFROM bancos`;
+  if(w.length)sql+=`\nWHERE ${w.join("\n  AND ")}`;
+  if(L.grp)sql+=`\nGROUP BY ${L.grp}`;
+  sql+=`\nORDER BY ${ordcol}${dir}`;
+  $("lsql").innerHTML=sqlhl(sql);
+  /* pandas */
+  const c=[];
+  if(L.motor)c.push(`df.motor == "${L.motor}"`);
+  if(L.bk)c.push(`df.backup == "${L.bk}"`);
+  if(L.min)c.push(`df.gb >= ${L.min}`);
+  const pd=[];
+  pd.push(c.length===0?`r = df`:c.length===1?`r = df[${c[0]}]`:`r = df[${c.map(x=>`(${x})`).join("\n       & ")}]`);
+  if(L.grp)pd.push(`r = r.groupby("${L.grp}", as_index=False).agg(\n    ${val}=("${L.agg==="count"?"banco":"gb"}", "${L.agg==="count"?"count":L.agg}"))`);
+  pd.push(`r = r.sort_values("${ordcol}"${L.ord==="desc"?", ascending=False":""})`);
+  if(L.lim)pd.push(`r = r.head(${L.lim})`);
+  pd.push(`print(r)`);
+  $("lpd").innerHTML=hl(pd.join("\n"));
+  /* tabela */
+  const fmt=(k,v)=>typeof v==="number"?(k==="qtd"?String(v):v.toFixed(2)):esc(v);
+  $("ltab").innerHTML=`<thead><tr>${cols.map(k=>`<th><div>${esc(k)}</div></th>`).join("")}</tr></thead><tbody>${rows.length?rows.map((r,i)=>`<tr style="animation-delay:${i*0.03}s">${cols.map(k=>`<td class="${typeof r[k]==="number"?"num":""}${r[k]==="falhou"?" bad":""}">${fmt(k,r[k])}</td>`).join("")}</tr>`).join(""):`<tr><td colspan="${cols.length}" class="none">Nenhuma linha: o filtro não deixou passar nada.</td></tr>`}</tbody>`;
+  $("lcount").textContent=`${rows.length} linha${rows.length===1?"":"s"} · tabela de exemplo com ${DATA.length} bancos`;
+}
+lab();
+
+/* ---------- cartas ---------- */
 const CARDS=[
  ["SELECT * FROM t WHERE gb > 1","df[df.gb > 1]"],
  ["SELECT banco, gb FROM t","df[[\"banco\", \"gb\"]]"],
@@ -609,11 +1211,128 @@ const CARDS=[
  ["SELECT TOP 10 * FROM t","df.head(10)"],
  ["LEFT JOIN b ON a.banco = b.banco","a.merge(b, on=\"banco\", how=\"left\")"],
  ["SELECT COUNT(DISTINCT banco) FROM t","df.banco.nunique()"],
- ["WHERE nome LIKE 'Procom%'","df[df.nome.str.startswith(\"Procom\")]"]
+ ["WHERE nome LIKE 'Procom%'","df[df.nome.str.startswith(\"Procom\")]"],
+ ["WHERE motor IN ('Oracle', 'MySQL')","df[df.motor.isin([\"Oracle\", \"MySQL\"])]"],
+ ["WHERE dono IS NULL","df[df.dono.isna()]"],
+ ["SELECT DISTINCT servidor FROM t","df.servidor.drop_duplicates()"],
+ ["CASE WHEN gb > 100 THEN 'grande' ELSE 'ok' END","np.where(df.gb > 100, \"grande\", \"ok\")"],
+ ["HAVING SUM(gb) > 100","g = df.groupby(\"servidor\").gb.sum()\ng[g > 100]"],
+ ["UNION ALL","pd.concat([a, b])"],
+ ["ROW_NUMBER() OVER (PARTITION BY servidor ORDER BY gb DESC)","df.groupby(\"servidor\").gb.rank(method=\"first\", ascending=False)"],
+ ["UPDATE t SET gb = gb * 1024 WHERE motor = 'Oracle'","df.loc[df.motor == \"Oracle\", \"gb\"] *= 1024"]
 ];
-$("cards").innerHTML=CARDS.map(c=>`<button class="card" aria-label="Virar carta"><div class="inner"><div class="face front"><small>SQL</small><code>${esc(c[0])}</code><small>clique para virar ↻</small></div><div class="face back"><small>pandas</small><code>${hl(c[1])}</code><small>mesmo resultado</small></div></div></button>`).join("");
+$("cards").innerHTML=CARDS.map(c=>`<button class="card" aria-label="Virar carta"><div class="inner"><div class="face front"><small>SQL</small><code>${esc(c[0])}</code><small>clique para virar ↻</small></div><div class="face back"><small>pandas</small><code>${hl(c[1]).replace(/\n/g,"<br>")}</code><small>mesmo resultado</small></div></div></button>`).join("");
 $("cards").addEventListener("click",e=>{const c=e.target.closest(".card");if(c)c.classList.toggle("on")});
+$("flipall").addEventListener("click",()=>{
+  const cs=[...document.querySelectorAll(".card")],to=!cs.every(c=>c.classList.contains("on"));
+  cs.forEach((c,i)=>setTimeout(()=>c.classList.toggle("on",to),reduce?0:i*45));
+  $("flipall").textContent=to?"Desvirar todas":"Virar todas";
+});
 
+/* ---------- projeto completo ---------- */
+const PROJ=[
+ ["Coletar",["SQLAlchemy","pyodbc","pandas"],"Uma consulta no msdb traz o último backup de cada banco. O engine do SQLAlchemy usa o pyodbc por baixo, e o pandas recebe tudo já como tabela.","coleta.py","python coleta.py",`import pandas as pd
+from sqlalchemy import create_engine
+
+engine = create_engine(
+    "mssql+pyodbc://SRVSQL01/master"
+    "?driver=ODBC+Driver+17+for+SQL+Server&trusted_connection=yes")
+
+SQL = """
+SELECT d.name AS banco,
+       MAX(b.backup_finish_date) AS ultimo_backup
+FROM sys.databases d
+LEFT JOIN msdb.dbo.backupset b ON b.database_name = d.name
+WHERE d.name <> 'tempdb'
+GROUP BY d.name
+"""
+df = pd.read_sql(SQL, engine)
+print(df.head(3))`,`      banco       ultimo_backup
+0  BI_STAGE 2026-11-29 23:10:04
+1  ERP_PROD 2026-12-01 22:41:17
+2    PORTAL 2026-12-01 22:05:53`],
+ ["Analisar",["pandas"],"Calcula há quantas horas foi o último backup e classifica cada banco: mais de 26 h é alerta; mais de 50 h, ou nunca, é crítico. Tudo com operações na coluna inteira, sem laço.","coleta.py","python coleta.py",`agora = pd.Timestamp("2026-12-02 07:00")   # em produção: pd.Timestamp.now()
+
+df["horas"] = (agora - df["ultimo_backup"]).dt.total_seconds() / 3600
+df["status"] = "ok"
+df.loc[df["horas"] > 26, "status"] = "alerta"
+df.loc[df["ultimo_backup"].isna() | (df["horas"] > 50), "status"] = "crítico"
+
+print(df[["banco", "horas", "status"]].round(1))`,`      banco  horas   status
+0  BI_STAGE   55.8  crítico
+1  ERP_PROD    8.3       ok
+2    PORTAL    8.9       ok`],
+ ["Registrar",["pathlib","logging"],"Guarda uma foto diária em CSV, que vira o histórico do painel, e registra no log o que aconteceu. Se algo falhar de madrugada, o log conta.","coleta.py","type C:\\monitor\\historico\\monitor.log",`import logging
+from pathlib import Path
+
+pasta = Path(r"C:\\monitor\\historico")
+pasta.mkdir(parents=True, exist_ok=True)
+
+logging.basicConfig(filename=pasta / "monitor.log", level=logging.INFO,
+                    format="%(asctime)s %(levelname)s %(message)s",
+                    encoding="utf-8")
+
+df.to_csv(pasta / f"backups_{agora:%Y-%m-%d}.csv", index=False)
+logging.info("%d bancos verificados, %d com problema",
+             len(df), (df["status"] != "ok").sum())`,`2026-12-02 07:00:03,412 INFO 3 bancos verificados, 1 com problema`],
+ ["Avisar",["Jinja2","pywin32"],"Só manda e-mail quando há problema. O Jinja2 monta uma tabela HTML com os bancos atrasados e o pywin32 envia pelo Outlook clássico.","coleta.py","python coleta.py",`from jinja2 import Template
+import win32com.client
+
+problemas = df[df["status"] != "ok"]
+
+if not problemas.empty:
+    html = Template("""
+    <h3>{{ n }} banco(s) com backup atrasado</h3>
+    <table>
+    {% for r in linhas %}
+      <tr><td>{{ r.banco }}</td><td>{{ r.horas|round(1) }} h</td><td>{{ r.status }}</td></tr>
+    {% endfor %}
+    </table>""").render(n=len(problemas), linhas=problemas.to_dict("records"))
+
+    mail = win32com.client.Dispatch("Outlook.Application").CreateItem(0)
+    mail.To = "dba@empresa.com.br"
+    mail.Subject = "Backups atrasados"
+    mail.HTMLBody = html
+    mail.Send()
+    print(f"E-mail enviado: {len(problemas)} banco(s) com backup atrasado")`,`E-mail enviado: 1 banco(s) com backup atrasado`],
+ ["Mostrar",["Streamlit","pandas","pathlib"],"Um painel lê os CSVs do histórico: escolha o dia e veja números em destaque e a tabela completa. Quem acessar o endereço vê sem instalar nada.","painel.py","streamlit run painel.py",`import streamlit as st
+import pandas as pd
+from pathlib import Path
+
+pasta = Path(r"C:\\monitor\\historico")
+arquivos = sorted(pasta.glob("backups_*.csv"))
+
+st.title("Monitor de backups")
+escolha = st.selectbox("Dia", arquivos[::-1], format_func=lambda p: p.stem[8:])
+df = pd.read_csv(escolha)
+
+c1, c2, c3 = st.columns(3)
+c1.metric("Bancos", len(df))
+c2.metric("Em alerta", int((df.status == "alerta").sum()))
+c3.metric("Críticos", int((df.status == "crítico").sum()))
+st.dataframe(df)`,`  You can now view your Streamlit app in your browser.
+
+  Local URL: http://localhost:8501`],
+ ["Agendar",["logging"],"O Agendador de Tarefas do Windows roda o coleta.py todo dia às 7h, usando o Python da .venv. Nada precisa ficar aberto, e o log da parada 3 mostra cada execução.","terminal","schtasks /Create ...",`# no cmd (ou pela tela do Agendador de Tarefas)
+schtasks /Create /SC DAILY /ST 07:00 /TN "MonitorBackups" ^
+  /TR "C:\\monitor\\.venv\\Scripts\\python.exe C:\\monitor\\coleta.py"`,`SUCESSO: a tarefa agendada "MonitorBackups" foi criada com êxito.`]
+];
+let pi=0;
+$("steps").innerHTML=PROJ.map((p,i)=>`<button class="stp" data-p="${i}"><span>${i+1}</span>${esc(p[0])}</button>`).join("");
+function showProj(i,runIt){
+  pi=i;const p=PROJ[i];
+  $("steps").querySelectorAll(".stp").forEach((b,j)=>{b.classList.toggle("on",j===i);b.classList.toggle("past",j<i)});
+  $("pgrid").innerHTML=`<div class="fresh"><span class="tag" style="--c:var(--green)">Parada ${i+1} de ${PROJ.length}</span><h3 style="font-size:28px;margin:6px 0 10px">${esc(p[0])}</h3><p>${esc(p[2])}</p><div class="rel"><small>Estações</small>${p[1].map(pill).join("")}</div><div class="nav">${i>0?`<button class="btn" data-pn="${i-1}">← Parada anterior</button>`:""}${i<PROJ.length-1?`<button class="btn run" data-pn="${i+1}">Próxima parada →</button>`:`<button class="btn" data-pn="0">Voltar ao início</button>`}</div></div>
+  <div class="win"><div class="bar"><b></b><b></b><b></b><span>${esc(p[3])}</span><button class="btn run" id="prun">▶ Rodar</button></div><pre><code>${hl(p[5])}</code></pre><pre class="term" id="pterm" aria-live="polite"></pre></div>`;
+  const t=$("pterm"),full=`$ ${p[4]}\n${p[6]}`;
+  if(runIt)typeOut(t,full);else t.textContent=full;
+  $("prun").addEventListener("click",()=>typeOut($("pterm"),full));
+}
+$("steps").addEventListener("click",e=>{const b=e.target.closest(".stp");if(b)showProj(+b.dataset.p,true)});
+$("pgrid").addEventListener("click",e=>{const b=e.target.closest("[data-pn]");if(b)showProj(+b.dataset.pn,true)});
+showProj(0,false);
+
+/* ---------- roteiro ---------- */
 const WEEKS=[
  ["red","Semana 1 · Python + pandas",["Instalar o Python e criar um venv","Ler um CSV e filtrar com pandas","Refazer uma consulta do SSMS com groupby e salvar em Excel"]],
  ["blue","Semana 2 · Bancos",["Conectar no SQL Server com pyodbc","Conectar no Oracle com oracledb","Coletar o tamanho de todos os bancos num CSV diário"]],
@@ -621,8 +1340,7 @@ const WEEKS=[
  ["green","Semana 4 · Uma tela",["Primeira tela no Streamlit","Filtro e gráfico com o CSV da semana 2","Mostrar os alertas da semana 3 no painel"]]
 ];
 const KEY="mapa-python-roteiro";
-let done=[];
-try{done=JSON.parse(localStorage.getItem(KEY)||"[]")}catch(_){done=[]}
+const done=load(KEY,[]);
 $("weeks").innerHTML=WEEKS.map((w,i)=>`<div class="week" style="--c:var(--${w[0]})"><small>${esc(w[1])}</small>${w[2].map((t,j)=>`<label><input type="checkbox" id="t${i}${j}"${done.includes(`t${i}${j}`)?" checked":""}><span>${esc(t)}</span></label>`).join("")}</div>`).join("");
 const route=document.querySelector(".route");
 route.insertAdjacentHTML("beforeend",`<div class="arrive">Chegou! Fim da linha, seu painel está no ar</div>`);
@@ -652,10 +1370,96 @@ function prog(){
   route.classList.toggle("end",end);
   if(end&&prevN!==null&&prevN<all.length)party();
   prevN=n;
-  try{localStorage.setItem(KEY,JSON.stringify(all.filter(x=>x.checked).map(x=>x.id)))}catch(_){}
+  save(KEY,all.filter(x=>x.checked).map(x=>x.id));
 }
 $("weeks").addEventListener("change",prog);
+$("reset").addEventListener("click",()=>{document.querySelectorAll(".week input").forEach(x=>x.checked=false);prog()});
 prog();
+
+/* ---------- quiz ---------- */
+const QS=[
+ ["Você precisa ler uma planilha .xlsx e cruzar com uma consulta do SQL Server. Qual a dupla principal?",["requests + Flask","pandas + SQLAlchemy","PyTorch + numpy","Jinja2 + logging"],1,"pd.read_excel lê a planilha, pd.read_sql (com um engine do SQLAlchemy) traz a consulta e o merge faz o JOIN entre as duas."],
+ ["Seu script roda às 3h da manhã. Como saber depois o que aconteceu?",["print() no código","logging gravando em arquivo","Deixar o terminal aberto","Um e-mail a cada linha"],1,"O print some quando ninguém está olhando. O logging grava data, hora e nível num arquivo, e log.exception guarda o erro completo."],
+ ["O oracledb dá DPY-3010 ao conectar num Oracle 11g. O que fazer?",["Trocar para o pyodbc","Reinstalar o Python","Ligar o modo thick com oracledb.init_oracle_client()","Montar a conexão com f-string"],2,"O modo thin (padrão) só conversa com Oracle 12.1 ou mais novo. O modo thick usa o Oracle Instant Client e conecta nas versões antigas."],
+ ["Qual o equivalente do GROUP BY no pandas?",["df.groupby()","df.merge()","df.sort_values()","df.drop()"],0,"df.groupby(\"servidor\").agg(total=(\"gb\", \"sum\")) é o SELECT servidor, SUM(gb) AS total ... GROUP BY servidor."],
+ ["Por que usar ? ou :nome em vez de montar o SQL com f-string?",["É obrigatório no Python","Deixa o código mais curto","Evita SQL injection e erro com aspas, e o banco reaproveita o plano","Só funciona assim no Oracle"],2,"Com parâmetros, o valor viaja separado do comando: não tem como virar código, aspas no texto não quebram nada e o banco reutiliza o plano de execução."],
+ ["O gestor quer um painel com filtros e você não sabe HTML. Qual biblioteca?",["Django","Streamlit","FastAPI","openpyxl"],1,"No Streamlit cada linha de Python vira um elemento na tela: st.selectbox, st.metric, st.dataframe. Sem HTML, sem front."],
+ ["Um CSV de 8 GB estoura a memória no pandas. Qual a saída mais direta?",["polars com scan_csv (leitura preguiçosa)","Abrir no Excel","matplotlib","Aumentar o timeout"],0,"O scan_csv do polars monta um plano e só lê as colunas e linhas que o resultado precisa, em paralelo. Outra saída é o chunksize do pandas."],
+ ["Seu requests.get() fica travado para sempre quando a API não responde. O que faltou?",["verify=False","timeout=10","json=True","Session()"],1,"O requests não tem timeout padrão: sem ele, uma conexão parada espera indefinidamente. Sempre passe timeout."],
+ ["Para ler e-mails do Outlook com pywin32, o que é preciso?",["Outlook novo instalado","Outlook clássico instalado e configurado","Servidor SMTP liberado","Uma conta Gmail"],1,"O pywin32 usa a automação COM, que só existe no Outlook clássico. Se ele estiver fechado, o próprio Dispatch o abre escondido."],
+ ["Você vai disponibilizar dados para outro sistema consumir em JSON. Qual estação?",["Streamlit","matplotlib","FastAPI","APScheduler"],2,"O FastAPI transforma funções Python em rotas HTTP que respondem JSON, valida os parâmetros e gera a documentação em /docs."]
+];
+const QKEY="mapa-python-quiz";
+let qi=0,score=0;
+function quiz(){
+  const box=$("qbox"),best=load(QKEY,null);
+  if(qi>=QS.length){
+    const nb=Math.max(best??0,score);save(QKEY,nb);
+    const msg=score===QS.length?"Gabaritou! Você já anda pelo mapa inteiro.":score>=7?"Muito bom. Revise as estações das que errou.":score>=4?"Bom começo. Volte ao mapa e tente de novo.":"Vale passear mais pelo mapa antes de tentar de novo.";
+    box.innerHTML=`<div class="qend"><b>${score}/${QS.length}</b><p>${msg}<br>Seu melhor resultado: ${nb}/${QS.length}</p><button class="btn run" id="qagain">Refazer o teste</button></div>`;
+    $("qagain").addEventListener("click",()=>{qi=0;score=0;quiz()});
+    if(score===QS.length&&!reduce)box.querySelector("b").animate([{transform:"scale(.6)"},{transform:"scale(1.15)"},{transform:"scale(1)"}],{duration:600,easing:"ease-out"});
+    return;
+  }
+  const [qq,opts]=QS[qi];
+  box.innerHTML=`<div class="qtop"><span>Pergunta ${qi+1} de ${QS.length}</span><span>${score} acerto${score===1?"":"s"}${best!==null?` · melhor: ${best}/${QS.length}`:""}</span></div><div class="qbar"><i style="width:${qi/QS.length*100}%"></i></div><div class="qq">${esc(qq)}</div><div class="opts">${opts.map((o,i)=>`<button class="opt" data-o="${i}">${esc(o)}</button>`).join("")}</div><div id="qafter"></div>`;
+}
+$("qbox").addEventListener("click",e=>{
+  const o=e.target.closest(".opt");
+  if(o&&!o.disabled){
+    const [,,ans,exp]=QS[qi],pick=+o.dataset.o,ok=pick===ans;
+    if(ok)score++;
+    $("qbox").querySelectorAll(".opt").forEach((b,i)=>{b.disabled=true;if(i===ans)b.classList.add("ok");else if(i===pick)b.classList.add("bad")});
+    $("qafter").innerHTML=`<div class="qexp" style="--c:var(--${ok?"green":"red"})"><b>${ok?"Certo!":"Não foi dessa vez."}</b> ${esc(exp)}</div><button class="btn run" id="qnext">${qi===QS.length-1?"Ver resultado":"Próxima pergunta →"}</button>`;
+    return;
+  }
+  if(e.target.id==="qnext"){qi++;quiz()}
+});
+quiz();
+
+/* ---------- glossário ---------- */
+const GLO=[
+ ["venv","Ambiente virtual: uma pasta com um Python e as bibliotecas só daquele projeto."],
+ ["pip","O instalador de bibliotecas. Baixa do PyPI."],
+ ["PyPI","O repositório público de bibliotecas Python (pypi.org)."],
+ ["requirements.txt","Lista de bibliotecas e versões do projeto. Recria o ambiente com pip install -r."],
+ ["módulo / pacote","Módulo é um arquivo .py; pacote é uma pasta de módulos. Biblioteca é um pacote que você instala."],
+ ["import ... as","Traz um módulo para o código. import pandas as pd dá o apelido pd."],
+ ["DataFrame","A tabela do pandas: linhas e colunas com nome e tipo."],
+ ["Series","Uma coluna do DataFrame (ou um vetor com rótulos)."],
+ ["índice (pandas)","O rótulo das linhas. Depois de um groupby a coluna agrupada vira índice; reset_index() a devolve como coluna."],
+ ["NaN / NaT","Not a Number / Not a Time: o NULL do pandas para números e datas."],
+ ["DBAPI (PEP 249)","O padrão que todo driver Python segue: connect, cursor, execute, fetchall, commit."],
+ ["driver","A biblioteca que fala o protocolo do banco: pyodbc, oracledb, trino."],
+ ["cursor","O objeto que executa comandos e traz as linhas. Em Python ele é usado em toda consulta."],
+ ["bind / parâmetro","Valor enviado separado do SQL (? ou :nome). Evita SQL injection e reaproveita o plano."],
+ ["ORM","Mapeia tabelas para classes e consulta sem escrever SQL (SQLAlchemy ORM, Django)."],
+ ["engine","No SQLAlchemy, o objeto que sabe conectar e mantém o pool de conexões."],
+ ["thin / thick","Modos do oracledb: thin é Python puro; thick usa o Oracle Client e conecta em versões antigas."],
+ ["traceback","O relatório de erro. Leia a última linha primeiro."],
+ ["API REST","Serviço que responde JSON em URLs, com GET, POST, PUT e DELETE."],
+ ["JSON","Formato de texto para dados; vira dict e list em Python com json.loads."],
+ ["lazy (preguiçoso)","Monta o plano e só executa quando você pede o resultado (polars scan_*, Spark)."],
+ ["Parquet","Formato colunar comprimido: bem menor e mais rápido de ler que CSV."],
+ ["Jupyter","Caderno com células de código e resultado lado a lado; ótimo para explorar dados."],
+ ["type hints","Anotações de tipo (def f(gb: float) -> str). Não mudam a execução; ajudam o editor e o FastAPI."],
+ ["decorador","A linha com @ acima de uma função que muda o comportamento dela (@app.get, @st.cache_data)."],
+ ["COM","A automação do Windows que o pywin32 usa para controlar Outlook, Excel e Word."]
+];
+function glo(){
+  const v=norm($("gq").value.trim());
+  const list=GLO.filter(g=>!v||norm(g[0]+" "+g[1]).includes(v));
+  $("gl").innerHTML=list.length?list.map(g=>`<div><dt>${esc(g[0])}</dt><dd>${esc(g[1])}</dd></div>`).join(""):`<span class="none">Nenhum termo encontrado.</span>`;
+}
+$("gq").addEventListener("input",glo);
+glo();
+
+/* ---------- navegação ativa ---------- */
+const navLinks=[...document.querySelectorAll(".topnav a")];
+const io=new IntersectionObserver(es=>{
+  es.forEach(en=>{if(en.isIntersecting){navLinks.forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#"+en.target.id))}});
+},{rootMargin:"-45% 0px -50% 0px"});
+navLinks.forEach(a=>{const s=document.querySelector(a.getAttribute("href"));if(s)io.observe(s)});
 }
 </script>
 </body>
