@@ -324,6 +324,9 @@ ul.res span{color:var(--mute)}
 .pbar i{display:block;height:100%;background:var(--c);width:0;transition:width .5s}
 .phase.cur{box-shadow:0 0 0 1px var(--c),0 0 28px -8px var(--c)}
 .phase .now{float:right;background:var(--c);color:#0b0e14;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;text-transform:uppercase;letter-spacing:.05em}
+.dsa{display:inline-block;font-size:11px;font-weight:800;background:#c79bff22;color:#c79bff;border:1px solid #c79bff66;border-radius:5px;padding:0 6px;margin-right:6px;vertical-align:1px;letter-spacing:.02em;text-decoration:none}
+.dsanote{font-size:14px;max-width:80ch;margin-top:4px}
+.dsanote code{color:var(--amber)}
 .phase label .pill{padding:1px 7px;font-size:12px;margin-left:4px;vertical-align:1px}
 .projs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:14px;margin-top:16px}
 .projc{background:var(--panel);border:1px solid var(--rule);border-left:4px solid var(--c);border-radius:12px;padding:16px 18px;transition:transform .2s}
@@ -517,6 +520,7 @@ ul.res span{color:var(--mute)}
 
   <h3 class="subh"><i>3</i>A trilha</h3>
   <p class="lead">Seis fases, uma de cada vez. As semanas de cada fase seguem o ritmo escolhido acima. Marque os tópicos conforme concluir; as estações coloridas abrem o assunto no mapa.</p>
+  <p class="note dsanote">Os itens com <b class="dsa">Curso DSA</b> são os módulos da Data Science Academy que ainda valem para engenharia de dados, já encaixados na fase certa. Ficaram de fora o curso de R, o de Machine Learning, o de Business Analytics e os módulos de estatística e de ML. Ao refazer os notebooks, instale com <code>pip install pyspark</code>: o <code>findspark</code> não é mais necessário.</p>
   <div class="ovr"><span id="ovtext"></span><span id="ovcur"></span></div>
   <div class="sbar"><i id="ovbar"></i></div>
   <div class="phases" id="phases"></div>
@@ -1723,31 +1727,45 @@ const PH=[
   ["Git e GitHub: commit, branch, merge e pull request; todo script versionado",[]],
   ["Terminal Linux: navegar, permissões, ssh, variáveis de ambiente e cron",[]],
   ["Python intermediário: funções, módulos, tratamento de erro e logging",["logging"]],
-  ["Ler e gravar Parquet com pandas e polars",["polars"]]]},
+  ["Ler e gravar Parquet com pandas e polars",["polars"]],
+  ["Real-Time, Cap. 2 e 3: NumPy e pandas (complemento do Roteiro)",["numpy","pandas"],1],
+  ["Real-Time, Lab 4: pandas → PostgreSQL no Docker com SQLAlchemy, e o Spark lendo do banco",["SQLAlchemy"],1],
+  ["Dashboards, Mini-projeto 1: painel em Streamlit com Plotly e mapa",["Streamlit"],1]]},
  {c:"var(--blue)",t:"SQL analítico e modelagem",h:35,it:[
   ["OLTP x OLAP: por que o modelo do sistema transacional não serve para análise",[]],
   ["Modelagem dimensional (Kimball): fato, dimensão, grão e esquema estrela",[]],
   ["Dimensões que mudam com o tempo: SCD tipo 1 e tipo 2",[]],
   ["SQL analítico a fundo: window functions, CTEs e GROUPING SETS",[]],
-  ["Arquitetura medallion: bronze, prata e ouro",["trino"]]]},
+  ["Arquitetura medallion: bronze, prata e ouro",["trino"]],
+  ["Dashboards, labs de Power BI (Cap. 11): ver o modelo estrela do lado de quem consome os dados",[],1]]},
  {c:"var(--amber)",t:"Pipelines e orquestração",h:60,it:[
   ["ETL x ELT, carga full x incremental e idempotência (rodar duas vezes dá o mesmo resultado)",[]],
   ["Carga incremental por marca d'água (data de alteração) e noções de CDC",["SQLAlchemy"]],
   ["Airflow: DAGs, tasks, agendamento, retries e backfill",["APScheduler"]],
   ["dbt: models, ref, sources, materializações, testes e documentação",["Jinja2"]],
-  ["Qualidade de dados: testes de nulo, unicidade, volume e frescor",[]]]},
+  ["Qualidade de dados: testes de nulo, unicidade, volume e frescor",[]],
+  ["Eng. de Dados, Mod. 08: conceitos de ETL e ingestão a partir do Oracle (no lugar do Sqoop, aposentado, use oracledb + Parquet ou Spark JDBC)",["oracledb"],1]]},
  {c:"var(--green)",t:"Big data e lakehouse",h:50,it:[
   ["Parquet a fundo: formato colunar, particionamento e compactação",["polars"]],
   ["Table formats: Iceberg e Delta (snapshots, time travel, evolução de schema)",["pyiceberg"]],
   ["Spark com PySpark: transformações x ações, partições, shuffle e joins",[]],
   ["Motores SQL de lake (Trino, Athena) e custo por consulta",["trino"]],
-  ["Streaming na teoria: Kafka, eventos e garantias de entrega",[]]]},
+  ["Streaming na teoria: Kafka, eventos e garantias de entrega",[]],
+  ["Eng. de Dados, Mod. 01 e 05: computação distribuída, HDFS e a ideia do MapReduce (só o conceito)",[],1],
+  ["Eng. de Dados, Mod. 11: Hadoop x Spark, RDD x DataFrame e anatomia de uma aplicação Spark",[],1],
+  ["Eng. de Dados, Mini-projeto 3: job PySpark rodando com spark-submit",[],1],
+  ["Eng. de Dados, Hive (Mod. 07, Mini-projeto 2 e Bônus): tabela externa com SQL sobre arquivos, a base do lake",["trino"],1],
+  ["Real-Time, Mod. 11 e 12 e Mini-projeto 4: Spark SQL (select, filter, explode, tabelas temporárias)",[],1],
+  ["Real-Time, Lab 6: Spark Structured Streaming",[],1],
+  ["Real-Time, Mini-projeto 6: Kafka + Spark Streaming com sensores IoT",[],1],
+  ["Real-Time, Lab 7: PySpark no Google Colab para praticar sem instalar nada",[],1]]},
  {c:"#b18cff",t:"Cloud e infraestrutura",h:45,it:[
   ["Escolher uma nuvem (AWS ou Azure) e aprender armazenamento, permissões (IAM), rede e custo",[]],
   ["Serviços de dados da nuvem escolhida (AWS: S3, Glue, Athena · Azure: ADLS, Data Factory, Fabric)",[]],
   ["Docker e docker compose: subir Airflow e um banco localmente",[]],
   ["CI/CD com GitHub Actions: rodar testes e dbt a cada commit",[]],
-  ["Infra como código na prática: criar um bucket e um banco com Terraform",[]]]},
+  ["Infra como código na prática: criar um bucket e um banco com Terraform",[]],
+  ["Real-Time, Mini-projeto 7: cluster Kafka com docker-compose (atualize para Kafka com KRaft, sem ZooKeeper)",[],1]]},
  {c:"var(--ink)",t:"Portfólio e transição",h:30,it:[
   ["Projeto 1 no GitHub com README, diagrama e instruções para rodar",[]],
   ["Projeto 2 juntando Airflow, dbt e lake",[]],
@@ -1764,10 +1782,11 @@ function renderPhases(){
   $("phases").innerHTML=PH.map((p,i)=>{
     const w0=Math.floor(acc/wh)+1;acc+=p.h;const w1=Math.max(w0,Math.ceil(acc/wh));
     const n=p.it.filter((_,j)=>cdone.has(`c${i}${j}`)).length;
-    return `<div class="week phase${i===cur?" cur":""}" style="--c:${p.c}">${i===cur?`<span class="now">você está aqui</span>`:""}<small>Fase ${i+1}</small><h4>${esc(p.t)}</h4><span class="meta">Semanas ${w0}–${w1} · ~${p.h} h · ${n} de ${p.it.length} tópicos</span><div class="pbar"><i style="width:${n/p.it.length*100}%"></i></div>${p.it.map((t,j)=>`<label><input type="checkbox" data-c="c${i}${j}"${cdone.has(`c${i}${j}`)?" checked":""}><span>${esc(t[0])}${t[1].map(pill).join("")}</span></label>`).join("")}</div>`;
+    return `<div class="week phase${i===cur?" cur":""}" style="--c:${p.c}">${i===cur?`<span class="now">você está aqui</span>`:""}<small>Fase ${i+1}</small><h4>${esc(p.t)}</h4><span class="meta">Semanas ${w0}–${w1} · ~${p.h} h · ${n} de ${p.it.length} tópicos</span><div class="pbar"><i style="width:${n/p.it.length*100}%"></i></div>${p.it.map((t,j)=>`<label><input type="checkbox" data-c="c${i}${j}"${cdone.has(`c${i}${j}`)?" checked":""}><span>${t[2]?`<b class="dsa">Curso DSA</b>`:""}${esc(t[0])}${t[1].map(pill).join("")}</span></label>`).join("")}</div>`;
   }).join("");
-  const tot=PH.reduce((a,p)=>a+p.it.length,0),dn=cdone.size;
-  $("ovtext").innerHTML=`<b>${dn} de ${tot}</b> tópicos concluídos (${Math.round(dn/tot*100)}%)`;
+  const tot=PH.reduce((a,p)=>a+p.it.length,0),dn=PH.reduce((a,p,i)=>a+p.it.filter((_,j)=>cdone.has(`c${i}${j}`)).length,0);
+  const dsaT=PH.reduce((a,p)=>a+p.it.filter(t=>t[2]).length,0),dsaD=PH.reduce((a,p,i)=>a+p.it.filter((t,j)=>t[2]&&cdone.has(`c${i}${j}`)).length,0);
+  $("ovtext").innerHTML=`<b>${dn} de ${tot}</b> tópicos concluídos (${Math.round(dn/tot*100)}%) · <b>${dsaD} de ${dsaT}</b> do curso DSA`;
   $("ovcur").innerHTML=cur<0?`<b>Trilha completa. Hora de mandar currículo!</b>`:`Fase atual: <b>${cur+1} · ${esc(PH[cur].t)}</b>`;
   $("ovbar").style.width=`${dn/tot*100}%`;
 }
