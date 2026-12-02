@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mapa do Python</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning guide for a DBA
+   IDEA a metro map: each area of Python is a line, each library a station, the study plan is a route
+   PICTURE full-width network map of five coloured lines with stations as the first screen's figure
+   COLOUR white / night #0e1116, black ink, red blue amber green line colours, grey for the future line
+   TYPE Figtree 800 + Figtree, JetBrains Mono for code
+   LAYOUT title + short intro across the top, map full width beneath; then one band per line, roadmap as a single line */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#111418,#eef1f5);--mute:light-dark(#5b636e,#9aa4b2);--rule:light-dark(#e3e6ea,#262c35);--panel:light-dark(#f5f6f8,#161b22);--red:#e6261f;--blue:#0a5cff;--amber:#ffb400;--green:#00a05a;--grey:light-dark(#8a929c,#6b7480)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-weight:800;font-size:clamp(32px,5vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0 0 12px}
+h2{font-weight:800;font-size:clamp(24px,3vw,32px);line-height:1.1;letter-spacing:-.02em;margin:0}
+h3{font-weight:800;font-size:18px;margin:0 0 6px}
+p{margin:0 0 12px;max-width:68ch}
+.lead{font-size:17px;color:var(--mute);max-width:70ch}
+a{color:var(--blue)}
+code,pre{font-family:"JetBrains Mono",Consolas,monospace;font-size:13.5px}
+.map{margin-top:28px;border:1px solid var(--rule);border-radius:10px;padding:clamp(14px,2.5vw,28px);display:grid;gap:22px}
+.line{display:grid;grid-template-columns:150px 1fr;gap:16px;align-items:center}
+.lname{display:flex;align-items:center;gap:10px;font-weight:800;font-size:15px;line-height:1.15}
+.badge{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:15px}
+.track{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+.track::before{content:"";position:absolute;left:0;right:0;top:9px;height:8px;border-radius:4px;background:var(--c)}
+.line.future .track::before{background:repeating-linear-gradient(90deg,var(--c) 0 14px,transparent 14px 22px)}
+.st{position:relative;text-align:center;padding-top:30px;font-size:14px;font-weight:600;overflow-wrap:anywhere;line-height:1.2}
+.st::before{content:"";position:absolute;top:1px;left:50%;width:24px;height:24px;margin-left:-12px;border-radius:50%;background:var(--bg);border:5px solid var(--c)}
+.st.hub::before{background:var(--c);box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--c)}
+.st small{display:block;font-weight:400;color:var(--mute);font-size:13px;margin-top:2px}
+.legend{font-size:13px;color:var(--mute);margin:0}
+.sec{border-top:1px solid var(--rule)}
+.head{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.head .badge{width:44px;height:44px;font-size:19px}
+.head p{margin:2px 0 0;color:var(--mute)}
+.cols{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px;align-items:start}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;font-weight:600;color:var(--mute);font-size:13px;padding:6px 10px 8px 0;border-bottom:2px solid var(--ink)}
+td{padding:10px 10px 10px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+td:first-child{font-weight:800;white-space:nowrap;padding-right:16px}
+td:first-child::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;border:3px solid var(--c);margin-right:8px;vertical-align:-1px}
+pre{margin:0;background:var(--panel);border:1px solid var(--rule);border-left:6px solid var(--c);border-radius:6px;padding:14px 16px;overflow-x:auto;line-height:1.5}
+.cap{font-size:13px;color:var(--mute);margin:8px 0 0}
+.route{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));position:relative;margin-top:26px}
+.route::before{content:"";position:absolute;left:12px;right:12px;top:13px;height:10px;border-radius:5px;background:linear-gradient(90deg,var(--red),var(--blue) 33%,var(--amber) 66%,var(--green))}
+.stop{position:relative;padding:44px 16px 0 0}
+.stop::before{content:attr(data-n);position:absolute;top:0;left:0;width:36px;height:36px;border-radius:50%;background:var(--bg);border:6px solid var(--c);display:grid;place-items:center;font-weight:800;font-size:14px;line-height:24px;text-align:center}
+.stop h3{font-size:17px}
+.stop .proj{background:var(--panel);border-radius:6px;padding:10px 12px;font-size:14.5px;margin-top:8px}
+.stop .proj b{display:block;font-size:13px;color:var(--mute);font-weight:600}
+.tips{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17em),1fr));gap:18px 28px;margin-top:18px}
+.tips div{border-top:3px solid var(--ink);padding-top:10px}
+.tips p{font-size:15px;margin:0}
+ul.res{list-style:none;padding:0;margin:14px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22em),1fr));gap:10px 28px}
+ul.res li{padding:8px 0;border-bottom:1px solid var(--rule);font-size:15px}
+ul.res span{color:var(--mute)}
+@media(max-width:760px){.line{grid-template-columns:1fr;gap:8px}.cols{grid-template-columns:1fr}.route{grid-template-columns:1fr;gap:22px}.route::before{left:13px;right:auto;top:0;bottom:0;width:10px;height:auto;background:linear-gradient(var(--red),var(--blue) 33%,var(--amber) 66%,var(--green))}.stop{padding:0 0 0 52px}}
+@media(max-width:600px){.st{font-size:13px}.st small{display:none}table{font-size:14px}}
+</style>
+
+</head>
+<body>
+<section class="band"><div class="wrap">
+  <h1>O mapa do Python para quem vive de banco de dados</h1>
+  <p class="lead">Cada área do Python é uma linha de metrô e cada biblioteca, uma estação. Você não precisa andar em todas: comece pela linha vermelha (dados) e baldeie para a azul (bancos). Daí em diante, cada linha nova é um problema seu resolvido.</p>
+  <div class="map" id="map"></div>
+  <p class="legend" style="margin-top:10px">Estação com anel duplo = comece por ela. Linha tracejada = deixe para depois.</p>
+</div></section>
+
+<div id="secs"></div>
+
+<section class="band sec"><div class="wrap">
+  <h2>Roteiro de 4 semanas</h2>
+  <p class="lead" style="margin-top:8px">Uma linha por semana, cada uma com um mini-projeto em cima do seu dia a dia. No fim, você tem uma ferramenta de verdade, não exercício solto.</p>
+  <div class="route">
+    <div class="stop" data-n="1" style="--c:var(--red)"><h3>Python + pandas</h3><p>Variáveis, listas, dicionários, funções. Depois DataFrame: filtrar, agrupar, juntar.</p><div class="proj"><b>Mini-projeto</b>Refazer uma consulta do SSMS com <code>groupby</code> e salvar o resultado em Excel.</div></div>
+    <div class="stop" data-n="2" style="--c:var(--blue)"><h3>Conectar nos bancos</h3><p>pyodbc no SQL Server, oracledb no Oracle, SQLAlchemy para unir os dois ao pandas.</p><div class="proj"><b>Mini-projeto</b>Script que coleta o tamanho de todos os bancos (SQL e Oracle) num CSV por dia.</div></div>
+    <div class="stop" data-n="3" style="--c:var(--amber)"><h3>Automação</h3><p>Arquivos com pathlib, logging, ler o Outlook com pywin32, agendar no Agendador de Tarefas.</p><div class="proj"><b>Mini-projeto</b>Ler os e-mails de dump do Oracle e alertar quando algum log tiver ORA-.</div></div>
+    <div class="stop" data-n="4" style="--c:var(--green)"><h3>Uma tela</h3><p>Streamlit: tabelas, filtros e gráficos em poucas linhas, sem HTML.</p><div class="proj"><b>Mini-projeto</b>Painel com o CSV da semana 2 e os alertas da semana 3.</div></div>
+  </div>
+</div></section>
+
+<section class="band sec"><div class="wrap">
+  <h2>Como aprender sem travar</h2>
+  <div class="tips">
+    <div><h3>Parta do SQL que você já sabe</h3><p><code>WHERE</code> vira <code>df[df.col &gt; x]</code>, <code>GROUP BY</code> vira <code>groupby</code>, <code>JOIN</code> vira <code>merge</code>. Comparar os dois resultados ensina mais rápido que qualquer curso.</p></div>
+    <div><h3>Um problema real por vez</h3><p>Escolha algo que hoje você faz na mão e automatize. Projeto com propósito fixa; exercício solto some em uma semana.</p></div>
+    <div><h3>Teste linha a linha</h3><p>Use Jupyter ou o VS Code com células <code># %%</code>. Você roda um pedaço, vê o DataFrame e segue.</p></div>
+    <div><h3>Um ambiente por projeto</h3><p><code>python -m venv .venv</code> e um <code>requirements.txt</code>. Evita o "na minha máquina funciona".</p></div>
+    <div><h3>Leia o erro de baixo para cima</h3><p>A última linha do traceback diz o que deu errado; as de cima mostram por onde passou.</p></div>
+    <div><h3>Use o Claude de professor</h3><p>Peça para explicar um código linha a linha, montar exercícios com os seus bancos ou revisar o que você escreveu.</p></div>
+  </div>
+</div></section>
+
+<section class="band sec"><div class="wrap">
+  <h2>Onde estudar</h2>
+  <ul class="res">
+    <li><a href="https://pandas.pydata.org/docs/user_guide/10min.html">10 minutes to pandas</a> <span>· documentação oficial, o melhor começo</span></li>
+    <li><a href="https://automatetheboringstuff.com/">Automate the Boring Stuff</a> <span>· livro gratuito de automação</span></li>
+    <li><a href="https://docs.sqlalchemy.org/en/20/tutorial/">Tutorial do SQLAlchemy 2.0</a> <span>· conexão e consultas</span></li>
+    <li><a href="https://python-oracledb.readthedocs.io/">python-oracledb</a> <span>· driver oficial do Oracle</span></li>
+    <li><a href="https://docs.streamlit.io/get-started">Streamlit: primeiros passos</a> <span>· painel em uma tarde</span></li>
+    <li><a href="https://fastapi.tiangolo.com/pt/tutorial/">Tutorial do FastAPI (em português)</a> <span>· APIs</span></li>
+    <li><a href="https://realpython.com/">Real Python</a> <span>· artigos práticos por assunto</span></li>
+    <li><a href="https://docs.python.org/pt-br/3/tutorial/">Tutorial oficial do Python (pt-BR)</a> <span>· a base da linguagem</span></li>
+  </ul>
+</div></section>
+
+<script>
+{
+const LINES=[
+ {k:"red",n:"1",name:"Dados",sub:"Ler, limpar, calcular e exportar tabelas",
+  st:[["pandas","tabelas",1],["numpy","contas"],["polars","rápido"],["openpyxl","Excel"],["matplotlib","gráficos"]],
+  rows:[["pandas","Tabelas em memória (DataFrame): ler CSV, Excel ou SQL, filtrar, agrupar, juntar e exportar. É o Excel com SQL do Python."],["numpy","Contas rápidas com vetores e matrizes. O pandas usa por baixo; você vai esbarrar nele sem perceber."],["polars","Alternativa ao pandas, várias vezes mais rápida em arquivos grandes. Conheça depois do pandas."],["openpyxl","Ler e escrever .xlsx com formatação, cores e várias abas."],["matplotlib / plotly","Gráficos: o matplotlib é a base; o plotly faz gráficos interativos."]],
+  code:`import pandas as pd
+
+df = pd.read_csv("tamanho_bancos.csv")
+
+# SELECT servidor, SUM(tamanho_mb) ... GROUP BY servidor ORDER BY 2 DESC
+resumo = (df.groupby("servidor")["tamanho_mb"]
+            .sum()
+            .sort_values(ascending=False))
+
+resumo.to_excel("resumo.xlsx")`,cap:"O mesmo GROUP BY que você faria no SSMS."},
+ {k:"blue",n:"2",name:"Bancos",sub:"Conectar no SQL Server, Oracle e no datalake",
+  st:[["pyodbc","SQL Server",1],["oracledb","Oracle"],["SQLAlchemy","une tudo"],["trino","datalake"],["pyiceberg","Iceberg"]],
+  rows:[["pyodbc","Conecta no SQL Server pelo ODBC Driver 17/18, com autenticação Windows ou SQL."],["oracledb","Driver oficial do Oracle (substitui o cx_Oracle). Funciona sem instalar o Oracle Client."],["SQLAlchemy","Camada única para qualquer banco; é o que o pandas usa em read_sql e to_sql."],["trino","Consultas SQL no Trino, o motor do seu datalake."],["pyiceberg","Lê e escreve tabelas Iceberg direto, sem passar pelo Trino."]],
+  code:`import pandas as pd
+from sqlalchemy import create_engine
+
+eng = create_engine(
+    "mssql+pyodbc://SERVIDOR/master"
+    "?driver=ODBC+Driver+17+for+SQL+Server"
+    "&trusted_connection=yes")
+
+df = pd.read_sql("""
+    SELECT name, recovery_model_desc
+    FROM sys.databases""", eng)`,cap:"Autenticação Windows: o mesmo login do SSMS, sem senha no código."},
+ {k:"amber",n:"3",name:"Automação",sub:"Arquivos, e-mail, APIs e agendamento",
+  st:[["pathlib","arquivos",1],["logging","registro"],["requests","APIs"],["pywin32","Outlook"],["APScheduler","agenda"]],
+  rows:[["pathlib / shutil","Andar por pastas, copiar, mover e apagar arquivos. Já vêm com o Python."],["logging","Grava o que o script fez e os erros num arquivo. Já vem com o Python."],["requests / httpx","Chamar APIs e baixar páginas. Atrás do proxy da empresa, configure o proxy ou NO_PROXY."],["pywin32","Controla Outlook, Excel e outros programas do Windows. É o que o scanner faz com os dumps."],["APScheduler / schedule","Rodar tarefas em horários definidos, dentro do próprio script."]],
+  code:`import win32com.client
+
+ol = win32com.client.Dispatch("Outlook.Application")
+caixa = ol.GetNamespace("MAPI").Folders.Item(1)
+pasta = caixa.Folders["Arquivos de LOG diários"]
+
+for m in pasta.Items:
+    if "Datapump" in m.Subject:
+        print(m.ReceivedTime, m.Subject)`,cap:"Só funciona com o Outlook clássico aberto, igual ao scanner."},
+ {k:"green",n:"4",name:"Telas e APIs",sub:"Mostrar dados para outras pessoas",
+  st:[["Streamlit","painéis",1],["FastAPI","APIs"],["Flask","sites"],["Django","sistemas"],["Jinja2","modelos"]],
+  rows:[["Streamlit","Painel interativo só com Python: tabela, filtro e gráfico em poucas linhas."],["FastAPI","APIs rápidas com documentação automática em /docs."],["Flask","Sites pequenos e médios, simples de começar."],["Django","Sistemas completos com login, banco e painel de administração."],["Jinja2","Modelos de texto e HTML, bom para gerar relatórios e e-mails."]],
+  code:`import streamlit as st
+import pandas as pd
+
+st.title("Tamanho dos bancos")
+df = pd.read_csv("tamanho_bancos.csv")
+
+serv = st.selectbox("Servidor", df.servidor.unique())
+st.bar_chart(df[df.servidor == serv],
+             x="banco", y="tamanho_mb")`,cap:"Rode com: streamlit run painel.py"},
+ {k:"grey",n:"5",name:"ML e IA",sub:"Para depois que as outras linhas estiverem rodando",future:1,
+  st:[["scikit-learn","previsão"],["statsmodels","séries"],["PyTorch","redes neurais"],["anthropic","Claude"],["LangChain","agentes"]],
+  rows:[["scikit-learn","Previsão, classificação e agrupamento. Ex.: prever o crescimento de um banco."],["statsmodels","Estatística e séries temporais."],["PyTorch","Redes neurais, para quando a coisa ficar séria."],["anthropic / openai","SDKs para chamar modelos de linguagem pelo código."],["LangChain","Montar agentes e fluxos com LLM."]]}
+];
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+document.getElementById("map").innerHTML=LINES.map(l=>`<div class="line${l.future?" future":""}" style="--c:var(--${l.k})"><div class="lname"><span class="badge" style="background:var(--${l.k})">${l.n}</span>${esc(l.name)}</div><div class="track">${l.st.map(s=>`<div class="st${s[2]?" hub":""}">${esc(s[0])}<small>${esc(s[1])}</small></div>`).join("")}</div></div>`).join("");
+document.getElementById("secs").innerHTML=LINES.map(l=>`<section class="band sec" style="--c:var(--${l.k})"><div class="wrap"><div class="head"><span class="badge" style="background:var(--${l.k})">${l.n}</span><div><h2>Linha ${esc(l.name)}</h2><p>${esc(l.sub)}</p></div></div><div class="cols"${l.code?"":' style="grid-template-columns:1fr"'}><div class="scroll"><table><thead><tr><th>Biblioteca</th><th>O que faz</th></tr></thead><tbody>${l.rows.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join("")}</tbody></table></div>${l.code?`<div><pre><code>${esc(l.code)}</code></pre><p class="cap">${esc(l.cap)}</p></div>`:""}</div></div></section>`).join("");
+}
+</script>
+
+</body>
+</html>
