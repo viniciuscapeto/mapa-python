@@ -705,6 +705,181 @@ q:[
 ["Por que abrir arquivos com ‹with open(...) as f:›?",["É mais rápido","Fecha o arquivo sozinho, mesmo com erro","É obrigatório para CSV","Permite abrir dois arquivos"],1,"O with garante o fechamento, como um finally automático."],
 ["O ‹csv.DictReader› devolve os números como:",["int","float","texto (str)","Decimal"],2,"CSV é texto. Converta com int() ou float() antes de fazer conta."],
 ["Como achar todos os .log, incluindo subpastas?",["‹Path(p).glob(\"*.log\")›","‹Path(p).rglob(\"*.log\")›","‹os.find(\"*.log\")›","‹open(\"*.log\")›"],1,"‹rglob› é o glob recursivo."]
+]},
+
+{id:"py-7",t:"Classes e dataclasses: organizar o código",min:25,st:["python"],tr:["c03"],
+body:R`
+Dicionário resolve muito, mas tem um problema: nada impede ‹{"bnaco": "ERP"}› (nome errado) ou um campo faltando. Quando o mesmo "tipo de registro" aparece no código inteiro, vale criar uma **classe**: um molde que diz quais campos existem e o que dá para fazer com eles. Pense numa tabela com as suas colunas **e** as suas regras.
+
+## dataclass: a classe sem burocracia
+
+O decorador ‹@dataclass› gera sozinho o construtor, a comparação e um print legível. Você só declara os campos, com tipo e valor padrão:
+
+~~~py
+from dataclasses import dataclass
+
+@dataclass
+class Banco:
+    nome: str
+    servidor: str
+    gb: float
+    limite_gb: float = 500.0          # valor padrão: como DEFAULT na coluna
+
+erp = Banco("ERP_PROD", "SRVSQL01", 412.7)
+print(erp)
+print(erp.nome, erp.gb)               # acesso por atributo, com ponto
+erp.gb = 420.0
+print(erp == Banco("ERP_PROD", "SRVSQL01", 420.0))
+~~~
+
+Os tipos (‹: str›, ‹: float›) não são verificados na execução: servem para o editor avisar e completar. Mas o nome dos campos é: ‹Banco("x", "y")› sem o ‹gb› dá erro na hora, e ‹erp.bnaco› também.
+
+## Métodos: o comportamento junto dos dados
+
+Uma função dentro da classe é um **método**. O primeiro parâmetro, ‹self›, é o próprio objeto:
+
+~~~py
+from dataclasses import dataclass
+
+@dataclass
+class Banco:
+    nome: str
+    gb: float
+    limite_gb: float = 500.0
+
+    def pct_uso(self):
+        return round(self.gb / self.limite_gb * 100, 1)
+
+    def em_alerta(self, corte=80):
+        return self.pct_uso() >= corte
+
+bancos = [Banco("ERP_PROD", 412.7), Banco("DW", 198.3, limite_gb=250), Banco("RH", 45.0)]
+for b in bancos:
+    print(f"{b.nome:<10}{b.pct_uso():>6}%  alerta={b.em_alerta()}")
+~~~
+
+## Quando usar o quê
+
+| Estrutura | Use quando |
+| dicionário | dados soltos, vindos de JSON, de vida curta |
+| dataclass | o mesmo tipo de registro circula pelo código, com regras |
+| DataFrame | muitas linhas e contas em coluna inteira |
+| classe "de verdade" | algo com estado e várias operações: uma conexão, um cliente de API |
+
+> Você não precisa escrever classes para ser engenheiro de dados, mas vai **ler** muitas: o ‹engine› do SQLAlchemy, o ‹DataFrame›, os operadores do Airflow são classes. Entender ‹objeto.atributo› e ‹objeto.metodo()› é o que importa.
+`,
+ex:{mode:"py",
+enun:R`
+Crie a dataclass ‹Tablespace› com os campos ‹nome› (str), ‹usado_mb› (float) e ‹total_mb› (float), e os métodos:
+
+- ‹pct()›: percentual usado, arredondado a 1 casa;
+- ‹livre_mb()›: quanto falta, em MB;
+- ‹critica(corte=90)›: ‹True› se ‹pct()› for maior ou igual ao corte.
+
+Depois, a partir da lista ‹dados›, monte ‹tss› (lista de objetos ‹Tablespace›) e ‹criticas› (lista com o **nome** das tablespaces críticas, na ordem original).
+`,
+start:R`from dataclasses import dataclass
+
+dados = [("SYSTEM", 710, 1000), ("UNDO", 1940, 2000), ("USERS", 430, 1000), ("APP_DATA", 9100, 10000)]
+
+# crie a dataclass Tablespace aqui
+
+
+tss = []
+criticas = []
+print(criticas)
+`,
+check:R`assert "Tablespace" in globals(), "Crie a classe Tablespace."
+t = Tablespace("X", 450, 600)
+assert t.nome == "X" and t.usado_mb == 450 and t.total_mb == 600, "Os campos devem ser nome, usado_mb e total_mb, nessa ordem."
+assert t.pct() == 75.0, f"Tablespace('X', 450, 600).pct() deveria dar 75.0, deu {t.pct()}."
+assert t.livre_mb() == 150, f"livre_mb() deveria dar 150, deu {t.livre_mb()}."
+assert t.critica() is False and t.critica(corte=70) is True, "critica() usa corte 90 por padrão e aceita outro corte."
+assert Tablespace("Y", 1, 3).pct() == 33.3, "Arredonde pct() com round(..., 1)."
+assert len(tss) == 4 and all(isinstance(x, Tablespace) for x in tss), "tss deve ter 4 objetos Tablespace."
+assert criticas == ["UNDO", "APP_DATA"], f"criticas deveria ser ['UNDO', 'APP_DATA'], veio {criticas}."
+`,
+sol:R`from dataclasses import dataclass
+
+dados = [("SYSTEM", 710, 1000), ("UNDO", 1940, 2000), ("USERS", 430, 1000), ("APP_DATA", 9100, 10000)]
+
+@dataclass
+class Tablespace:
+    nome: str
+    usado_mb: float
+    total_mb: float
+
+    def pct(self):
+        return round(self.usado_mb / self.total_mb * 100, 1)
+
+    def livre_mb(self):
+        return self.total_mb - self.usado_mb
+
+    def critica(self, corte=90):
+        return self.pct() >= corte
+
+
+tss = [Tablespace(n, u, t) for n, u, t in dados]
+criticas = [t.nome for t in tss if t.critica()]
+print(criticas)
+`,
+dica:R`Declare os três campos com tipo dentro de ‹@dataclass class Tablespace:›. Os métodos recebem ‹self› e usam ‹self.usado_mb›. Para montar a lista: ‹[Tablespace(n, u, t) for n, u, t in dados]›.`},
+q:[
+["O que o ‹@dataclass› gera sozinho?",["Uma tabela no banco","O construtor, a comparação e o print legível","Um arquivo","Testes"],1,"Você só declara os campos."],
+["Dentro de um método, o que é ‹self›?",["A classe","O próprio objeto","O módulo","Um parâmetro opcional"],1,"É por ele que o método enxerga os campos: ‹self.gb›."],
+["Os tipos declarados (‹gb: float›) são verificados ao rodar?",["Sim, sempre","Não; servem para o editor e para ferramentas","Só no Windows","Só em dataclass"],1,"São anotações. O FastAPI e o pydantic usam para validar, mas o Python puro não."]
+]},
+
+{id:"py-8",t:"venv, pip e requirements: o ambiente do projeto",min:15,st:["python"],
+body:R`
+Cada projeto precisa das **suas** bibliotecas, nas **suas** versões. Se tudo for instalado no mesmo Python, um dia o projeto A atualiza o pandas e quebra o projeto B. O **ambiente virtual** (venv) é uma pasta com um Python só daquele projeto.
+
+## O ritual de todo projeto novo
+
+~~~sh
+cd C:\projetos\coleta
+python -m venv .venv                 # cria o ambiente (uma vez)
+.venv\Scripts\activate               # ativa (no Linux: source .venv/bin/activate)
+python -m pip install pandas sqlalchemy oracledb
+python -m pip freeze > requirements.txt
+~~~
+
+Com o ambiente ativo, o terminal mostra ‹(.venv)› no começo da linha, e ‹python› e ‹pip› passam a ser os da pasta do projeto.
+
+## requirements.txt: a receita do ambiente
+
+~~~txt
+pandas==2.2.3
+SQLAlchemy==2.0.36
+oracledb==2.5.1
+~~~
+
+Em outra máquina (ou no servidor, ou no Docker), o ambiente é recriado igualzinho com ‹python -m pip install -r requirements.txt›. A pasta ‹.venv› **não** vai para o Git (está no ‹.gitignore›); o ‹requirements.txt› vai.
+
+## Por que ‹python -m pip› e não só ‹pip›?
+
+Garante que o pip usado é o do Python que você está chamando. Com vários Pythons instalados, o ‹pip› solto pode instalar no lugar errado, e aí vem o famoso "instalei e continua dando ModuleNotFoundError".
+
+## Na rede da empresa
+
+Atrás de proxy, o pip pode falhar com timeout ou erro de certificado. As saídas, na ordem: configurar o proxy (‹python -m pip config set global.proxy http://usuario@proxy:porta›), apontar o certificado da empresa (‹global.cert›) ou pedir à TI um espelho interno do PyPI. Evite ‹--trusted-host› como solução permanente.
+
+## No VS Code
+
+Abra a pasta do projeto, ‹Ctrl+Shift+P› → "Python: Select Interpreter" → escolha o ‹.venv›. O terminal integrado já abre com ele ativo, e o editor passa a reconhecer as bibliotecas.
+
+> Alternativas modernas: **uv** (muito mais rápido que o pip, faz venv e instalação num comando só: ‹uv venv› e ‹uv pip install›) e **Poetry**. Os conceitos são os mesmos.
+`,
+faca:[
+"Criar uma pasta de projeto, um venv e ativar (ver o ‹(.venv)› no terminal)",
+"Instalar pandas com ‹python -m pip install pandas› e gerar o ‹requirements.txt›",
+"Apagar a pasta ‹.venv›, recriar e reinstalar tudo com ‹-r requirements.txt›",
+"Selecionar o interpretador do venv no VS Code e rodar um script pelo botão ▶"
+],
+q:[
+["Para que serve o venv?",["Deixar o Python mais rápido","Isolar as bibliotecas e versões de cada projeto","Rodar sem internet","Criar executáveis"],1,"Cada projeto com o seu ambiente: um não quebra o outro."],
+["O que vai para o Git?",["A pasta .venv","O requirements.txt","Os dois","Nenhum"],1,"O ambiente é recriado a partir da receita."],
+["Por que preferir ‹python -m pip›?",["É mais curto","Garante que instala no Python que você está usando","É obrigatório no Linux","Instala mais rápido"],1,"Evita instalar num Python e rodar em outro."]
 ]}
 ]});
 }

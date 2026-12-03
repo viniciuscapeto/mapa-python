@@ -18,7 +18,7 @@ const prepOf=a=>a.prep??a.m.prep??"";
 const inl=s=>esc(s).replace(/‹([^›]*)›/g,"<code>$1</code>").replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>");
 let BLK=[];
 function sqlhl(s){
-  return esc(s).replace(/(--[^\n]*)|('[^']*')|\b(\d+(?:\.\d+)?)\b|\b([A-Za-z_]+)\b/g,(m,c,str,num,w)=>c?`<i class="c">${c}</i>`:str?`<i class="s">${str}</i>`:num?`<i class="n">${num}</i>`:/^(SELECT|FROM|WHERE|AND|OR|NOT|GROUP|BY|ORDER|DESC|ASC|AS|SUM|AVG|COUNT|MAX|MIN|WITH|JOIN|LEFT|INNER|ON|OVER|PARTITION|ROW_NUMBER|RANK|DENSE_RANK|LAG|LEAD|CASE|WHEN|THEN|ELSE|END|HAVING|LIMIT|INSERT|INTO|VALUES|UPDATE|SET|DELETE|CREATE|TABLE|VIEW|IN|IS|NULL|DISTINCT|UNION|ALL|ROWS|BETWEEN|UNBOUNDED|PRECEDING|CURRENT|ROW|COALESCE|ROUND|MERGE|USING|MATCHED|CAST|SELECT|TOP|FOLLOWING|FIRST_VALUE|NTILE|ON|CONFLICT|DO|REPLACE|IF|EXISTS|PRIMARY|KEY|INTEGER|TEXT|REAL|DATE)$/i.test(w)?`<i class="k">${w}</i>`:w);
+  return esc(s).replace(/(--[^\n]*)|('[^']*')|\b(\d+(?:\.\d+)?)\b|\b([A-Za-z_]+)\b/g,(m,c,str,num,w)=>c?`<i class="c">${c}</i>`:str?`<i class="s">${str}</i>`:num?`<i class="n">${num}</i>`:/^(SELECT|FROM|WHERE|AND|OR|NOT|GROUP|BY|ORDER|DESC|ASC|AS|SUM|AVG|COUNT|MAX|MIN|WITH|RECURSIVE|JOIN|LEFT|INNER|ON|OVER|PARTITION|ROW_NUMBER|RANK|DENSE_RANK|LAG|LEAD|CASE|WHEN|THEN|ELSE|END|HAVING|LIMIT|INSERT|INTO|VALUES|UPDATE|SET|DELETE|CREATE|TABLE|VIEW|IN|IS|NULL|DISTINCT|UNION|ALL|ROWS|BETWEEN|UNBOUNDED|PRECEDING|CURRENT|ROW|COALESCE|ROUND|MERGE|USING|MATCHED|CAST|SELECT|TOP|FOLLOWING|FIRST_VALUE|NTILE|ON|CONFLICT|DO|REPLACE|IF|EXISTS|PRIMARY|KEY|INTEGER|TEXT|REAL|DATE)$/i.test(w)?`<i class="k">${w}</i>`:w);
 }
 const hlOf=(lang,code)=>lang==="sql"||lang==="sqlx"?sqlhl(code):(lang==="py"||lang==="pyx")?M.hl(code):esc(code);
 function codeBlock(lang,code){

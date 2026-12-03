@@ -17,7 +17,17 @@ INSERT INTO cadastro_raw VALUES
  (2,'Bruno','Utilidades','2026-10-15 09:10'),
  (3,'Carla','Aciaria','2026-11-05 07:00'),(3,'Carla','Aciaria','2026-11-05 07:00'),(3,'Carla S.','Aciaria','2026-12-01 10:00'),
  (4,'Davi','Logística','2026-12-02 16:45');
+CREATE TABLE equipe(id INTEGER PRIMARY KEY, nome TEXT, cargo TEXT, gestor_id INTEGER);
+INSERT INTO equipe VALUES
+ (1,'Ana','Diretora',NULL),(2,'Marta','Gerente Aciaria',1),(3,'Paulo','Gerente Laminação',1),
+ (4,'Rita','Coordenadora',2),(5,'Caio','Técnico',4),(6,'Bia','Técnica',4),
+ (7,'Leo','Coordenador',3),(8,'Duda','Técnica',7),(9,'Igor','Analista',2);
+CREATE TABLE execucoes(job TEXT, data TEXT, ok INTEGER);
 """)
+_falhas = {("dump_erp", 4), ("dump_erp", 8), ("carga_mes", 9)}
+_db.executemany("INSERT INTO execucoes VALUES (?, ?, ?)",
+    [(j, f"2026-12-{d:02d}", 0 if (j, d) in _falhas else 1)
+     for j in ("dump_erp", "carga_mes") for d in range(1, 11) if not (j == "carga_mes" and d == 6)])
 `;
 const STAR=PROD+R`
 _db.executescript("""
@@ -354,6 +364,169 @@ q:[
 ["Qual o padrão para pegar a versão mais recente de cada chave?",["‹MAX(*)›","‹ROW_NUMBER() OVER (PARTITION BY chave ORDER BY data DESC) = 1›","‹DISTINCT›","‹TOP 1›"],1,"Numere por chave, da mais nova para a mais velha, e fique com a 1."],
 ["‹DISTINCT› resolve quando:",["As versões têm datas diferentes","As linhas são idênticas em todas as colunas","Sempre","Nunca"],1,"DISTINCT só remove linhas exatamente iguais."],
 ["‹QUALIFY› serve para:",["Filtrar pelo resultado de uma window function sem CTE","Criar índice","Validar dados","Juntar tabelas"],0,"Existe no Trino, Spark, Snowflake e BigQuery."]
+]},
+
+{id:"sq-5",t:"CTE recursiva: hierarquias e árvores",min:25,tr:["c13"],
+body:R`
+Organograma, plano de contas, estrutura de produto (o que vai dentro do quê), dependência entre jobs: tudo isso é uma **árvore** guardada numa tabela que aponta para ela mesma. A tabela ‹equipe› tem o ‹gestor_id› de cada pessoa:
+
+~~~sql
+SELECT * FROM equipe
+~~~
+
+Com JOIN comum você sobe ou desce **um** nível por vez. Para andar a árvore inteira, sem saber quantos níveis ela tem, existe a **CTE recursiva**.
+
+## A estrutura
+
+Toda CTE recursiva tem duas partes, unidas por ‹UNION ALL›:
+
+1. **âncora**: o ponto de partida (roda uma vez);
+2. **parte recursiva**: junta a própria CTE com a tabela para achar o próximo nível. Repete até não achar mais ninguém.
+
+~~~sql
+WITH RECURSIVE abaixo AS (
+    SELECT id, nome, cargo, 0 AS nivel          -- âncora: a diretora
+    FROM equipe WHERE gestor_id IS NULL
+    UNION ALL
+    SELECT e.id, e.nome, e.cargo, a.nivel + 1   -- recursão: quem tem gestor na CTE
+    FROM equipe e
+    JOIN abaixo a ON e.gestor_id = a.id
+)
+SELECT nivel, nome, cargo FROM abaixo ORDER BY nivel, nome
+~~~
+
+## Montando o caminho
+
+Dá para carregar informação de nível em nível, como o caminho até a raiz:
+
+~~~sql
+WITH RECURSIVE arvore AS (
+    SELECT id, nome, nome AS caminho FROM equipe WHERE gestor_id IS NULL
+    UNION ALL
+    SELECT e.id, e.nome, a.caminho || ' > ' || e.nome
+    FROM equipe e JOIN arvore a ON e.gestor_id = a.id
+)
+SELECT caminho FROM arvore ORDER BY caminho
+~~~
+
+## Diferenças entre bancos
+
+| Banco | Escrita |
+| SQL Server | ‹WITH abaixo AS (...)› (sem a palavra RECURSIVE); limite padrão de 100 níveis (‹OPTION (MAXRECURSION 0)›) |
+| PostgreSQL, SQLite, MySQL, Trino | ‹WITH RECURSIVE› |
+| Oracle | as duas: ‹WITH› recursivo ou o clássico ‹CONNECT BY PRIOR id = gestor_id› |
+
+> Cuidado com ciclos (A gestor de B, B gestor de A): a recursão não termina. Por isso o SQL Server tem o limite de níveis; em outros bancos, guarde o caminho e pare quando o id já estiver nele.
+`,
+ex:{mode:"sql",
+enun:R`
+Liste **todo mundo abaixo da Marta** (id 2), direta ou indiretamente, sem incluir a própria Marta. Colunas: ‹nome› e ‹nivel›, em que quem responde direto para ela é nível 1, quem responde para esses é nível 2, e assim por diante.
+`,
+start:R`WITH RECURSIVE abaixo AS (
+    -- âncora: quem responde direto para a Marta (id 2)
+
+    UNION ALL
+    -- recursão
+)
+SELECT nome, nivel FROM abaixo
+`,
+sol:R`WITH RECURSIVE abaixo AS (
+    SELECT id, nome, 1 AS nivel FROM equipe WHERE gestor_id = 2
+    UNION ALL
+    SELECT e.id, e.nome, a.nivel + 1
+    FROM equipe e JOIN abaixo a ON e.gestor_id = a.id
+)
+SELECT nome, nivel FROM abaixo
+`,
+dica:R`Âncora: ‹SELECT id, nome, 1 AS nivel FROM equipe WHERE gestor_id = 2›. Recursão: ‹SELECT e.id, e.nome, a.nivel + 1 FROM equipe e JOIN abaixo a ON e.gestor_id = a.id›. A CTE precisa levar o ‹id› para a recursão funcionar.`,
+porque:R`Esperado: Rita e Igor no nível 1, Caio e Bia no nível 2. A Duda fica de fora: ela está na árvore do Paulo.`},
+q:[
+["Quais as duas partes de uma CTE recursiva?",["SELECT e WHERE","Âncora e parte recursiva, unidas por UNION ALL","Duas CTEs separadas","JOIN e GROUP BY"],1,"A âncora começa; a recursiva repete até não achar mais linhas."],
+["Quando a recursão para?",["Depois de 10 níveis","Quando a parte recursiva não devolve nenhuma linha nova","Nunca","Quando dá erro"],1,"Por isso um ciclo nos dados faz a consulta não terminar."],
+["No Oracle, o jeito clássico de percorrer hierarquia é:",["‹CONNECT BY›","‹PIVOT›","‹MERGE›","‹ROLLUP›"],0,"‹START WITH ... CONNECT BY PRIOR id = gestor_id›."]
+]},
+
+{id:"sq-6",t:"Gaps and islands: sequências e buracos",min:30,tr:["c13"],
+body:R`
+"Qual a maior sequência de dias seguidos com backup ok?", "em que períodos a linha ficou parada?", "quantos dias seguidos o job falhou?". Isso é o problema de **gaps and islands** (buracos e ilhas), favorito de entrevista e muito útil em monitoramento. A tabela ‹execucoes› tem um registro por job e dia:
+
+~~~sql
+SELECT * FROM execucoes WHERE job = 'carga_mes' ORDER BY data
+~~~
+
+A ‹carga_mes› nem rodou no dia 06 e falhou no dia 09.
+
+## O truque: data menos número da linha
+
+Numere as linhas boas em ordem. Dentro de uma sequência contínua, a data e o número sobem **juntos**, de 1 em 1, então a diferença entre eles fica **constante**. Quando há um buraco, a data pula e a diferença muda. Essa diferença vira o identificador da ilha:
+
+~~~sql
+SELECT job, data,
+       ROW_NUMBER() OVER (PARTITION BY job ORDER BY data) AS rn,
+       julianday(data) - ROW_NUMBER() OVER (PARTITION BY job ORDER BY data) AS grupo
+FROM execucoes
+WHERE ok = 1 AND job = 'dump_erp'
+ORDER BY data
+~~~
+
+Repare na coluna ‹grupo›: ela muda exatamente onde houve falha (dias 04 e 08). Agora é só agrupar por ela:
+
+~~~sql
+WITH bons AS (
+    SELECT job, data,
+           julianday(data) - ROW_NUMBER() OVER (PARTITION BY job ORDER BY data) AS grupo
+    FROM execucoes WHERE ok = 1
+)
+SELECT job, MIN(data) AS inicio, MAX(data) AS fim, COUNT(*) AS dias
+FROM bons
+GROUP BY job, grupo
+ORDER BY job, inicio
+~~~
+
+O ‹julianday› transforma a data em número de dias (é do SQLite). Em outros bancos: ‹DATEADD(day, -rn, data)› no SQL Server, ‹data - rn› no Oracle e no PostgreSQL, ‹date_add('day', -rn, data)› no Trino.
+
+## Quando não é data
+
+Com ids ou números de sequência, é o mesmo truque: ‹id - ROW_NUMBER()›. Para achar os **buracos** (gaps) em vez das ilhas, use o ‹LEAD›: onde ‹LEAD(data) - data > 1›, começa um buraco.
+
+~~~sql
+SELECT job, data AS ultimo_ok_antes_do_buraco,
+       LEAD(data) OVER (PARTITION BY job ORDER BY data) AS proximo_ok
+FROM execucoes WHERE ok = 1
+ORDER BY job, data
+~~~
+`,
+ex:{mode:"sql",
+enun:R`
+Liste as **sequências de dias consecutivos com ‹ok = 1›** de cada job que tenham **2 dias ou mais**. Colunas: ‹job›, ‹inicio›, ‹fim›, ‹dias›.
+
+Atenção: dia sem registro (a ‹carga_mes› no dia 06) também quebra a sequência.
+`,
+start:R`WITH bons AS (
+    SELECT job, data,
+           ...
+    FROM execucoes
+    WHERE ok = 1
+)
+SELECT ...
+`,
+sol:R`WITH bons AS (
+    SELECT job, data,
+           julianday(data) - ROW_NUMBER() OVER (PARTITION BY job ORDER BY data) AS grupo
+    FROM execucoes
+    WHERE ok = 1
+)
+SELECT job, MIN(data) AS inicio, MAX(data) AS fim, COUNT(*) AS dias
+FROM bons
+GROUP BY job, grupo
+HAVING COUNT(*) >= 2
+`,
+dica:R`Na CTE: ‹julianday(data) - ROW_NUMBER() OVER (PARTITION BY job ORDER BY data) AS grupo›. Fora: ‹GROUP BY job, grupo› com ‹MIN(data)›, ‹MAX(data)›, ‹COUNT(*)› e ‹HAVING COUNT(*) >= 2›.`,
+porque:R`Esperado: dump_erp de 01 a 03, de 05 a 07 e de 09 a 10; carga_mes de 01 a 05 e de 07 a 08. O dia 10 da carga_mes é uma ilha de um dia só e fica de fora.`},
+q:[
+["Por que ‹data - ROW_NUMBER()› identifica a sequência?",["Porque é único por linha","Dentro de dias seguidos, os dois sobem juntos e a diferença fica constante","Porque ordena as datas","Não identifica"],1,"Um buraco faz a data pular e a diferença mudar."],
+["Um dia sem registro na tabela quebra a sequência?",["Não","Sim, a data pula e o grupo muda","Só se ok = 0","Depende do banco"],1,"O truque olha para a data, não só para as falhas registradas."],
+["Para achar os buracos (gaps), a função útil é:",["RANK","LEAD ou LAG","NTILE","COUNT"],1,"Compare cada data com a próxima: diferença maior que 1 é buraco."]
 ]}
 ]});
 

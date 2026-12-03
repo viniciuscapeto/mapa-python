@@ -370,6 +370,126 @@ q:[
 ["O que ‹pd.read_sql› devolve?",["Uma lista de tuplas","Um DataFrame","Um cursor","Um arquivo CSV"],1,"A consulta já vira DataFrame, com nome das colunas."],
 ["Qual ‹if_exists› acrescenta linhas sem apagar a tabela?",["fail","replace","append","insert"],2,"‹append› insere no fim; ‹replace› apaga e recria."],
 ["Para SQL Server e Oracle, o pandas espera receber:",["Uma string de conexão","Um engine do SQLAlchemy","Um arquivo .db","O nome do servidor"],1,"O engine sabe falar com o banco e mantém o pool de conexões."]
+]},
+
+{id:"bd-4",t:"Volumes grandes: lotes com fetchmany e chunksize",min:25,st:["oracledb","pandas"],
+prep:R`import sqlite3 as _sq
+_c = _sq.connect("sensores.db")
+_c.execute("CREATE TABLE medicoes(id INTEGER PRIMARY KEY, sensor TEXT, valor REAL)")
+_c.executemany("INSERT INTO medicoes(sensor, valor) VALUES (?, ?)",
+               [(f"S{i % 7}", (i % 97) * 0.5) for i in range(10_000)])
+_c.commit()
+_c.close()
+`,
+body:R`
+‹fetchall()› numa tabela de 80 milhões de linhas tenta colocar tudo na memória ao mesmo tempo, e o script morre (ou o servidor sofre). A saída é processar em **lotes**: buscar um pedaço, tratar, gravar, buscar o próximo. A memória usada fica do tamanho do lote, não da tabela.
+
+Nesta aula, o arquivo ‹sensores.db› tem a tabela ‹medicoes› com 10 mil linhas.
+
+## fetchmany em laço
+
+~~~py
+import sqlite3
+cn = sqlite3.connect("sensores.db")
+cur = cn.cursor()
+cur.execute("SELECT id, sensor, valor FROM medicoes")
+
+lote_n = 0
+while True:
+    lote = cur.fetchmany(3000)
+    if not lote:              # lista vazia: acabou
+        break
+    lote_n += 1
+    print(f"lote {lote_n}: {len(lote)} linhas, de id {lote[0][0]} a {lote[-1][0]}")
+~~~
+
+No **oracledb**, o tamanho da viagem até o banco é o ‹cur.arraysize› (padrão 100). Para extrações grandes, aumentar para 5 000 ou 10 000 reduz muito as idas e voltas pela rede, e muitas vezes é a diferença entre 40 minutos e 4:
+
+~~~pyx
+cur = cn.cursor()
+cur.arraysize = 10_000
+cur.prefetchrows = 10_001
+cur.execute("SELECT * FROM producao WHERE data >= :d", d=inicio)
+while (lote := cur.fetchmany()):
+    grava_parquet(lote)
+~~~
+
+## pandas: chunksize
+
+Com ‹chunksize›, o ‹read_sql› devolve um **iterador** de DataFrames em vez de um só:
+
+~~~py
+import sqlite3
+import pandas as pd
+cn = sqlite3.connect("sensores.db")
+
+parciais = []
+for pedaco in pd.read_sql("SELECT sensor, valor FROM medicoes", cn, chunksize=4000):
+    parciais.append(pedaco.groupby("sensor")["valor"].agg(["sum", "count"]))
+
+total = pd.concat(parciais).groupby(level=0).sum()     # junta os parciais
+total["media"] = (total["sum"] / total["count"]).round(2)
+print(total)
+~~~
+
+Repare no detalhe: a **média** não pode ser a média das médias dos pedaços (os pedaços têm tamanhos diferentes). Guarde soma e contagem, e divida no fim. É a mesma lógica das medidas não aditivas da modelagem.
+
+## Paginar por chave, não por OFFSET
+
+Quando precisar dividir a extração em várias consultas (para retomar de onde parou, por exemplo), use a chave: ‹WHERE id > :ultimo ORDER BY id FETCH FIRST 50000 ROWS ONLY›. O ‹OFFSET 4000000› obriga o banco a ler e descartar 4 milhões de linhas a cada página.
+
+> Antes de trazer para o Python, pergunte se o banco não faz o trabalho: um ‹GROUP BY› no servidor devolve 7 linhas em vez de 10 milhões.
+`,
+ex:{mode:"py",
+enun:R`
+Escreva ‹somar_em_lotes(cn, tamanho)›: execute ‹SELECT valor FROM medicoes›, percorra o resultado com ‹fetchmany(tamanho)› e devolva uma tupla ‹(linhas, soma, lotes)›:
+
+- ‹linhas›: quantas linhas foram lidas;
+- ‹soma›: a soma de ‹valor›, arredondada a 2 casas;
+- ‹lotes›: quantos lotes **não vazios** foram buscados.
+`,
+start:R`import sqlite3
+
+def somar_em_lotes(cn, tamanho):
+    pass
+
+cn = sqlite3.connect("sensores.db")
+print(somar_em_lotes(cn, 3000))
+`,
+check:R`import sqlite3, math
+c = sqlite3.connect("sensores.db")
+n, s = c.execute("SELECT COUNT(*), ROUND(SUM(valor), 2) FROM medicoes").fetchone()
+r = somar_em_lotes(c, 3000)
+assert isinstance(r, tuple) and len(r) == 3, f"Devolva uma tupla (linhas, soma, lotes); veio {r!r}."
+assert r[0] == n, f"Deveriam ser {n} linhas lidas, vieram {r[0]}."
+assert abs(r[1] - s) < 0.01, f"A soma deveria ser {s}, veio {r[1]}."
+assert r[2] == math.ceil(n / 3000), f"Com lotes de 3000, deveriam ser {math.ceil(n / 3000)} lotes (o último incompleto conta, o vazio não). Vieram {r[2]}."
+r2 = somar_em_lotes(c, 2500)
+assert r2[2] == 4 and r2[0] == n, f"Com lotes de 2500, deveriam ser 4 lotes; vieram {r2[2]}. O lote vazio do fim não conta."
+`,
+sol:R`import sqlite3
+
+def somar_em_lotes(cn, tamanho):
+    cur = cn.cursor()
+    cur.execute("SELECT valor FROM medicoes")
+    linhas, soma, lotes = 0, 0.0, 0
+    while True:
+        lote = cur.fetchmany(tamanho)
+        if not lote:
+            break
+        lotes += 1
+        linhas += len(lote)
+        soma += sum(v for (v,) in lote)
+    return linhas, round(soma, 2), lotes
+
+cn = sqlite3.connect("sensores.db")
+print(somar_em_lotes(cn, 3000))
+`,
+dica:R`Um ‹while True:› com ‹lote = cur.fetchmany(tamanho)›; ‹if not lote: break›. Cada linha é uma tupla de um item: ‹sum(linha[0] for linha in lote)›.`},
+q:[
+["Qual o problema do ‹fetchall()› em tabela enorme?",["É lento para começar","Coloca todas as linhas na memória de uma vez","Não funciona no Oracle","Trava o banco"],1,"Com lotes, a memória fica do tamanho do lote."],
+["No oracledb, o que acelera uma extração grande?",["Diminuir o arraysize","Aumentar o arraysize","Usar OFFSET","Usar fetchone"],1,"Menos viagens de ida e volta pela rede."],
+["Como calcular a média total a partir de pedaços?",["Média das médias","Somar somas e contagens e dividir no fim","Pegar a média do maior pedaço","Não dá"],1,"Pedaços de tamanhos diferentes distorcem a média das médias."]
 ]}
 ]});
 

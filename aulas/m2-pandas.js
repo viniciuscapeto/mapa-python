@@ -517,6 +517,346 @@ q:[
 ["Qual o equivalente de ‹ISNULL(gb, 0)›?",["‹gb.isna(0)›","‹gb.fillna(0)›","‹gb.dropna()›","‹gb.null(0)›"],1,"‹fillna› preenche os nulos com o valor dado."],
 ["Por que passar ‹index=False› no ‹to_csv›?",["Para gravar mais rápido","Para não gravar a coluna de índice","Para não gravar o cabeçalho","É obrigatório"],1,"Sem isso, aparece uma primeira coluna com 0, 1, 2…"],
 ["Como ter a diferença em dias entre duas colunas de data?",["‹(b - a).days›","‹(b - a).dt.days›","‹datediff(a, b)›","‹b.days - a.days›"],1,"Na Series, os atributos de data ficam em ‹.dt›."]
+]},
+
+{id:"pd-6",t:"CASE WHEN no pandas: where, select, map e str",min:25,st:["pandas","numpy"],
+body:R`
+Criar coluna a partir de regra é metade do trabalho de transformação. No SQL é o ‹CASE WHEN›; no pandas há uma ferramenta para cada tamanho de regra. A regra de ouro: **evite laços e ‹apply› quando houver uma operação de coluna inteira** (vetorizada). Ela é dezenas de vezes mais rápida.
+
+## Duas opções: np.where
+
+~~~py
+import numpy as np
+import pandas as pd
+df = pd.read_csv("bancos.csv")
+
+df["tipo"] = np.where(df["banco"].isin(["master", "model", "msdb", "tempdb"]), "sistema", "usuario")
+print(df[["banco", "tipo"]])
+~~~
+
+‹np.where(condição, se_verdadeiro, se_falso)› é o ‹CASE WHEN cond THEN a ELSE b END›.
+
+## Várias faixas: np.select
+
+~~~py
+import numpy as np
+import pandas as pd
+df = pd.read_csv("bancos.csv")
+
+condicoes = [df["gb"] >= 200, df["gb"] >= 50]
+valores   = ["grande", "medio"]
+df["porte"] = np.select(condicoes, valores, default="pequeno")
+print(df[["banco", "gb", "porte"]])
+~~~
+
+Como no CASE, vale a **primeira** condição verdadeira, na ordem da lista. Para faixas numéricas também existe o ‹pd.cut(df["gb"], bins=[0, 50, 200, float("inf")], labels=["pequeno", "medio", "grande"])›.
+
+## De-para: map
+
+~~~py
+import pandas as pd
+df = pd.read_csv("bancos.csv")
+
+depara = {"SQL Server": "MSSQL", "Oracle": "ORA"}
+df["sgbd_curto"] = df["sgbd"].map(depara)        # o que não estiver no dict vira NaN
+print(df[["banco", "sgbd", "sgbd_curto"]])
+~~~
+
+É um JOIN com uma tabela de de-para pequena. Para manter o valor original quando não houver par: ‹.map(depara).fillna(df["sgbd"])›.
+
+## Texto: os métodos de .str
+
+| SQL | pandas |
+| ‹UPPER(x)›, ‹LOWER(x)› | ‹s.str.upper()›, ‹s.str.lower()› |
+| ‹LTRIM(RTRIM(x))› | ‹s.str.strip()› |
+| ‹REPLACE(x, 'a', 'b')› | ‹s.str.replace("a", "b")› |
+| ‹SUBSTRING(x, 1, 3)› | ‹s.str[:3]› |
+| ‹RIGHT(x, 2)› | ‹s.str[-2:]› |
+| ‹LEN(x)› | ‹s.str.len()› |
+| separar por um caractere | ‹s.str.split("_", expand=True)› |
+| expressão regular | ‹s.str.extract(r"(\d+)")› |
+
+~~~py
+import pandas as pd
+df = pd.read_csv("bancos.csv")
+
+df["prefixo"] = df["banco"].str.split("_").str[0]
+df["num_srv"] = df["servidor"].str.extract(r"(\d+)$", expand=False).astype(int)
+print(df[["banco", "prefixo", "servidor", "num_srv"]])
+~~~
+
+## E o apply?
+
+‹df.apply(funcao, axis=1)› roda uma função Python **linha por linha**. Funciona para qualquer regra, mas é lento (é um laço disfarçado). Use quando a regra for complicada demais para as opções acima, ou o volume for pequeno.
+
+~~~py
+import pandas as pd
+df = pd.read_csv("bancos.csv")
+
+def rotulo(linha):
+    return f"{linha['servidor']}/{linha['banco']} ({linha['gb']:.0f} GB)"
+
+print(df.apply(rotulo, axis=1).head(3))
+~~~
+`,
+ex:{mode:"py",
+enun:R`
+Em ‹df› (lido de ‹bancos.csv›), crie as colunas, **sem laço**:
+
+- ‹porte›: ‹"grande"› se gb >= 200, ‹"medio"› se gb >= 50, senão ‹"pequeno"›;
+- ‹sgbd_curto›: ‹"MSSQL"› para SQL Server e ‹"ORA"› para Oracle;
+- ‹num_srv›: o número no fim do nome do servidor, como inteiro (‹SRVSQL01› → ‹1›).
+`,
+start:R`import numpy as np
+import pandas as pd
+
+df = pd.read_csv("bancos.csv")
+
+# crie porte, sgbd_curto e num_srv
+
+print(df)
+`,
+check:R`esp_porte = {"ERP_PROD": "grande", "DW": "medio", "RH": "pequeno", "FIN": "medio", "MES": "grande", "LAB": "pequeno", "msdb": "pequeno"}
+for c in ["porte", "sgbd_curto", "num_srv"]:
+    assert c in df.columns, f"Falta a coluna {c}."
+p = dict(zip(df["banco"], df["porte"]))
+for k, v in esp_porte.items():
+    assert p[k] == v, f"{k} deveria ser {v!r} (porte), ficou {p[k]!r}. Lembre: 250 é grande (>= 200) e 50 já é medio."
+assert dict(zip(df["banco"], df["sgbd_curto"])) == {b: ("ORA" if s == "Oracle" else "MSSQL") for b, s in zip(df["banco"], df["sgbd"])}, "sgbd_curto deve ser MSSQL ou ORA."
+assert list(df["num_srv"]) == [1, 2, 1, 1, 1, 2, 1], f"num_srv deveria ser [1, 2, 1, 1, 1, 2, 1], veio {list(df['num_srv'])}."
+assert str(df["num_srv"].dtype).startswith("int"), "num_srv deve ser inteiro: use .astype(int)."
+`,
+sol:R`import numpy as np
+import pandas as pd
+
+df = pd.read_csv("bancos.csv")
+
+df["porte"] = np.select([df["gb"] >= 200, df["gb"] >= 50], ["grande", "medio"], default="pequeno")
+df["sgbd_curto"] = df["sgbd"].map({"SQL Server": "MSSQL", "Oracle": "ORA"})
+df["num_srv"] = df["servidor"].str[-2:].astype(int)
+
+print(df)
+`,
+dica:R`‹np.select([cond1, cond2], ["grande", "medio"], default="pequeno")›. Para o de-para, ‹.map({...})›. Para o número, ‹df["servidor"].str[-2:].astype(int)›.`},
+q:[
+["Qual o equivalente de ‹CASE WHEN c THEN a ELSE b END›?",["‹np.where(c, a, b)›","‹df.case(c, a, b)›","‹c ? a : b›","‹df.if(c)›"],0,"Para várias faixas, ‹np.select›."],
+["No ‹map› com dicionário, o que acontece com um valor sem par?",["Fica igual","Vira NaN","Dá erro","Vira vazio"],1,"Complete com ‹.fillna(coluna_original)› se quiser manter."],
+["Por que evitar ‹apply(axis=1)› em tabelas grandes?",["Não funciona","É um laço Python linha a linha, muito mais lento","Altera o DataFrame original","Só aceita números"],1,"Prefira operações de coluna inteira."]
+]},
+
+{id:"pd-7",t:"Janelas no pandas: shift, cumsum, rolling e rank",min:30,st:["pandas"],
+body:R`
+As window functions do SQL (‹LAG›, acumulado, média móvel, ‹RANK›) têm todas um equivalente no pandas. O truque é sempre o mesmo: **ordenar**, **agrupar** pela partição e aplicar a função **mantendo as linhas** (sem colapsar como no ‹agg›).
+
+~~~py
+import pandas as pd
+
+d = pd.DataFrame({
+    "linha": ["LF1"] * 4 + ["RHF"] * 4,
+    "data":  pd.to_datetime(["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04"] * 2),
+    "total": [812.5, 813.9, 793.5, 832.2, 655.2, 658.8, 210.5, 665.2],
+}).sort_values(["linha", "data"])
+
+g = d.groupby("linha")["total"]
+d["anterior"]  = g.shift(1)                     # LAG(total) OVER (PARTITION BY linha ORDER BY data)
+d["variacao"]  = g.diff()                       # total - anterior
+d["acumulado"] = g.cumsum()                     # SUM(...) OVER (... ROWS UNBOUNDED PRECEDING)
+d["media_3"]   = g.transform(lambda s: s.rolling(3, min_periods=1).mean()).round(1)
+print(d)
+~~~
+
+| SQL | pandas |
+| ‹LAG(x)› / ‹LEAD(x)› | ‹g.shift(1)› / ‹g.shift(-1)› |
+| ‹x - LAG(x)› | ‹g.diff()› |
+| acumulado | ‹g.cumsum()›, ‹g.cummax()› |
+| média móvel de 3 | ‹g.transform(lambda s: s.rolling(3, min_periods=1).mean())› |
+| ‹SUM(x) OVER (PARTITION BY p)› | ‹g.transform("sum")› |
+| ‹ROW_NUMBER()› | ‹g.cumcount() + 1› |
+| ‹RANK()› / ‹DENSE_RANK()› | ‹g.rank(method="min")› / ‹g.rank(method="dense")› |
+
+O ‹shift› e o ‹cumsum› dependem da **ordem das linhas**: o ‹sort_values› antes é o ‹ORDER BY› de dentro do ‹OVER›. Esquecer de ordenar é o erro número um.
+
+## transform: o total do grupo em cada linha
+
+‹transform› devolve uma Series do **mesmo tamanho** do DataFrame, alinhada pelas linhas. É o que permite calcular a participação de cada linha no grupo:
+
+~~~py
+import pandas as pd
+d = pd.DataFrame({"data": ["01", "01", "01", "02", "02"], "linha": ["LF1", "LF2", "RHF", "LF1", "LF2"],
+                  "total": [812.5, 775.2, 655.2, 813.9, 779.1]})
+
+d["total_dia"] = d.groupby("data")["total"].transform("sum")
+d["pct_dia"] = (100 * d["total"] / d["total_dia"]).round(1)
+d["posicao"] = d.groupby("data")["total"].rank(ascending=False, method="min").astype(int)
+print(d)
+~~~
+
+## Top N por grupo
+
+O padrão "ROW_NUMBER = 1" vira ordenar e pegar a primeira linha de cada grupo:
+
+~~~py
+import pandas as pd
+d = pd.DataFrame({"linha": ["LF1", "LF1", "RHF", "RHF"], "turno": ["A", "B", "A", "B"], "t": [410.5, 415.7, 0.0, 340.1]})
+print(d.sort_values("t", ascending=False).groupby("linha").head(1))   # maior de cada linha
+print(d.loc[d.groupby("linha")["t"].idxmax()])                        # o mesmo, por índice
+~~~
+`,
+ex:{mode:"py",
+enun:R`
+‹d› tem o total diário de produção por linha. Ordene por ‹linha› e ‹data› e crie, **por linha**:
+
+- ‹anterior›: o total do dia anterior (nulo no primeiro dia);
+- ‹acumulado›: a soma acumulada até o dia;
+- ‹posicao›: a posição da linha **dentro de cada dia** (1 = maior total do dia), como inteiro.
+`,
+start:R`import pandas as pd
+
+d = pd.DataFrame({
+    "linha": ["LF1"] * 4 + ["LF2"] * 4 + ["RHF"] * 4,
+    "data":  ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04"] * 3,
+    "total": [812.5, 813.9, 793.5, 832.2, 775.2, 779.1, 790.5, 757.4, 655.2, 658.8, 210.5, 665.2],
+}).sample(frac=1, random_state=7)     # embaralhado de propósito
+
+# ordene e crie anterior, acumulado e posicao
+
+print(d)
+`,
+check:R`import pandas as pd
+for c in ["anterior", "acumulado", "posicao"]:
+    assert c in d.columns, f"Falta a coluna {c}."
+x = d.set_index(["linha", "data"])
+assert pd.isna(x.loc[("LF1", "2026-12-01"), "anterior"]), "No primeiro dia de cada linha, anterior deve ser nulo."
+assert x.loc[("LF1", "2026-12-02"), "anterior"] == 812.5, "anterior da LF1 em 02/12 deveria ser 812.5. Ordenou por linha e data antes do shift?"
+assert x.loc[("RHF", "2026-12-04"), "anterior"] == 210.5, "anterior da RHF em 04/12 deveria ser 210.5."
+assert abs(x.loc[("LF1", "2026-12-04"), "acumulado"] - 3252.1) < 0.01, "acumulado da LF1 em 04/12 deveria ser 3252.1."
+assert abs(x.loc[("RHF", "2026-12-04"), "acumulado"] - 2189.7) < 0.01, "acumulado da RHF em 04/12 deveria ser 2189.7."
+assert abs(x.loc[("LF2", "2026-12-01"), "acumulado"] - 775.2) < 0.01, "O acumulado recomeça em cada linha (groupby)."
+assert str(d["posicao"].dtype).startswith("int"), "posicao deve ser inteiro (.astype(int))."
+assert all(x.xs("LF1", level="linha")["posicao"] == 1) and all(x.xs("RHF", level="linha")["posicao"] == 3), "Em todos os dias a LF1 é a 1ª e a RHF a 3ª: rank por data, do maior para o menor."
+`,
+sol:R`import pandas as pd
+
+d = pd.DataFrame({
+    "linha": ["LF1"] * 4 + ["LF2"] * 4 + ["RHF"] * 4,
+    "data":  ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04"] * 3,
+    "total": [812.5, 813.9, 793.5, 832.2, 775.2, 779.1, 790.5, 757.4, 655.2, 658.8, 210.5, 665.2],
+}).sample(frac=1, random_state=7)
+
+d = d.sort_values(["linha", "data"])
+g = d.groupby("linha")["total"]
+d["anterior"] = g.shift(1)
+d["acumulado"] = g.cumsum()
+d["posicao"] = d.groupby("data")["total"].rank(ascending=False, method="min").astype(int)
+
+print(d)
+`,
+dica:R`Primeiro ‹d = d.sort_values(["linha", "data"])›. Depois ‹d.groupby("linha")["total"].shift(1)› e ‹.cumsum()›. A posição agrupa por **data**: ‹d.groupby("data")["total"].rank(ascending=False, method="min").astype(int)›.`},
+q:[
+["Qual o equivalente de ‹LAG(x)› por grupo?",["‹g.lag()›","‹g.shift(1)›","‹g.diff()›","‹g.prev()›"],1,"‹shift(-1)› seria o LEAD."],
+["O que ‹transform(\"sum\")› devolve?",["Uma linha por grupo","O total do grupo repetido em cada linha","Um número","Um dicionário"],1,"Mesmo tamanho do DataFrame: ótimo para participação percentual."],
+["Por que ordenar antes do ‹shift› e do ‹cumsum›?",["Por estilo","Eles seguem a ordem atual das linhas, como o ORDER BY do OVER","Para ficar mais rápido","Não precisa"],1,"Sem ordenar, o 'anterior' é a linha de cima, seja qual for."]
+]},
+
+{id:"pd-8",t:"pivot e melt: virar a tabela",min:20,st:["pandas"],
+body:R`
+Os mesmos dados podem estar em formato **longo** (uma linha por observação: data, linha, toneladas) ou **largo** (uma coluna por linha de produção). Banco e ferramentas de BI preferem o longo; gente e planilha preferem o largo. Saber ir e voltar resolve muita dor.
+
+## Longo → largo: pivot_table
+
+~~~py
+import pandas as pd
+
+longo = pd.DataFrame({
+    "data":  ["01/12", "01/12", "01/12", "02/12", "02/12"],
+    "linha": ["LF1", "LF2", "RHF", "LF1", "RHF"],
+    "toneladas": [812.5, 775.2, 655.2, 813.9, 658.8],
+})
+largo = longo.pivot_table(index="data", columns="linha", values="toneladas",
+                          aggfunc="sum", fill_value=0)
+print(largo)
+print(largo.reset_index())
+~~~
+
+É o ‹PIVOT› do SQL Server, sem precisar listar as colunas à mão. Com ‹margins=True› aparece o total geral em linha e coluna, como na tabela dinâmica do Excel.
+
+## Largo → longo: melt
+
+A planilha que alguém mantém à mão costuma vir larga, com um mês por coluna. Para carregar no banco, derreta:
+
+~~~py
+import pandas as pd
+
+planilha = pd.DataFrame({"banco": ["ERP", "DW"], "jan": [400, 190], "fev": [405, 195], "mar": [411, 197]})
+longo = planilha.melt(id_vars="banco", var_name="mes", value_name="gb")
+print(longo)
+~~~
+
+É o ‹UNPIVOT›. ‹id_vars› são as colunas que ficam; as outras viram pares ‹(nome_da_coluna, valor)›.
+
+## crosstab: contagem cruzada
+
+~~~py
+import pandas as pd
+bk = pd.read_csv("backups.csv")
+print(pd.crosstab(bk["banco"], bk["tipo"]))
+~~~
+
+> Ao gravar no lake ou no banco, prefira o formato longo: acrescentar uma linha de produção nova não muda o schema da tabela.
+`,
+ex:{mode:"py",
+enun:R`
+A partir de ‹longo›:
+
+- crie ‹largo›: uma linha por ‹data›, uma coluna por ‹linha› de produção com a **soma** das toneladas, 0 onde não houver produção, e ‹data› como **coluna** (não índice). As colunas devem ficar ‹data›, ‹LF1›, ‹LF2›, ‹RHF›;
+- crie ‹de_volta›: ‹largo› derretido de novo para o formato longo, com as colunas ‹data›, ‹linha›, ‹toneladas›.
+`,
+start:R`import pandas as pd
+
+longo = pd.DataFrame({
+    "data":  ["01/12", "01/12", "01/12", "01/12", "02/12", "02/12", "03/12", "03/12", "03/12"],
+    "linha": ["LF1", "LF1", "LF2", "RHF", "LF1", "RHF", "LF1", "LF2", "RHF"],
+    "toneladas": [410.5, 402.0, 775.2, 655.2, 813.9, 658.8, 793.5, 790.5, 210.5],
+})
+
+largo = None
+de_volta = None
+
+print(largo)
+print(de_volta)
+`,
+check:R`import pandas as pd
+assert isinstance(largo, pd.DataFrame), "largo deve ser um DataFrame."
+assert list(largo.columns) == ["data", "LF1", "LF2", "RHF"], f"As colunas de largo devem ser data, LF1, LF2, RHF (vieram {list(largo.columns)}). Faltou o reset_index()?"
+l = largo.set_index("data")
+assert l.loc["01/12", "LF1"] == 812.5, "LF1 em 01/12 deveria somar 812.5 (dois turnos): use aggfunc='sum'."
+assert l.loc["02/12", "LF2"] == 0, "Sem produção da LF2 em 02/12: deveria ser 0 (fill_value=0)."
+assert isinstance(de_volta, pd.DataFrame), "de_volta deve ser um DataFrame."
+assert sorted(de_volta.columns) == ["data", "linha", "toneladas"], f"de_volta deve ter data, linha, toneladas (tem {list(de_volta.columns)})."
+assert len(de_volta) == 9, f"de_volta deveria ter 9 linhas (3 datas x 3 linhas), tem {len(de_volta)}."
+assert abs(de_volta["toneladas"].sum() - longo["toneladas"].sum()) < 0.01, "O total de toneladas mudou na ida e volta."
+`,
+sol:R`import pandas as pd
+
+longo = pd.DataFrame({
+    "data":  ["01/12", "01/12", "01/12", "01/12", "02/12", "02/12", "03/12", "03/12", "03/12"],
+    "linha": ["LF1", "LF1", "LF2", "RHF", "LF1", "RHF", "LF1", "LF2", "RHF"],
+    "toneladas": [410.5, 402.0, 775.2, 655.2, 813.9, 658.8, 793.5, 790.5, 210.5],
+})
+
+largo = longo.pivot_table(index="data", columns="linha", values="toneladas",
+                          aggfunc="sum", fill_value=0).reset_index()
+largo.columns.name = None
+de_volta = largo.melt(id_vars="data", var_name="linha", value_name="toneladas")
+
+print(largo)
+print(de_volta)
+`,
+dica:R`‹longo.pivot_table(index="data", columns="linha", values="toneladas", aggfunc="sum", fill_value=0).reset_index()›. Para voltar: ‹largo.melt(id_vars="data", var_name="linha", value_name="toneladas")›.`},
+q:[
+["Qual função transforma linhas em colunas (PIVOT)?",["melt","pivot_table","concat","merge"],1,"‹melt› faz o caminho contrário (UNPIVOT)."],
+["Qual formato é melhor para gravar no banco ou no lake?",["Largo","Longo","Tanto faz","Nenhum"],1,"Uma categoria nova vira linha nova, sem mudar o schema."],
+["Em ‹melt(id_vars=\"banco\")›, o que acontece com as outras colunas?",["Somem","Viram pares nome/valor em linhas","Viram índice","São somadas"],1,"Cada coluna vira uma linha com o nome e o valor."]
 ]}
 ]});
 }
