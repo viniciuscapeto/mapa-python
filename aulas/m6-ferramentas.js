@@ -1,7 +1,7 @@
 {
 const R=String.raw;
 (window.AULAS=window.AULAS||[]).push({
-id:"fe",t:"Ferramentas do engenheiro de dados",c:"#b18cff",fase:"Trilha · fases 1, 5 e 6",
+id:"fe",t:"Ferramentas: Git, Linux, Docker e testes",c:"#b18cff",fase:"Trilha · fases 1 e 5",
 aulas:[
 
 {id:"fe-1",t:"Git e GitHub no dia a dia",min:30,tr:["c01"],
@@ -82,6 +82,70 @@ q:[
 ["Para que serve o pull request?",["Baixar código","Propor a mudança para revisão e testes antes de entrar na main","Apagar a branch","Criar o repositório"],1,"É o ponto de revisão e de CI."]
 ]},
 
+{id:"fe-8",t:"Git além do básico: desfazer, stash e rebase",min:25,tr:["c01"],
+body:R`
+O dia a dia com Git é tranquilo até a primeira vez que algo dá errado. Esta aula é o kit de primeiros socorros.
+
+## Desfazer, do mais leve ao mais pesado
+
+| Situação | Comando |
+| desfazer a edição de um arquivo (ainda não fez add) | ‹git restore arquivo.py› |
+| tirar do staging (desfazer o add) | ‹git restore --staged arquivo.py› |
+| corrigir a mensagem ou esquecer um arquivo no **último** commit (ainda não enviado) | ‹git commit --amend› |
+| desfazer o último commit mantendo as mudanças | ‹git reset --soft HEAD~1› |
+| desfazer um commit **já enviado** ao GitHub | ‹git revert <hash>› (cria um commit que desfaz) |
+| "perdi um commit depois de um reset" | ‹git reflog› mostra tudo por onde o HEAD passou |
+
+A regra: **o que já foi enviado (push) não se reescreve**, se reverte. Reescrever histórico compartilhado bagunça a cópia de todo mundo.
+
+## stash: guardar a bagunça por um minuto
+
+Está no meio de uma mudança e precisa trocar de branch para corrigir algo urgente:
+
+~~~sh
+git stash push -m "metade do alerta"   # guarda as mudanças e limpa a pasta
+git switch main
+# ... corrige, commita, volta ...
+git switch feature/alerta
+git stash pop                          # devolve as mudanças
+~~~
+
+## merge ou rebase?
+
+As duas juntam o trabalho da ‹main› na sua branch:
+
+- ‹git merge main›: cria um commit de junção; o histórico mostra exatamente o que aconteceu;
+- ‹git rebase main›: "replanta" os seus commits em cima da main mais nova; o histórico fica em linha reta.
+
+Use rebase **só na sua branch, antes de compartilhar**. No dia a dia de equipe, o mais simples é o pull request com "Squash and merge": todos os commits da branch viram um só na main.
+
+## Achar quem mudou e quando
+
+~~~sh
+git log --oneline --graph --all        # o mapa das branches
+git log -p -- coleta.py                 # cada mudança deste arquivo
+git blame coleta.py                     # quem escreveu cada linha
+git log -S "limite_gb"                  # commits que mexeram nesse texto
+~~~
+
+## Tags e versões
+
+Marque versões que foram para produção: ‹git tag v1.2.0› e ‹git push --tags›. Se precisar voltar, você sabe exatamente qual código estava rodando.
+
+> Antes de um comando que você não conhece bem, copie a pasta do projeto. Com Git quase tudo tem volta (o reflog guarda), mas paz de espírito vale.
+`,
+faca:[
+"Fazer um commit com a mensagem errada e corrigir com ‹git commit --amend›",
+"Usar ‹git stash› para trocar de branch no meio de uma mudança e depois ‹git stash pop›",
+"Fazer ‹git reset --hard HEAD~1›, achar o commit perdido com ‹git reflog› e recuperar com ‹git reset --hard <hash>›",
+"Desfazer um commit já enviado com ‹git revert› e ver o novo commit no GitHub"
+],
+q:[
+["Como desfazer um commit que já está no GitHub sem reescrever o histórico?",["git reset --hard","git revert","git stash","apagar o repositório"],1,"O revert cria um commit novo que desfaz o anterior."],
+["Para que serve o ‹git stash›?",["Apagar mudanças","Guardar mudanças temporariamente e limpar a pasta","Enviar ao GitHub","Criar uma tag"],1,"Depois, ‹git stash pop› devolve."],
+["Onde achar um commit 'perdido' depois de um reset?",["Não dá","git reflog","git blame","git status"],1,"O reflog registra cada posição do HEAD."]
+]},
+
 {id:"fe-2",t:"Terminal Linux para quem vem do Windows",min:25,tr:["c02"],
 body:R`
 Servidor de Airflow, container Docker, máquina na nuvem, cluster Spark: quase tudo roda em Linux, e você vai entrar por ‹ssh›. Os comandos que resolvem 90% do dia:
@@ -152,6 +216,65 @@ q:[
 ["Qual comando acompanha um log em tempo real?",["cat","tail -f","ls -la","grep"],1,"‹tail -f› fica mostrando as linhas novas."],
 ["O que o ‹|› (pipe) faz?",["Apaga arquivos","Manda a saída de um comando para a entrada do outro","Cria variáveis","Roda em segundo plano"],1,"É o encadeamento de comandos."],
 ["Em ‹0 6 * * *› no cron, quando o comando roda?",["A cada 6 minutos","Todo dia às 06:00","Dia 6 de cada mês","A cada 6 horas"],1,"Minuto 0, hora 6, todo dia, todo mês, todo dia da semana."]
+]},
+
+{id:"fe-9",t:"Shell script: automatizar no Linux",min:25,tr:["c02"],
+body:R`
+Juntar comandos num arquivo ‹.sh› é o jeito mais rápido de automatizar tarefas de servidor: limpar arquivos antigos, rodar um backup, checar se um serviço está no ar. Muitas imagens Docker e jobs de CI começam com um script desses.
+
+## A estrutura de um script seguro
+
+~~~sh
+#!/usr/bin/env bash
+set -euo pipefail                      # para no primeiro erro, variável indefinida é erro
+
+PASTA="/dados/bronze"
+DIAS="${"$"}{1:-7}"                         # 1º argumento, ou 7 se não vier
+LOG="/var/log/limpeza.log"
+
+echo "$(date '+%F %T') limpando arquivos com mais de $DIAS dias em $PASTA" >> "$LOG"
+
+find "$PASTA" -name "*.parquet" -mtime +"$DIAS" -print -delete >> "$LOG"
+
+echo "$(date '+%F %T') ok" >> "$LOG"
+~~~
+
+- ‹#!/usr/bin/env bash› (o "shebang"): diz qual programa executa o arquivo;
+- ‹set -euo pipefail›: sem ele, o script segue depois de um erro como se nada tivesse acontecido. **Sempre** use;
+- variáveis **sem espaço** no ‹=›, e sempre entre aspas ao usar (‹"$PASTA"›): nome de arquivo com espaço quebra o script sem as aspas;
+- ‹$1›, ‹$2›: os argumentos; ‹$(comando)›: a saída de um comando.
+
+## if, for e código de saída
+
+~~~sh
+if ! pg_isready -h banco -p 5432; then
+    echo "banco fora do ar" >&2
+    exit 1                             # código diferente de 0 = falha para o cron/CI
+fi
+
+for arq in /dados/entrada/*.csv; do
+    python carregar.py "$arq" && mv "$arq" /dados/processados/
+done
+~~~
+
+Todo comando devolve um **código de saída**: 0 é sucesso, qualquer outro número é falha. ‹&&› roda o segundo só se o primeiro deu certo; ‹||›, só se falhou.
+
+## Quando trocar por Python
+
+Shell é ótimo para colar comandos. Passou de umas 50 linhas, tem lógica com dados, datas ou JSON? Escreva em Python: é mais legível e testável.
+
+> No Windows, o equivalente é o PowerShell (‹.ps1›). A ideia é a mesma: parar no erro (‹$ErrorActionPreference = "Stop"›), registrar em log e devolver código de saída.
+`,
+faca:[
+"Escrever um script ‹limpa.sh› com ‹set -euo pipefail› que apaga arquivos ‹.tmp› com mais de 1 dia numa pasta de teste",
+"Passar a pasta como argumento (‹$1›) e testar com um nome de pasta que tem espaço",
+"Fazer o script devolver ‹exit 1› quando a pasta não existir e conferir com ‹echo $?›",
+"Agendar o script no cron e conferir o log no dia seguinte"
+],
+q:[
+["O que ‹set -e› faz num script bash?",["Mostra os comandos","Para o script no primeiro erro","Deixa mais rápido","Nada"],1,"Sem ele, o script segue depois de uma falha."],
+["Por que usar aspas em ‹\"$PASTA\"›?",["Por estilo","Para não quebrar com nomes que têm espaço","É obrigatório no Windows","Para criar a pasta"],1,"Sem aspas, o espaço separa em dois argumentos."],
+["Código de saída 0 significa:",["Erro","Sucesso","Script vazio","Tempo esgotado"],1,"Qualquer outro valor indica falha."]
 ]},
 
 {id:"fe-3",t:"Docker e docker compose",min:30,tr:["c42"],
@@ -229,6 +352,240 @@ q:[
 ["O que acontece com os dados de um container removido sem volume?",["Ficam salvos","Somem","Vão para o Git","Viram imagem"],1,"Dado que precisa sobreviver vai num volume."]
 ]},
 
+{id:"fe-10",t:"Docker a fundo: imagens enxutas, redes e saúde",min:25,tr:["c42"],
+body:R`
+## Imagens menores e mais seguras
+
+Imagem grande demora para baixar, ocupa disco e carrega mais falhas de segurança. As práticas que mais fazem diferença:
+
+~~~txt
+# 1) base enxuta
+FROM python:3.12-slim
+
+# 2) não rodar como root
+RUN useradd --create-home app
+WORKDIR /home/app
+
+# 3) dependências antes do código (cache) e sem guardar o cache do pip
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY --chown=app:app . .
+USER app
+
+# 4) saúde: o Docker sabe se o serviço está de pé de verdade
+HEALTHCHECK --interval=30s --timeout=5s CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"
+
+CMD ["uvicorn", "api:app", "--host", "0.0.0.0", "--port", "8000"]
+~~~
+
+E um ‹.dockerignore› (como o .gitignore) para não copiar ‹.venv›, ‹.git›, dados e o ‹.env› para dentro da imagem.
+
+## Redes: como os containers se acham
+
+No compose, todos os serviços entram numa rede própria e se acham pelo **nome do serviço**. Só publique portas (‹ports›) do que precisa ser acessado de fora; o banco, por exemplo, pode ficar só na rede interna.
+
+~~~yml
+services:
+  banco:
+    image: postgres:16
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/pg_senha
+    secrets: [pg_senha]
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 10s
+  api:
+    build: .
+    ports: ["8000:8000"]
+    depends_on:
+      banco:
+        condition: service_healthy      # só sobe quando o banco estiver pronto
+secrets:
+  pg_senha:
+    file: ./pg_senha.txt
+volumes:
+  pgdata:
+~~~
+
+## Comandos de investigação
+
+~~~sh
+docker compose ps                     # estado e saúde de cada serviço
+docker compose logs -f --tail 100 api
+docker exec -it <container> sh        # entrar para investigar
+docker stats                          # CPU e memória ao vivo
+docker image ls; docker system df     # o que está ocupando disco
+docker system prune                   # limpa o que não está em uso
+~~~
+
+> Fixe as versões das imagens (‹postgres:16.4›, não ‹postgres:latest›). O ‹latest› de hoje não é o de amanhã, e o ambiente muda sem ninguém ter mexido.
+`,
+faca:[
+"Reescrever um Dockerfile seu com base ‹slim›, usuário sem root e ‹.dockerignore›, e comparar o tamanho com ‹docker image ls›",
+"Acrescentar um ‹healthcheck› ao banco no compose e usar ‹condition: service_healthy› no serviço que depende dele",
+"Derrubar o banco de propósito e ver o estado com ‹docker compose ps›",
+"Passar a senha do banco por ‹secrets› em vez de variável no arquivo"
+],
+q:[
+["Por que copiar o requirements.txt antes do resto do código?",["Ordem alfabética","Aproveitar o cache: mudar código não reinstala as dependências","É obrigatório","Para ocupar menos"],1,"Cada linha do Dockerfile vira uma camada em cache."],
+["O que o ‹condition: service_healthy› garante?",["Nada","Que o serviço só sobe depois que a dependência passar no healthcheck","Que o container nunca cai","Mais memória"],1,"Sem isso, a aplicação pode subir antes do banco aceitar conexões."],
+["Por que evitar a tag ‹latest›?",["É mais lenta","Muda com o tempo e o ambiente muda sem ninguém mexer","Não existe","É paga"],1,"Fixe a versão para builds reproduzíveis."]
+]},
+
+{id:"fe-11",t:"Testes automatizados com pytest",min:30,tr:["c43"],
+body:R`
+Teste automatizado é código que confere o seu código. Você roda uma vez e ele avisa, para sempre, se alguém quebrar a regra sem querer. Em dados, testa-se principalmente a **lógica de transformação**: as funções que classificam, limpam e calculam.
+
+## Um teste é uma função com assert
+
+~~~py
+def classificar(uso):
+    if uso is None:
+        return "SEM DADO"
+    if uso >= 90:
+        return "CRITICO"
+    if uso >= 80:
+        return "ALERTA"
+    return "OK"
+
+def test_normal():
+    assert classificar(50) == "OK"
+
+def test_limites():
+    assert classificar(80) == "ALERTA"     # o limite exato
+    assert classificar(89.9) == "ALERTA"
+    assert classificar(90) == "CRITICO"
+
+# o pytest acha e roda sozinho as funções test_*; aqui chamamos na mão
+for t in (test_normal, test_limites):
+    t()
+    print(t.__name__, "passou")
+~~~
+
+Na sua máquina: ‹python -m pip install pytest› e, na pasta do projeto, ‹pytest -q›. Ele procura arquivos ‹test_*.py›, roda cada função ‹test_*› e mostra o que falhou, com os valores.
+
+## O que testar
+
+- **os limites**: 79,9 / 80 / 80,1. A maioria dos bugs mora na fronteira (‹>› em vez de ‹>=›);
+- **os casos estranhos**: nulo, vazio, zero, texto onde devia ser número;
+- **um exemplo típico**, para documentar o uso normal;
+- **bugs que já aconteceram**: corrigiu? escreva o teste que teria pego.
+
+## Recursos do pytest que você vai usar
+
+~~~pyx
+import pytest
+
+@pytest.mark.parametrize("uso, esperado", [(0, "OK"), (80, "ALERTA"), (90, "CRITICO"), (None, "SEM DADO")])
+def test_classificar(uso, esperado):
+    assert classificar(uso) == esperado          # um teste por linha da tabela
+
+def test_erro():
+    with pytest.raises(ValueError):
+        ler_porta("abc")                         # confere que o erro acontece
+
+@pytest.fixture
+def df_exemplo():
+    return pd.DataFrame({"banco": ["A", "B"], "gb": [10.0, None]})
+
+def test_limpeza(df_exemplo):                    # a fixture entra como parâmetro
+    assert limpar(df_exemplo)["gb"].isna().sum() == 0
+~~~
+
+## Como saber se os testes são bons?
+
+Quebre o código de propósito (troque ‹>=› por ‹>›, apague um ‹if›) e veja se algum teste falha. Se nenhum falhar, os testes não estão protegendo aquilo. Isso tem nome: **teste de mutação**. É exatamente o que a verificação do exercício faz com os seus testes.
+`,
+ex:{mode:"py",
+enun:R`
+A função ‹classificar(uso)› já está pronta e correta. Escreva **testes** para ela: funções ‹test_...› com ‹assert›.
+
+A verificação vai rodar seus testes contra a função certa (todos precisam passar) e contra **três versões com bugs escondidos**. Cada versão com bug precisa ser pega por pelo menos um teste. Pense nos limites e nos casos estranhos.
+`,
+start:R`def classificar(uso):
+    if uso is None:
+        return "SEM DADO"
+    if uso >= 90:
+        return "CRITICO"
+    if uso >= 80:
+        return "ALERTA"
+    return "OK"
+
+
+def test_normal():
+    assert classificar(50) == "OK"
+
+# escreva mais testes aqui
+`,
+check:R`testes = [v for k, v in list(globals().items()) if k.startswith("test_") and callable(v)]
+assert testes, "Escreva funções cujo nome começa com test_."
+certa = globals()["classificar"]
+for t in testes:
+    try:
+        t()
+    except AssertionError:
+        raise AssertionError(f"O teste {t.__name__} falhou com a função correta: o teste está errado.")
+def m1(uso):
+    if uso is None: return "SEM DADO"
+    if uso > 90: return "CRITICO"
+    if uso >= 80: return "ALERTA"
+    return "OK"
+def m2(uso):
+    if uso is None: return "SEM DADO"
+    if uso >= 90: return "CRITICO"
+    if uso > 80: return "ALERTA"
+    return "OK"
+def m3(uso):
+    if uso is None: return "OK"
+    if uso >= 90: return "CRITICO"
+    if uso >= 80: return "ALERTA"
+    return "OK"
+pistas = {"m1": "o limite de 90", "m2": "o limite de 80", "m3": "o valor None"}
+for nome, mut in (("m1", m1), ("m2", m2), ("m3", m3)):
+    globals()["classificar"] = mut
+    pegou = False
+    for t in testes:
+        try:
+            t()
+        except Exception:
+            pegou = True
+            break
+    globals()["classificar"] = certa
+    assert pegou, f"Uma versão com bug passou em todos os seus testes. Pista: teste {pistas[nome]}."
+`,
+sol:R`def classificar(uso):
+    if uso is None:
+        return "SEM DADO"
+    if uso >= 90:
+        return "CRITICO"
+    if uso >= 80:
+        return "ALERTA"
+    return "OK"
+
+
+def test_normal():
+    assert classificar(50) == "OK"
+
+def test_limite_alerta():
+    assert classificar(79.9) == "OK"
+    assert classificar(80) == "ALERTA"
+
+def test_limite_critico():
+    assert classificar(89.9) == "ALERTA"
+    assert classificar(90) == "CRITICO"
+
+def test_sem_dado():
+    assert classificar(None) == "SEM DADO"
+`,
+dica:R`Os bugs moram nas fronteiras e no caso estranho: teste exatamente ‹80›, exatamente ‹90› e ‹None›.`},
+q:[
+["Onde costumam estar os bugs de regras com faixas?",["No meio da faixa","Nos limites (>, >=)","Nos comentários","No nome da função"],1,"Teste o valor exato do limite e os vizinhos."],
+["Como saber se seus testes protegem o código?",["Contando as linhas","Quebrando o código de propósito e vendo se algum teste falha","Rodando duas vezes","Não dá"],1,"É a ideia do teste de mutação."],
+["Para que serve o ‹@pytest.mark.parametrize›?",["Deixar mais rápido","Rodar o mesmo teste com uma tabela de entradas e saídas","Pular testes","Criar fixtures"],1,"Um caso por linha, sem repetir código."]
+]},
+
 {id:"fe-4",t:"CI/CD com GitHub Actions",min:20,tr:["c43"],
 body:R`
 **CI** (integração contínua): a cada push ou pull request, uma máquina limpa roda os testes automaticamente. **CD** (entrega contínua): passando, publica sozinho (a imagem Docker, o dbt em produção, a DAG no servidor). Ninguém precisa lembrar de rodar nada.
@@ -295,6 +652,13 @@ q:[
 ["Como o pytest acha os testes?",["Você lista no YAML","Arquivos test_*.py e funções test_*","Pelo nome da pasta","Não acha"],1,"Por convenção de nomes."]
 ]},
 
+
+]});
+
+(window.AULAS=window.AULAS||[]).push({
+id:"nv",t:"Nuvem, segurança e carreira",c:"#ff9f6b",fase:"Trilha · fases 5 e 6",
+aulas:[
+
 {id:"fe-5",t:"Nuvem: o que aprender primeiro",min:25,tr:["c40","c41"],
 body:R`
 Escolha **uma** nuvem e vá fundo: os conceitos se transferem. AWS tem mais vagas no mercado em geral; Azure é forte em empresas que já usam Microsoft (e o Fabric está crescendo). Comece pelos fundamentos, não pelos serviços da moda.
@@ -334,6 +698,312 @@ q:[
 ["Onde o lake mora na nuvem?",["Numa VM","No armazenamento de objetos (S3, ADLS)","No warehouse","No Git"],1,"Armazenamento barato e separado do processamento."],
 ["O que é privilégio mínimo no IAM?",["Dar admin para todos","Dar só a permissão necessária para a tarefa","Não usar senhas","Usar um usuário por empresa"],1,"Exatamente o que você já faz com GRANT no banco."],
 ["O primeiro passo ao abrir uma conta de nuvem para estudar:",["Subir um cluster Spark","Criar um alerta de orçamento","Comprar reserva de instância","Abrir todas as portas"],1,"Evita a fatura surpresa."]
+]},
+
+{id:"fe-12",t:"Armazenamento na nuvem e permissões (IAM)",min:30,tr:["c40","c41"],
+body:R`
+## Armazenamento de objetos
+
+O S3 (AWS), o ADLS/Blob (Azure) e o GCS (Google) guardam **objetos**: um arquivo com um nome (a **chave**) dentro de um **bucket**. Não existem pastas de verdade: ‹ouro/producao/data=2026-12-02/parte-0.parquet› é só um nome comprido com barras, que as ferramentas mostram como pastas.
+
+~~~pyx
+import boto3
+
+s3 = boto3.client("s3")
+s3.upload_file("producao.parquet", "lake-empresa", "bronze/producao/data=2026-12-02/parte-0.parquet")
+
+resp = s3.list_objects_v2(Bucket="lake-empresa", Prefix="bronze/producao/")
+for o in resp.get("Contents", []):
+    print(o["Key"], o["Size"])
+
+import pandas as pd                       # pandas lê direto com o pacote s3fs
+df = pd.read_parquet("s3://lake-empresa/bronze/producao/")
+~~~
+
+- **classes de armazenamento**: padrão (acesso frequente), infrequente, arquivo (Glacier): quanto mais fria, mais barata para guardar e mais cara/lenta para ler;
+- **ciclo de vida**: regra automática, como "bronze vai para infrequente depois de 30 dias e é apagada depois de 2 anos";
+- **versionamento**: guarda versões anteriores de cada objeto; salva você de um apagamento acidental.
+
+## IAM: quem pode fazer o quê
+
+Toda chamada à nuvem é autorizada por uma **política**: um JSON que lista ações permitidas sobre recursos. É o GRANT do mundo cloud.
+
+~~~py
+import json
+
+politica = {
+    "Version": "2012-10-17",
+    "Statement": [{
+        "Sid": "LerBronze",
+        "Effect": "Allow",
+        "Action": ["s3:GetObject"],
+        "Resource": "arn:aws:s3:::lake-empresa/bronze/*",
+    }],
+}
+print(json.dumps(politica, indent=2))
+~~~
+
+- **ARN** é o nome completo do recurso: ‹arn:aws:s3:::bucket› é o bucket (para **listar**); ‹arn:aws:s3:::bucket/prefixo/*› são os objetos (para **ler e gravar**);
+- ‹s3:ListBucket› age sobre o bucket; ‹s3:GetObject› e ‹s3:PutObject›, sobre os objetos. Confundir os dois é o erro número um;
+- dá para restringir a listagem a um prefixo com ‹Condition› e ‹s3:prefix›;
+- **privilégio mínimo**: nada de ‹"Action": "*"› ou ‹"Resource": "*"›;
+- programas usam **papéis** (roles) com credenciais temporárias, não usuário com chave fixa no código.
+
+> Comece negando tudo e libere aos poucos, olhando o erro ‹AccessDenied›: ele diz qual ação faltou. É o mesmo raciocínio de conceder permissões num banco de produção.
+`,
+ex:{mode:"py",
+enun:R`
+O time de BI precisa **listar e ler** os arquivos da camada ouro do bucket ‹lake-empresa› (prefixo ‹ouro/›) e **nada mais**. Monte o dicionário ‹politica› com:
+
+- ‹"Version": "2012-10-17"›;
+- um statement com ‹s3:ListBucket› no **bucket** (‹arn:aws:s3:::lake-empresa›), com a condição ‹{"StringLike": {"s3:prefix": ["ouro/*"]}}›;
+- um statement com ‹s3:GetObject› nos **objetos** de ‹ouro/› (‹arn:aws:s3:::lake-empresa/ouro/*›).
+
+Todos com ‹"Effect": "Allow"›. Nenhum curinga em ação ou recurso além do ‹ouro/*›.
+`,
+start:R`import json
+
+politica = {
+    "Version": "2012-10-17",
+    "Statement": [
+        # complete
+    ],
+}
+
+print(json.dumps(politica, indent=2))
+`,
+check:R`assert politica.get("Version") == "2012-10-17", "Version deve ser '2012-10-17'."
+st = politica.get("Statement")
+assert isinstance(st, list) and st, "Statement deve ser uma lista com os statements."
+acoes = {}
+for s in st:
+    assert s.get("Effect") == "Allow", "Use Effect 'Allow' em todos os statements."
+    a = s.get("Action"); a = [a] if isinstance(a, str) else a
+    r = s.get("Resource"); r = [r] if isinstance(r, str) else r
+    for x in a:
+        assert x in ("s3:ListBucket", "s3:GetObject"), f"A ação {x!r} dá mais do que o necessário: só ListBucket e GetObject."
+        acoes.setdefault(x, []).append((r, s.get("Condition")))
+    for y in r:
+        assert y in ("arn:aws:s3:::lake-empresa", "arn:aws:s3:::lake-empresa/ouro/*"), f"Recurso {y!r} não deveria estar na política: só o bucket e lake-empresa/ouro/*."
+assert "s3:ListBucket" in acoes and "s3:GetObject" in acoes, "Faltou ListBucket ou GetObject."
+for r, cond in acoes["s3:ListBucket"]:
+    assert r == ["arn:aws:s3:::lake-empresa"], "ListBucket age sobre o BUCKET: arn:aws:s3:::lake-empresa (sem /...)."
+    assert cond and cond.get("StringLike", {}).get("s3:prefix") in (["ouro/*"], "ouro/*"), "Restrinja a listagem com Condition {'StringLike': {'s3:prefix': ['ouro/*']}}."
+for r, cond in acoes["s3:GetObject"]:
+    assert r == ["arn:aws:s3:::lake-empresa/ouro/*"], "GetObject age sobre os OBJETOS: arn:aws:s3:::lake-empresa/ouro/*."
+`,
+sol:R`import json
+
+politica = {
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Sid": "ListarOuro",
+            "Effect": "Allow",
+            "Action": ["s3:ListBucket"],
+            "Resource": "arn:aws:s3:::lake-empresa",
+            "Condition": {"StringLike": {"s3:prefix": ["ouro/*"]}},
+        },
+        {
+            "Sid": "LerOuro",
+            "Effect": "Allow",
+            "Action": ["s3:GetObject"],
+            "Resource": "arn:aws:s3:::lake-empresa/ouro/*",
+        },
+    ],
+}
+
+print(json.dumps(politica, indent=2))
+`,
+dica:R`Dois dicionários dentro de ‹Statement›. O de ‹s3:ListBucket› usa o ARN do bucket e a ‹Condition›; o de ‹s3:GetObject› usa o ARN com ‹/ouro/*›.`},
+q:[
+["No S3, uma 'pasta' é:",["Um diretório real","Parte do nome (chave) do objeto","Um bucket","Uma partição física"],1,"As barras são só convenção de nome."],
+["‹s3:ListBucket› age sobre qual recurso?",["Os objetos","O bucket","A conta inteira","O IAM"],1,"Ler e gravar objetos usam o ARN com /prefixo/*."],
+["Como um programa deve se autenticar na nuvem?",["Chave fixa no código","Um papel (role) com credenciais temporárias","Senha do administrador","Sem autenticação"],1,"Nada de credencial permanente no código."]
+]},
+
+{id:"fe-13",t:"Segurança, segredos e LGPD",min:25,tr:["c40"],
+body:R`
+Engenheiro de dados mexe com o dado mais sensível da empresa: salários, CPFs, saúde, clientes. Segurança não é tarefa de outra equipe.
+
+## Segredos
+
+- nunca no código nem no Git: variável de ambiente, arquivo ‹.env› fora do Git ou, melhor, um **cofre** (AWS Secrets Manager, Azure Key Vault, HashiCorp Vault, as Connections do Airflow);
+- uma credencial por sistema e por ambiente (desenvolvimento ≠ produção), com o mínimo de permissão;
+- troca periódica (rotação) e troca imediata se vazar;
+- cuidado com logs: ‹print(conexao_str)› grava a senha no log.
+
+~~~pyx
+import os
+senha = os.environ["ORA_SENHA"]             # falha logo se não estiver definida
+
+import boto3, json                           # ou de um cofre
+seg = json.loads(boto3.client("secretsmanager").get_secret_value(SecretId="prd/oracle")["SecretString"])
+~~~
+
+## LGPD em uma página
+
+A Lei Geral de Proteção de Dados vale para **dado pessoal** (identifica uma pessoa: nome, CPF, e-mail, placa) e com regras mais duras para **dado sensível** (saúde, biometria, religião, origem racial...). O que muda no seu trabalho:
+
+- **finalidade e minimização**: só traga para o lake o que tem uso definido. "Vai que um dia precisa" não é justificativa;
+- **acesso restrito**: camadas com dado pessoal têm permissão própria;
+- **retenção**: dado pessoal tem prazo; o ciclo de vida apaga sozinho;
+- **direito de exclusão**: o titular pode pedir para apagar. Em lake com Iceberg, isso é um ‹DELETE› seguido de ‹expire_snapshots› (senão o dado continua nos snapshots antigos).
+
+## Técnicas de proteção
+
+| Técnica | O que faz | Reversível? |
+| **mascaramento** | esconde parte (‹***.456.789-**›) para exibição | não |
+| **pseudonimização** | troca por um código estável (hash com segredo) | só com o segredo/tabela |
+| **anonimização** | remove de vez a ligação com a pessoa | não (aí deixa de ser dado pessoal) |
+| **criptografia** | protege em repouso e em trânsito | sim, com a chave |
+
+A pseudonimização com **hash + segredo** (HMAC) é muito útil em dados: o mesmo CPF vira sempre o mesmo código, então os JOINs continuam funcionando, mas ninguém lê o CPF:
+
+~~~py
+import hmac, hashlib
+
+def pseudonimo(valor, segredo):
+    return hmac.new(segredo.encode(), valor.encode(), hashlib.sha256).hexdigest()[:16]
+
+print(pseudonimo("12345678909", "segredo-do-cofre"))
+print(pseudonimo("12345678909", "segredo-do-cofre"))   # igual: dá para fazer JOIN
+print(pseudonimo("12345678909", "outro-segredo"))      # sem o segredo, não dá para recalcular
+~~~
+
+> Hash **sem** segredo não protege CPF: existem só cerca de 1 bilhão de CPFs possíveis, e dá para calcular o hash de todos em minutos.
+`,
+ex:{mode:"py",
+enun:R`
+Escreva três funções de proteção:
+
+- ‹mascarar_cpf(cpf)›: aceita ‹"123.456.789-09"› ou ‹"12345678909"› e devolve ‹"***.456.789-**"› (mostra só os 6 dígitos do meio, sempre nesse formato);
+- ‹mascarar_email(email)›: ‹"ana.lima@empresa.com"› → ‹"a***@empresa.com"› (primeira letra, ‹***›, e o domínio inteiro);
+- ‹pseudonimo(valor, segredo)›: os 16 primeiros caracteres do HMAC-SHA256 em hexadecimal, como no exemplo.
+`,
+start:R`import hmac, hashlib
+
+def mascarar_cpf(cpf):
+    pass
+
+def mascarar_email(email):
+    pass
+
+def pseudonimo(valor, segredo):
+    pass
+
+print(mascarar_cpf("123.456.789-09"), mascarar_email("ana.lima@empresa.com"))
+`,
+check:R`import hmac, hashlib
+assert mascarar_cpf("123.456.789-09") == "***.456.789-**", f"mascarar_cpf('123.456.789-09') deveria dar '***.456.789-**', deu {mascarar_cpf('123.456.789-09')!r}."
+assert mascarar_cpf("98765432100") == "***.654.321-**", f"Também deve aceitar só dígitos: '98765432100' -> '***.654.321-**', deu {mascarar_cpf('98765432100')!r}. Tire a pontuação antes."
+assert mascarar_email("ana.lima@empresa.com") == "a***@empresa.com", f"mascarar_email deveria dar 'a***@empresa.com', deu {mascarar_email('ana.lima@empresa.com')!r}."
+assert mascarar_email("b@x.org") == "b***@x.org", "Para 'b@x.org', o resultado é 'b***@x.org'."
+p1, p2, p3 = pseudonimo("123", "s1"), pseudonimo("123", "s1"), pseudonimo("123", "s2")
+assert isinstance(p1, str) and len(p1) == 16, "pseudonimo deve devolver 16 caracteres hexadecimais."
+assert p1 == p2, "O mesmo valor com o mesmo segredo deve dar sempre o mesmo pseudônimo."
+assert p1 != p3, "Segredos diferentes devem dar pseudônimos diferentes."
+assert p1 == hmac.new(b"s1", b"123", hashlib.sha256).hexdigest()[:16], "Use hmac.new(segredo.encode(), valor.encode(), hashlib.sha256).hexdigest()[:16]."
+`,
+sol:R`import hmac, hashlib
+
+def mascarar_cpf(cpf):
+    d = "".join(c for c in cpf if c.isdigit())
+    return f"***.{d[3:6]}.{d[6:9]}-**"
+
+def mascarar_email(email):
+    usuario, dominio = email.split("@")
+    return f"{usuario[0]}***@{dominio}"
+
+def pseudonimo(valor, segredo):
+    return hmac.new(segredo.encode(), valor.encode(), hashlib.sha256).hexdigest()[:16]
+
+print(mascarar_cpf("123.456.789-09"), mascarar_email("ana.lima@empresa.com"))
+`,
+dica:R`Para o CPF, fique só com os dígitos (‹"".join(c for c in cpf if c.isdigit())›) e monte com fatias ‹d[3:6]› e ‹d[6:9]›. Para o e-mail, ‹usuario, dominio = email.split("@")›.`},
+q:[
+["Onde guardar a senha de produção de um pipeline?",["No código","No Git, num arquivo separado","Num cofre de segredos ou nas connections do orquestrador","No README"],2,"E com rotação periódica."],
+["Por que hash de CPF sem segredo não protege?",["Hash é reversível","Dá para calcular o hash de todos os CPFs possíveis em pouco tempo","É lento","Protege sim"],1,"Use HMAC com um segredo guardado no cofre."],
+["Depois de um DELETE de dado pessoal no Iceberg, o que mais é preciso?",["Nada","Expirar os snapshots antigos, que ainda contêm o dado","Recriar o bucket","Reiniciar o Trino"],1,"Senão o time travel ainda mostra o dado."]
+]},
+
+{id:"fe-14",t:"Custos na nuvem: estimar e cortar",min:20,tr:["c41"],
+body:R`
+Na nuvem, cada consulta e cada GB têm preço, e a conta chega no fim do mês. Engenheiro de dados que sabe estimar custo vale ouro.
+
+## Onde está o dinheiro
+
+| Item | Cobra por | Como cortar |
+| armazenamento | GB por mês, conforme a classe | ciclo de vida, Parquet comprimido, apagar o que não usa |
+| consulta (Athena, BigQuery) | dado **lido** (ex.: US$ 5 por TB) | colunas certas, filtro na partição, formato colunar |
+| processamento (Spark, Glue) | tempo × tamanho do cluster | desligar quando acaba, dimensionar certo, spot |
+| transferência | GB que **sai** da nuvem ou entre regiões | processar onde o dado está |
+
+## A conta de uma consulta
+
+No Athena (e no BigQuery sob demanda), o custo depende do volume **lido**, não do tamanho do resultado. Um ‹SELECT *› numa tabela de 2 TB em CSV lê 2 TB. A mesma pergunta em Parquet, lendo 3 de 20 colunas e 7 de 365 partições, lê uma fração mínima:
+
+~~~py
+tabela_gb = 2000
+preco_tb = 5.0
+
+def custo(gb_lidos):
+    return gb_lidos / 1000 * preco_tb
+
+ruim = custo(tabela_gb)
+boa = custo(tabela_gb * (3 / 20) * (7 / 365))
+print(f"SELECT * em tudo:  US$ {ruim:.2f} por consulta")
+print(f"colunas + partição: US$ {boa:.4f} por consulta  ({ruim / boa:.0f}x mais barato)")
+print(f"num painel com 200 consultas por dia: US$ {ruim * 200 * 30:,.0f} x US$ {boa * 200 * 30:,.2f} por mês")
+~~~
+
+## Hábitos que economizam
+
+- **etiquete** tudo (projeto, dono, ambiente) e acompanhe o custo por etiqueta;
+- **alerta de orçamento** em toda conta;
+- ambientes de teste **desligam sozinhos** à noite;
+- tabelas de ouro **pré-agregadas** para painéis: o painel lê 10 MB em vez de varrer a prata;
+- limite de dados lidos por consulta (o Athena permite por grupo de trabalho).
+
+> Custo também é argumento de projeto: "essa mudança economiza US$ 3 mil por mês" convence qualquer gestor, e é uma ótima linha de currículo.
+`,
+ex:{mode:"py",
+enun:R`
+Escreva ‹custo_consulta(gb_tabela, frac_colunas=1.0, frac_particoes=1.0, preco_tb=5.0)›:
+
+- GB lidos = ‹gb_tabela × frac_colunas × frac_particoes›, com **mínimo de 0,01 GB** (10 MB, a cobrança mínima por consulta);
+- custo = GB lidos / 1000 × ‹preco_tb›, arredondado a **4 casas**.
+
+Depois calcule ‹mensal_antes› e ‹mensal_depois›: o custo de **30 dias** de um painel que roda **200 consultas por dia** numa tabela de 2000 GB, antes (lendo tudo) e depois (3 de 20 colunas, 7 de 365 partições). Arredonde os dois a 2 casas.
+`,
+start:R`def custo_consulta(gb_tabela, frac_colunas=1.0, frac_particoes=1.0, preco_tb=5.0):
+    pass
+
+mensal_antes = 0
+mensal_depois = 0
+print(mensal_antes, mensal_depois)
+`,
+check:R`assert custo_consulta(2000) == 10.0, f"Ler 2000 GB a US$ 5/TB custa 10.0; deu {custo_consulta(2000)}."
+assert custo_consulta(1000, 0.5, 0.5) == 1.25, f"1000 GB x 0,5 x 0,5 = 250 GB = 1.25; deu {custo_consulta(1000, 0.5, 0.5)}."
+assert custo_consulta(0.001) == 0.0001, f"Abaixo de 10 MB cobra o mínimo de 0,01 GB = 0.0001; deu {custo_consulta(0.001)}."
+assert custo_consulta(100, preco_tb=6.25) == 0.625, "Respeite o parâmetro preco_tb."
+assert mensal_antes == 60000.0, f"mensal_antes deveria ser 60000.0 (10 x 200 x 30); veio {mensal_antes}."
+esp = round(custo_consulta(2000, 3 / 20, 7 / 365) * 200 * 30, 2)
+assert mensal_depois == esp, f"mensal_depois deveria ser {esp}; veio {mensal_depois}."
+`,
+sol:R`def custo_consulta(gb_tabela, frac_colunas=1.0, frac_particoes=1.0, preco_tb=5.0):
+    gb_lidos = max(gb_tabela * frac_colunas * frac_particoes, 0.01)
+    return round(gb_lidos / 1000 * preco_tb, 4)
+
+mensal_antes = round(custo_consulta(2000) * 200 * 30, 2)
+mensal_depois = round(custo_consulta(2000, 3 / 20, 7 / 365) * 200 * 30, 2)
+print(mensal_antes, mensal_depois)
+`,
+dica:R`‹gb_lidos = max(gb_tabela * frac_colunas * frac_particoes, 0.01)› e ‹round(gb_lidos / 1000 * preco_tb, 4)›. Para o mensal: ‹round(custo_consulta(...) * 200 * 30, 2)›.`},
+q:[
+["No Athena, o que define o custo de uma consulta?",["O tamanho do resultado","O volume de dados lidos","O número de colunas do resultado","O horário"],1,"Por isso colunar e partição economizam tanto."],
+["Qual hábito evita a fatura surpresa?",["Usar só uma região","Alerta de orçamento e etiquetas em tudo","Desligar o MFA","Usar SELECT *"],1,"Sem etiqueta, ninguém sabe de onde veio o gasto."],
+["Painel lento e caro lendo a camada prata inteira. Melhor saída?",["Aumentar o cluster","Uma tabela de ouro pré-agregada para o painel","Desligar o painel","Converter para CSV"],1,"O painel passa a ler megabytes em vez de terabytes."]
 ]},
 
 {id:"fe-6",t:"Infraestrutura como código com Terraform",min:20,tr:["c44"],
@@ -390,6 +1060,88 @@ q:[
 ["O que o ‹terraform plan› faz?",["Aplica as mudanças","Mostra o que vai mudar, sem mudar nada","Apaga recursos","Baixa providers"],1,"É a revisão antes do apply."],
 ["Onde fica o state em equipe?",["No Git","Num backend remoto com trava","Na máquina de cada um","Não existe"],1,"Assim todos usam o mesmo state, sem conflito."],
 ["Por que infraestrutura como código?",["É mais bonito","Histórico, revisão e repetição idêntica entre ambientes","Porque o console é pago","Não tem vantagem"],1,"A infraestrutura ganha as mesmas garantias do código."]
+]},
+
+{id:"fe-15",t:"Terraform a fundo: variáveis, módulos e ambientes",min:25,tr:["c44"],
+body:R`
+O Terraform da primeira aula cria um bucket. Na vida real, você precisa do **mesmo** conjunto de recursos em desenvolvimento, homologação e produção, com pequenas diferenças. É aí que entram variáveis, módulos e ambientes.
+
+## Variáveis e saídas
+
+~~~txt
+# variables.tf
+variable "ambiente" {
+  type        = string
+  description = "dev, hml ou prd"
+}
+variable "dias_bronze" {
+  type    = number
+  default = 30
+}
+
+# main.tf
+resource "aws_s3_bucket" "lake" {
+  bucket = "lake-empresa-${"$"}{var.ambiente}"
+  tags   = { ambiente = var.ambiente, projeto = "lake" }
+}
+
+# outputs.tf
+output "bucket_lake" {
+  value = aws_s3_bucket.lake.bucket
+}
+~~~
+
+Os valores vêm de um arquivo por ambiente: ‹terraform apply -var-file=prd.tfvars›.
+
+## Módulos: reaproveitar um conjunto
+
+Um módulo é uma pasta de ‹.tf› usada como bloco. Em vez de repetir bucket + regras + permissões em cada projeto:
+
+~~~txt
+module "lake_vendas" {
+  source       = "./modulos/lake"
+  nome         = "vendas"
+  ambiente     = var.ambiente
+  dias_bronze  = 15
+}
+~~~
+
+## State remoto, travado
+
+~~~txt
+terraform {
+  backend "s3" {
+    bucket         = "empresa-terraform-state"
+    key            = "lake/prd.tfstate"
+    region         = "sa-east-1"
+    dynamodb_table = "terraform-lock"     # impede dois applies ao mesmo tempo
+    encrypt        = true
+  }
+}
+~~~
+
+## Recursos que já existem
+
+Criou algo na mão antes do Terraform? ‹terraform import› (ou o bloco ‹import›) traz para o state, e daí em diante ele gerencia. E ‹terraform plan› mostrando mudanças que ninguém fez no código revela **drift**: alguém alterou pelo console.
+
+## No pipeline de CI
+
+1. pull request → ‹terraform fmt -check›, ‹validate› e ‹plan›; o plan vai como comentário no PR;
+2. revisão humana lendo o plan (atenção a qualquer **destroy**);
+3. merge → ‹apply› automático, com a credencial de um papel só para isso.
+
+> ‹prevent_destroy = true› no ‹lifecycle› de recursos críticos (o bucket do lake, o banco) faz o Terraform se recusar a apagá-los, mesmo que alguém remova do código por engano.
+`,
+faca:[
+"Transformar o bucket da primeira aula em código com ‹variable \"ambiente\"› e criar dois ambientes (‹dev.tfvars› e ‹prd.tfvars›)",
+"Extrair o bucket com as regras de ciclo de vida para um módulo em ‹modulos/lake› e usar duas vezes",
+"Configurar o state remoto num bucket com trava e rodar ‹plan› de duas máquinas (ou terminais)",
+"Mudar uma tag pelo console e ver o drift aparecer no ‹terraform plan›"
+],
+q:[
+["Como usar o mesmo código para dev e produção?",["Copiar as pastas","Variáveis com um arquivo .tfvars por ambiente","Editar antes de cada apply","Não dá"],1,"O código é o mesmo; os valores mudam."],
+["O que é drift?",["Um tipo de recurso","Diferença entre a infraestrutura real e o código, por mudança manual","Um erro de sintaxe","Um módulo"],1,"O plan mostra e permite corrigir."],
+["Para que serve ‹prevent_destroy›?",["Acelerar o apply","Impedir que o Terraform apague um recurso crítico","Criar backups","Travar o state"],1,"Proteção contra remoção acidental."]
 ]},
 
 {id:"fe-7",t:"Portfólio, currículo e entrevista",min:25,tr:["c53","c54"],

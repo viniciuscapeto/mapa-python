@@ -892,6 +892,129 @@ q:[
 ["No Agendador de Tarefas, qual Python usar?",["O primeiro que aparecer no PATH","O ‹python.exe› de dentro do ‹.venv› do projeto","Qualquer um","O do Microsoft Store"],1,"O do venv tem as bibliotecas e versões do projeto."],
 ["Para que serve ‹sys.exit(1)› num script agendado?",["Desligar o PC","Avisar ao agendador que a execução falhou","Reiniciar o script","Nada"],1,"Código de saída diferente de zero indica falha."],
 ["O que é ‹Path(__file__).parent›?",["A pasta atual do terminal","A pasta onde está o script","A pasta do Python","A pasta do usuário"],1,"Garante caminhos certos, de onde quer que o script seja chamado."]
+]},
+
+{id:"au-5",t:"E-mails do Outlook e expressões regulares",min:30,st:["pywin32"],
+body:R`
+Muita rotina de DBA ainda chega por e-mail: "Dump do ORCL concluído", "Job falhou". Ler esses e-mails com Python transforma a caixa de entrada em dados.
+
+## Ler o Outlook com pywin32
+
+O ‹pywin32› controla o **Outlook clássico** instalado no Windows (o Outlook novo não tem essa automação):
+
+~~~pyx
+import win32com.client
+
+ol = win32com.client.Dispatch("Outlook.Application")
+caixa = ol.GetNamespace("MAPI").GetDefaultFolder(6)        # 6 = Caixa de Entrada
+pasta = caixa.Folders["Dumps"]                              # uma subpasta
+
+itens = pasta.Items
+itens.Sort("[ReceivedTime]", True)                          # mais novos primeiro
+for m in list(itens)[:50]:
+    print(m.ReceivedTime, m.SenderEmailAddress, m.Subject)
+    corpo = m.Body
+    for anexo in m.Attachments:
+        anexo.SaveAsFile(rf"C:\dumps\anexos\{anexo.FileName}")
+~~~
+
+Dicas: use uma regra do Outlook para jogar esses e-mails numa pasta própria; filtre por data com ‹itens.Restrict("[ReceivedTime] >= '12/01/2026 00:00'")›; e, se o servidor for Exchange/Microsoft 365, a alternativa sem Outlook aberto é a Graph API.
+
+## Expressões regulares: achar padrões no texto
+
+O corpo do e-mail é texto livre. Para tirar dele o banco, o status e o tamanho, use **regex** (módulo ‹re›): uma mini-linguagem para descrever padrões.
+
+| Padrão | Casa com |
+| ‹\d› | um dígito |
+| ‹\d+› | um ou mais dígitos |
+| ‹\w+› | letras, dígitos ou ‹_› (uma "palavra") |
+| ‹\s› | espaço, tab ou quebra de linha |
+| ‹.› / ‹.*› | qualquer caractere / qualquer coisa |
+| ‹[,.]› | uma vírgula ou um ponto |
+| ‹(...)› | **captura** esse pedaço |
+| ‹?› | o anterior é opcional |
+
+~~~py
+import re
+
+corpo = "Export do banco ORCL_PRD finalizado com sucesso. Tamanho: 3,14 GB. Duração 00:41:10"
+
+m = re.search(r"banco (\w+)", corpo)
+print(m.group(1))
+
+m = re.search(r"Tamanho: (\d+[,.]?\d*) GB", corpo)
+print(float(m.group(1).replace(",", ".")))
+
+print(re.findall(r"\d{2}:\d{2}:\d{2}", corpo))        # todas as ocorrências
+print("sucesso" in corpo.lower())                       # às vezes não precisa de regex
+~~~
+
+O ‹r› antes das aspas (texto "cru") evita que o Python interprete as barras do padrão. ‹re.search› acha a primeira ocorrência (ou ‹None›); ‹re.findall› devolve todas; ‹re.IGNORECASE› ignora maiúsculas.
+
+> Teste o padrão com vários e-mails reais antes de confiar nele: o texto muda quando alguém atualiza o script que manda o e-mail. E trate o ‹None›: e-mail fora do padrão não pode derrubar a coleta inteira.
+`,
+ex:{mode:"py",
+enun:R`
+A lista ‹emails› imita a caixa de dumps. Escreva ‹ler_dump(assunto, corpo)› que devolve um dicionário ‹{"banco", "ok", "gb"}›:
+
+- ‹banco›: a palavra que vem depois de ‹"banco "› no corpo;
+- ‹ok›: ‹True› se o assunto ou o corpo tiver "sucesso" (sem diferenciar maiúsculas), senão ‹False›;
+- ‹gb›: o número antes de ‹GB› (aceite vírgula ou ponto) como float, ou ‹None› se não houver.
+
+Se o corpo não tiver ‹"banco "›, devolva ‹None›. Depois monte ‹resultado› aplicando a função a todos os e-mails, **descartando os None**.
+`,
+start:R`import re
+
+emails = [
+    ("Dump ORCL_PRD - SUCESSO", "Export do banco ORCL_PRD finalizado com sucesso. Tamanho: 3,14 GB."),
+    ("Dump RH - FALHA", "Export do banco RH abortado: ORA-39002 operação inválida."),
+    ("Dump MES", "Export do banco MES finalizado com Sucesso. Tamanho: 12.5 GB."),
+    ("Reunião de alinhamento", "Pauta em anexo."),
+]
+
+def ler_dump(assunto, corpo):
+    pass
+
+resultado = []
+print(resultado)
+`,
+check:R`r = ler_dump("Dump X - SUCESSO", "Export do banco ORCL_PRD finalizado com sucesso. Tamanho: 3,14 GB.")
+assert isinstance(r, dict), "ler_dump deve devolver um dicionário."
+assert r == {"banco": "ORCL_PRD", "ok": True, "gb": 3.14}, f"Esperado {{'banco': 'ORCL_PRD', 'ok': True, 'gb': 3.14}}, veio {r}."
+r = ler_dump("Dump RH - FALHA", "Export do banco RH abortado: ORA-39002.")
+assert r == {"banco": "RH", "ok": False, "gb": None}, f"Sem 'sucesso' e sem tamanho: {{'banco': 'RH', 'ok': False, 'gb': None}}; veio {r}."
+assert ler_dump("Dump MES", "Export do banco MES finalizado com Sucesso. Tamanho: 12.5 GB.")["ok"] is True, "'Sucesso' com S maiúsculo também conta (ignore maiúsculas)."
+assert ler_dump("Oi", "Pauta em anexo.") is None, "E-mail sem 'banco ' no corpo deve devolver None."
+assert [x["banco"] for x in resultado] == ["ORCL_PRD", "RH", "MES"], f"resultado deveria ter ORCL_PRD, RH e MES (sem a reunião); veio {resultado}."
+`,
+sol:R`import re
+
+emails = [
+    ("Dump ORCL_PRD - SUCESSO", "Export do banco ORCL_PRD finalizado com sucesso. Tamanho: 3,14 GB."),
+    ("Dump RH - FALHA", "Export do banco RH abortado: ORA-39002 operação inválida."),
+    ("Dump MES", "Export do banco MES finalizado com Sucesso. Tamanho: 12.5 GB."),
+    ("Reunião de alinhamento", "Pauta em anexo."),
+]
+
+def ler_dump(assunto, corpo):
+    m = re.search(r"banco (\w+)", corpo)
+    if not m:
+        return None
+    t = re.search(r"(\d+[,.]?\d*)\s*GB", corpo)
+    return {
+        "banco": m.group(1),
+        "ok": "sucesso" in (assunto + " " + corpo).lower(),
+        "gb": float(t.group(1).replace(",", ".")) if t else None,
+    }
+
+resultado = [r for r in (ler_dump(a, c) for a, c in emails) if r is not None]
+print(resultado)
+`,
+dica:R`‹re.search(r"banco (\w+)", corpo)› acha o banco (e devolve ‹None› se não houver). Para o tamanho, ‹r"(\d+[,.]?\d*)\s*GB"›. Para o ok, junte assunto e corpo e use ‹.lower()›.`},
+q:[
+["O que ‹\\d+› casa?",["Uma letra","Um ou mais dígitos","Qualquer coisa","Um espaço"],1,"‹\\d› é dígito; ‹+› é um ou mais."],
+["O que ‹re.search› devolve quando não acha?",["Erro","None","Lista vazia","Texto vazio"],1,"Sempre teste antes de usar ‹.group()›."],
+["O pywin32 funciona com qual Outlook?",["O novo","O clássico, instalado no Windows","O da web","Qualquer um"],1,"A automação COM só existe no Outlook clássico."]
 ]}
 ]});
 }
