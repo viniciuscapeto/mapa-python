@@ -42,7 +42,7 @@ Faça na ordem. Cada aula usa o que veio antes.
 Ninguém aprende programação só lendo. O que fixa é **errar, ler o erro e corrigir**. Por isso:
 
 - erre à vontade nos exercícios: o erro aparece explicado em português;
-- a partir do Roteiro, faça cada mini-projeto **no seu computador** (Python instalado, VS Code), não só aqui;
+- a partir do Roteiro, faça cada mini-projeto **no seu computador** (Python instalado, VS Code), não só aqui. No fim do Roteiro, o módulo **Projeto-guia** leva você, passo a passo, a construir um projeto completo na sua máquina. **Esta plataforma é um guia**: quanto mais você praticar fora dela, com as ferramentas de verdade, mais vai aprender;
 - quando travar mais de 30 minutos, peça ajuda (um colega, um fórum, o Claude) e anote a resposta.
 
 ## Ritmo

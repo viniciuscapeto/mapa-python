@@ -955,6 +955,8 @@ for col, tipo in contrato.items():
 print("novas:", [c for c in chegou.columns if c not in contrato])
 ~~~
 
+Atenção à versão: no pandas 3, colunas de texto aparecem com o tipo ‹str›, e não mais ‹object› (o pandas destas aulas é o 2.x). Um contrato escrito para uma versão precisa ser revisto ao atualizar: mais um motivo para fixar versões no ‹requirements.txt›.
+
 ## Contrato como código
 
 O contrato fica num arquivo versionado (YAML ou JSON) junto do pipeline, revisado em pull request quando muda. No dbt existe ‹contract: {enforced: true}›, que faz o modelo falhar se o SELECT não bater com as colunas e tipos declarados. Outras ferramentas: pydantic, pandera, Great Expectations.

@@ -1,0 +1,5 @@
+﻿Projeto de referencia do modulo Projeto-guia (testado com Python 3.12, pandas 3.1, Streamlit 1.68).
+
+Para atualizar as aulas depois de mudar algum arquivo em projeto/:
+    node dev/projeto-guia/gerar_projeto.js dev/projeto-guia/modelo.js dev/projeto-guia/projeto aulas/m3c-projeto.js
+

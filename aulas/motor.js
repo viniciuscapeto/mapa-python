@@ -25,17 +25,18 @@ function codeBlock(lang,code){
   const run=lang==="py"||lang==="sql";
   const name={py:"exemplo.py",pyx:"no seu PC",sql:"consulta.sql",sqlx:"SQL",sh:"terminal",yml:"arquivo .yml",txt:""}[lang]??"";
   const i=BLK.push({lang,code})-1;
-  return `<div class="win acode" data-b="${i}"><div class="bar"><b></b><b></b><b></b><span>${esc(name)}</span>${run?`<button class="btn run" data-runb="${i}">▶ Rodar</button>`:lang==="pyx"?`<em class="off">não roda no navegador</em>`:""}</div><pre><code>${hlOf(lang,code)}</code></pre>${run?`<pre class="term" hidden></pre>`:""}</div>`;
+  return `<div class="win acode" data-b="${i}"><div class="bar"><b></b><b></b><b></b><span>${esc(name)}</span>${run?`<button class="btn run" data-runb="${i}">▶ Rodar</button>`:`${lang==="pyx"?`<em class="off">não roda no navegador</em>`:""}<button class="btn" data-copyb="${i}">Copiar</button>`}</div><pre><code>${hlOf(lang,code)}</code></pre>${run?`<pre class="term" hidden></pre>`:""}</div>`;
 }
 function md(src){
   const L=String(src).replace(/^\s*\n/,"").replace(/\s+$/,"").split("\n");let h="",i=0;
-  const special=l=>/^(~~~|## |> |- |\|)/.test(l)||!l.trim();
+  const special=l=>/^(~~~|## |> |- |\||\d+\. )/.test(l)||!l.trim();
   while(i<L.length){
     const ln=L[i];
     if(ln.startsWith("~~~")){const lang=ln.slice(3).trim()||"txt",b=[];i++;while(i<L.length&&!L[i].startsWith("~~~"))b.push(L[i++]);i++;h+=codeBlock(lang,b.join("\n"));continue}
     if(ln.startsWith("## ")){h+=`<h4>${inl(ln.slice(3))}</h4>`;i++;continue}
     if(ln.startsWith("> ")){const b=[];while(i<L.length&&L[i].startsWith("> "))b.push(L[i++].slice(2));h+=`<div class="sqlnote">${inl(b.join(" "))}</div>`;continue}
     if(ln.startsWith("- ")){const b=[];while(i<L.length&&L[i].startsWith("- "))b.push(L[i++].slice(2));h+=`<ul>${b.map(x=>`<li>${inl(x)}</li>`).join("")}</ul>`;continue}
+    if(/^\d+\. /.test(ln)){const b=[];while(i<L.length&&/^\d+\. /.test(L[i]))b.push(L[i++].replace(/^\d+\. /,""));h+=`<ol>${b.map(x=>`<li>${inl(x)}</li>`).join("")}</ol>`;continue}
     if(ln.startsWith("|")){
       const b=[];while(i<L.length&&L[i].startsWith("|"))b.push(L[i++].replace(/^\||\|$/g,"").split("|").map(c=>c.trim()));
       h+=`<div class="rtable atab"><table><thead><tr>${b[0].map(c=>`<th><div>${inl(c)}</div></th>`).join("")}</tr></thead><tbody>${b.slice(1).map(r=>`<tr>${r.map(c=>`<td>${inl(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;continue;
@@ -310,6 +311,11 @@ const box=$("aula");
 box.addEventListener("click",e=>{
   const t=e.target.closest("button");if(!t)return;
   if(t.dataset.runb!==undefined){runBlock(+t.dataset.runb,t);return}
+  if(t.dataset.copyb!==undefined){
+    const txt=BLK[+t.dataset.copyb].code,ok=()=>{t.textContent="Copiado!";setTimeout(()=>t.textContent="Copiar",1500)};
+    try{navigator.clipboard.writeText(txt).then(ok,()=>{t.textContent="Selecione e copie"})}catch(_){t.textContent="Selecione e copie"}
+    return;
+  }
   if(t.classList.contains("opt")&&!t.disabled){
     const qd=t.closest(".aqq"),qi=+qd.dataset.q,q=cur.q[qi],pk=+t.dataset.o;
     (S.quiz[cur.id]=S.quiz[cur.id]||{})[qi]=pk;saveS();

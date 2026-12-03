@@ -1,0 +1,1004 @@
+{
+/* Projeto-guia. ARQUIVO GERADO: o código dos arquivos vem do projeto testado (gerar_projeto.js). */
+const R=String.raw;
+(window.AULAS=window.AULAS||[]).push({
+id:"pg",t:"Projeto-guia: monitor de bancos no seu PC",c:"#ff7ab6",fase:"Fim do Roteiro · no seu PC",
+aulas:[
+
+{id:"pg-0",t:"O projeto, e por que fazer fora daqui",min:10,
+body:R`
+Até aqui, tudo rodou dentro desta página. Ela ajuda a entender, mas tem um limite: **aqui o ambiente já vem pronto, os exercícios são pequenos e alguém já pensou em tudo por você**. No trabalho de verdade não é assim, e é justamente o que ensina mais.
+
+Por isso este módulo é diferente: você vai construir um projeto completo **no seu computador**, com as ferramentas de verdade (Python instalado, VS Code, terminal, Git, GitHub). **Esta página é só o guia**: diz o caminho, mostra o código e ajuda a conferir. Quem constrói é você, lá fora.
+
+> **O mais importante deste módulo:** se travar, insista um pouco antes de voltar aqui. Ler a mensagem de erro, procurar, testar outra coisa: é isso que transforma o que você estudou em habilidade. E, quando terminar, faça de novo **sem o guia**, com uma ideia sua. É aí que se aprende de verdade.
+
+## O que você vai construir
+
+Um **monitor de bancos de dados**: todo dia ele coleta o tamanho de cada banco, guarda o histórico em camadas, calcula o crescimento, prevê quando o disco vai encher e mostra tudo num painel.
+
+~~~txt
+ origem.db           bronze/              prata/            ouro/              painel
+ (o "sistema")  -->  um Parquet    -->    dado limpo  -->   resumo por   -->   Streamlit
+                     por dia              e testado         banco e status
+     gerar_dados.py     extrair.py          transformar.py                     painel.py
+                              \___________ pipeline.py (roda tudo) ___________/
+~~~
+
+É um pipeline de verdade, em miniatura: extração idempotente, camadas bronze/prata/ouro, testes de qualidade, testes automatizados, painel, agendamento e GitHub. Tudo o que as aulas ensinaram, junto.
+
+## Os passos
+
+| Passo | O que faz | Aulas que usa |
+| 1 | prepara o ambiente: Python, VS Code, venv, Git | venv, Git |
+| 2 | cria os dados de origem | Python com banco |
+| 3 | extrai para a bronze, um dia por pasta | idempotência, Parquet, logging |
+| 4 | limpa, resume e testa a qualidade | pandas, medallion, qualidade |
+| 5 | escreve testes automatizados | pytest |
+| 6 | monta o painel | Streamlit |
+| 7 | automatiza e publica no GitHub | agendamento, Git, portfólio |
+| depois | desafios sem guia | tudo |
+
+## Como conferir se está certo
+
+No passo 1 você cria o arquivo ‹conferir.py›. Rode ‹python conferir.py› quando quiser: ele confere cada passo, para no primeiro que ainda não está pronto e diz o que falta.
+
+## Quanto tempo
+
+De 6 a 10 horas, em várias sessões. Faça um passo por dia e um commit no fim de cada um.
+
+> Trabalha com SQL Server ou Oracle? Faça primeiro como está (com o banco simulado), e depois troque a origem pelo seu banco de verdade: é o primeiro desafio do fim.
+`,
+q:[
+["Onde o projeto-guia deve ser feito?",["Só nesta página","No seu computador, com as ferramentas de verdade","No celular","Em qualquer site"],1,"A página é só o guia."],
+["Travou num passo. O que fazer primeiro?",["Copiar a solução de algum lugar","Ler o erro, procurar e tentar antes de pedir ajuda","Desistir do passo","Pular para o próximo"],1,"É esse esforço que fixa o aprendizado."],
+["Terminou o projeto. Qual o próximo passo ideal?",["Nada","Fazer de novo, sem o guia, com uma ideia sua","Apagar tudo","Fazer o mesmo de novo igual"],1,"Sem o guia é que se vê o que foi aprendido."]
+]},
+
+{id:"pg-1",t:"Passo 1: preparar o ambiente",min:60,st:["python"],
+body:R`
+## 1. Instalar as ferramentas
+
+- **Python 3.12 ou mais novo**: em python.org/downloads. No instalador do Windows, marque **"Add python.exe to PATH"**. No computador da empresa, se não puder instalar, peça à TI ou use a versão da Microsoft Store.
+- **VS Code**: code.visualstudio.com, e dentro dele a extensão **Python** (da Microsoft).
+- **Git**: git-scm.com. Depois, configure seu nome:
+
+~~~sh
+git config --global user.name "Seu Nome"
+git config --global user.email "seu@email.com"
+~~~
+
+Feche e abra o terminal e confira: ‹python --version› e ‹git --version› precisam responder.
+
+## 2. A pasta do projeto
+
+Use um caminho **curto e sem espaços**, como ‹C:\projetos\monitor-bancos›. Caminho comprido (dentro de várias pastas do OneDrive, por exemplo) faz a instalação de algumas bibliotecas falhar no Windows, com erros estranhos de "módulo não encontrado".
+
+~~~sh
+mkdir C:\projetos\monitor-bancos
+cd C:\projetos\monitor-bancos
+code .
+~~~
+
+O ‹code .› abre a pasta no VS Code. Daqui para frente, use o terminal **de dentro do VS Code** (menu Terminal → New Terminal).
+
+## 3. O ambiente virtual e as bibliotecas
+
+~~~sh
+python -m venv .venv
+.venv\Scripts\activate
+~~~
+
+(No Linux/Mac: ‹source .venv/bin/activate›.) O terminal passa a mostrar ‹(.venv)›. No VS Code, ‹Ctrl+Shift+P› → "Python: Select Interpreter" → escolha o ‹.venv›.
+
+Crie o arquivo ‹requirements.txt›:
+
+~~~txt
+pandas>=2.2
+pyarrow>=15
+streamlit>=1.46
+pytest>=8
+~~~
+
+E instale:
+
+~~~sh
+python -m pip install -r requirements.txt
+~~~
+
+Na rede da empresa, se der erro de proxy ou certificado, volte na aula "venv, pip e requirements".
+
+## 4. Git e .gitignore
+
+~~~sh
+git init
+~~~
+
+Crie o ‹.gitignore› (o que **não** vai para o Git: o ambiente, os dados gerados e os logs):
+
+~~~txt
+.venv/
+__pycache__/
+.pytest_cache/
+dados/
+logs/
+.env
+~~~
+
+## 5. O conferidor
+
+Crie o arquivo ‹conferir.py› com o conteúdo abaixo. Você não precisa entender tudo agora: ele só olha se cada passo está pronto. Mas leia: ele usa coisas que você já viu (pathlib, sqlite3, subprocess, funções que devolvem ‹None› quando está tudo bem).
+
+~~~pyx
+"""Confere o andamento do projeto-guia. Rode a qualquer momento:  python conferir.py
+
+Ele para no primeiro passo que ainda não está pronto e diz o que falta.
+"""
+import importlib.util
+import shutil
+import sqlite3
+import subprocess
+import sys
+from pathlib import Path
+
+BASE = Path(__file__).parent
+DADOS = BASE / "dados"
+
+
+def ambiente():
+    if sys.prefix == sys.base_prefix:
+        return "o venv não está ativo: rode .venv\\Scripts\\activate (Linux/Mac: source .venv/bin/activate)"
+    faltam = [p for p in ("pandas", "pyarrow", "streamlit", "pytest") if importlib.util.find_spec(p) is None]
+    if faltam:
+        return "faltam pacotes: python -m pip install -r requirements.txt  (" + ", ".join(faltam) + ")"
+    if not (BASE / "requirements.txt").exists():
+        return "crie o requirements.txt"
+    if not (BASE / ".git").exists():
+        return "a pasta ainda não é um repositório: git init"
+    gi = BASE / ".gitignore"
+    if not gi.exists() or ".venv" not in gi.read_text(encoding="utf-8") or "dados" not in gi.read_text(encoding="utf-8"):
+        return "crie o .gitignore com .venv/, dados/ e logs/"
+
+
+def origem():
+    db = DADOS / "origem.db"
+    if not db.exists():
+        return "rode: python gerar_dados.py"
+    with sqlite3.connect(db) as cn:
+        n = cn.execute("SELECT COUNT(*) FROM medicoes").fetchone()[0]
+    if n < 300:
+        return f"origem.db tem só {n} medições; rode python gerar_dados.py"
+
+
+def bronze():
+    pastas = list((DADOS / "bronze" / "medicoes").glob("data=*"))
+    if len(pastas) < 30:
+        return f"a bronze tem {len(pastas)} dias; rode o backfill: python extrair.py --desde <data de 60 dias atrás>"
+
+
+def prata_ouro():
+    for f in ("prata/medicoes.parquet", "ouro/resumo.parquet"):
+        if not (DADOS / f).exists():
+            return f"falta dados/{f}: rode python transformar.py"
+    import pandas as pd
+    ouro = pd.read_parquet(DADOS / "ouro" / "resumo.parquet")
+    faltam = {"banco", "gb", "pct_uso", "dias_ate_encher", "status"} - set(ouro.columns)
+    if faltam:
+        return "o resumo do ouro não tem as colunas " + ", ".join(sorted(faltam))
+    log = BASE / "logs" / "pipeline.log"
+    if not log.exists() or "qualidade" not in log.read_text(encoding="utf-8"):
+        return "o log não registra os testes de qualidade: confira o checar() no transformar.py"
+
+
+def testes():
+    if not list(BASE.glob("test_*.py")):
+        return "crie o test_transformar.py"
+    r = subprocess.run([sys.executable, "-m", "pytest", "-q"], cwd=BASE, capture_output=True, text=True)
+    if r.returncode != 0:
+        return "o pytest tem testes falhando: rode python -m pytest e leia o erro"
+
+
+def painel():
+    p = BASE / "painel.py"
+    if not p.exists() or "st." not in p.read_text(encoding="utf-8"):
+        return "crie o painel.py e rode: streamlit run painel.py"
+
+
+def git_e_readme():
+    if not (BASE / "README.md").exists():
+        return "escreva o README.md"
+    if not shutil.which("git"):
+        return "o git não foi encontrado no PATH"
+    r = subprocess.run(["git", "rev-list", "--count", "HEAD"], cwd=BASE, capture_output=True, text=True)
+    n = int(r.stdout.strip() or 0) if r.returncode == 0 else 0
+    if n < 3:
+        return f"o repositório tem {n} commit(s); faça um commit a cada passo concluído"
+    r = subprocess.run(["git", "remote"], cwd=BASE, capture_output=True, text=True)
+    if not r.stdout.strip():
+        return "ainda não está no GitHub: crie o repositório e faça git remote add origin + git push"
+
+
+PASSOS = [
+    (1, "ambiente (venv, pacotes, git)", ambiente),
+    (2, "dados de origem", origem),
+    (3, "extração para a bronze", bronze),
+    (4, "prata, ouro e qualidade", prata_ouro),
+    (5, "testes automatizados", testes),
+    (6, "painel", painel),
+    (7, "README, commits e GitHub", git_e_readme),
+]
+
+for n, nome, f in PASSOS:
+    problema = f()
+    if problema:
+        print(f"[ ] passo {n}: {nome}\n    falta: {problema}")
+        sys.exit(1)
+    print(f"[ok] passo {n}: {nome}")
+print("\nProjeto completo! Agora é com você: veja os desafios do último passo.")
+~~~
+
+Rode:
+
+~~~sh
+python conferir.py
+~~~
+
+O esperado agora é ‹[ok] passo 1› e uma mensagem dizendo que falta o passo 2. Funcionou? Primeiro commit:
+
+~~~sh
+git add .
+git commit -m "Passo 1: ambiente, requirements e conferidor"
+~~~
+`,
+faca:[
+"Instalar Python, VS Code (com a extensão Python) e Git; ‹python --version› e ‹git --version› respondem",
+"Criar a pasta num caminho curto, o venv e instalar o ‹requirements.txt›",
+"Criar o ‹.gitignore› e rodar ‹git init›",
+"Criar o ‹conferir.py› e ver ‹[ok] passo 1›",
+"Fazer o primeiro commit"
+],
+q:[
+["Por que usar um caminho curto para a pasta do projeto?",["Por estética","Caminhos longos fazem a instalação de algumas bibliotecas falhar no Windows","O Python exige","Para o Git funcionar"],1,"É um limite antigo do Windows para o tamanho dos caminhos."],
+["O que NÃO deve ir para o Git?",["O código","O requirements.txt","A pasta .venv e os dados gerados","O README"],2,"O ambiente e os dados se recriam."],
+["Como saber se o venv está ativo?",["Não dá","O terminal mostra (.venv) no começo da linha","O VS Code fecha","O Python avisa por e-mail"],1,"E o conferidor também checa."]
+]},
+
+{id:"pg-2",t:"Passo 2: os dados de origem",min:30,st:["python"],
+body:R`
+Num projeto real, a origem é o sistema da empresa (um SQL Server, um Oracle). Aqui, para todo mundo conseguir fazer, um script **simula** essa origem: cria um banco SQLite com o tamanho diário de seis bancos de dados nos últimos 60 dias.
+
+Crie ‹gerar_dados.py›:
+
+~~~pyx
+"""Simula o sistema de origem: um banco SQLite com o tamanho diário de cada banco de dados.
+
+Rodar de novo não duplica nada e só acrescenta os dias que faltam (até hoje).
+"""
+import argparse
+import random
+import sqlite3
+from datetime import date, timedelta
+from pathlib import Path
+
+PASTA = Path(__file__).parent / "dados"
+INICIO_SERIE = date(2026, 1, 1)
+
+# banco, servidor, tamanho em 01/01/2026 (GB), crescimento por dia (GB), limite (GB)
+BANCOS = [
+    ("ERP_PROD", "SRVSQL01", 200.0, 0.60, 600),
+    ("DW",       "SRVSQL02", 120.0, 0.35, 280),
+    ("RH",       "SRVSQL01",  40.0, 0.05, 100),
+    ("FIN",      "SRVORA01",  70.0, 0.12, 150),
+    ("MES",      "SRVORA01", 150.0, 0.45, 320),
+    ("LAB",      "SRVORA02",   0.5, 0.00,  10),
+]
+
+
+def tamanho(banco, inicial, cresc, dia):
+    rnd = random.Random(f"{banco}-{dia}")          # mesmo banco e dia: sempre o mesmo valor
+    n = (dia - INICIO_SERIE).days
+    return round(inicial + cresc * n + rnd.uniform(-0.3, 0.3), 2)
+
+
+def main():
+    p = argparse.ArgumentParser(description="Gera o banco de origem simulado.")
+    p.add_argument("--dias", type=int, default=60, help="quantos dias de histórico (padrão 60)")
+    args = p.parse_args()
+
+    PASTA.mkdir(exist_ok=True)
+    cn = sqlite3.connect(PASTA / "origem.db")
+    cn.execute("CREATE TABLE IF NOT EXISTS bancos(banco TEXT PRIMARY KEY, servidor TEXT, limite_gb REAL)")
+    cn.execute("CREATE TABLE IF NOT EXISTS medicoes(data TEXT, banco TEXT, gb REAL, PRIMARY KEY (data, banco))")
+    cn.executemany("INSERT OR REPLACE INTO bancos VALUES (?, ?, ?)",
+                   [(b, s, lim) for b, s, _, _, lim in BANCOS])
+
+    hoje = date.today()
+    linhas = []
+    for i in range(args.dias):
+        dia = hoje - timedelta(days=args.dias - 1 - i)
+        for banco, _, inicial, cresc, _ in BANCOS:
+            if banco == "LAB" and dia.toordinal() % 9 == 0:
+                continue                             # um banco que às vezes não reporta
+            linhas.append((dia.isoformat(), banco, tamanho(banco, inicial, cresc, dia)))
+    cn.executemany("INSERT OR IGNORE INTO medicoes VALUES (?, ?, ?)", linhas)
+    cn.commit()
+
+    n, ini, fim = cn.execute("SELECT COUNT(*), MIN(data), MAX(data) FROM medicoes").fetchone()
+    print(f"origem.db: {n} medições, de {ini} a {fim}")
+    cn.close()
+
+
+if __name__ == "__main__":
+    main()
+~~~
+
+Leia antes de rodar. Repare:
+
+- ‹argparse›: o script aceita opções na linha de comando (‹python gerar_dados.py --dias 90›);
+- ‹random.Random(f"{banco}-{dia}")›: o "aleatório" é sempre o mesmo para o mesmo banco e dia, então rodar de novo não muda o passado;
+- ‹INSERT OR IGNORE› com chave primária: rodar duas vezes **não duplica** (idempotência);
+- o banco ‹LAB› às vezes não reporta: vai servir para o teste de qualidade.
+
+~~~sh
+python gerar_dados.py
+python gerar_dados.py
+~~~
+
+As duas execuções devem mostrar o **mesmo** número de medições. Os valores dependem da data em que você roda (os bancos crescem com o tempo), então não estranhe se não forem iguais aos dos exemplos.
+
+## Olhe os dados
+
+Explorar a origem antes de construir é hábito de profissional. Abra um Python interativo (digite ‹python› no terminal) e consulte:
+
+~~~pyx
+import sqlite3
+cn = sqlite3.connect("dados/origem.db")
+print(cn.execute("SELECT * FROM bancos").fetchall())
+print(cn.execute("SELECT banco, MIN(gb), MAX(gb), COUNT(*) FROM medicoes GROUP BY banco").fetchall())
+~~~
+
+(Para sair do Python interativo: ‹exit()›.) Se preferir uma tela, o programa gratuito **DB Browser for SQLite** abre o arquivo ‹origem.db›.
+
+Confira com ‹python conferir.py› e faça o commit do passo 2.
+`,
+faca:[
+"Criar e rodar o ‹gerar_dados.py› duas vezes, com o mesmo número de medições nas duas",
+"Consultar a origem pelo Python interativo (ou pelo DB Browser for SQLite)",
+"Descobrir, com uma consulta, em quais dias o banco LAB não reportou",
+"‹python conferir.py› mostra o passo 2 ok; commit feito"
+],
+q:[
+["Por que rodar o gerar_dados.py duas vezes não duplica as medições?",["Sorte","A chave primária (data, banco) com INSERT OR IGNORE","O SQLite não deixa gravar","Porque apaga tudo antes"],1,"É uma carga idempotente."],
+["Para que serve o argparse?",["Desenhar gráficos","Receber opções da linha de comando","Ler Parquet","Conectar no banco"],1,"Ex.: ‹--dias 90›."],
+["Antes de construir o pipeline, vale:",["Nada","Explorar a origem com consultas","Apagar a origem","Criar o painel"],1,"Conhecer os dados evita surpresas depois."]
+]},
+
+{id:"pg-3",t:"Passo 3: extração para a bronze",min:45,st:["pandas","logging","pathlib"],
+body:R`
+A extração copia os dados da origem para o lake **sem transformar nada**: é a camada bronze. Um dia por pasta, em Parquet, e com log.
+
+Crie ‹extrair.py›:
+
+~~~pyx
+"""Extração: copia as medições da origem para a camada bronze, uma pasta por dia.
+
+Idempotente: extrair o mesmo dia de novo substitui a pasta daquele dia.
+Uso:  python extrair.py                      (hoje)
+      python extrair.py --dia 2026-12-02
+      python extrair.py --desde 2026-10-01     (backfill até hoje)
+"""
+import argparse
+import logging
+import shutil
+import sqlite3
+from datetime import date, timedelta
+from pathlib import Path
+
+import pandas as pd
+
+BASE = Path(__file__).parent
+ORIGEM = BASE / "dados" / "origem.db"
+BRONZE = BASE / "dados" / "bronze" / "medicoes"
+
+(BASE / "logs").mkdir(exist_ok=True)
+logging.basicConfig(filename=BASE / "logs" / "pipeline.log", level=logging.INFO, encoding="utf-8",
+                    format="%(asctime)s %(levelname)-7s extrair     %(message)s")
+
+
+def extrair_dia(cn, dia):
+    """Grava em bronze/medicoes/data=DIA/ as medições do dia. Devolve quantas linhas."""
+    df = pd.read_sql("SELECT banco, gb FROM medicoes WHERE data = ?", cn, params=(dia,))
+    destino = BRONZE / f"data={dia}"
+    if destino.exists():
+        shutil.rmtree(destino)                       # reprocessar substitui o dia inteiro
+    if df.empty:
+        logging.warning("%s: nenhuma medição na origem", dia)
+        return 0
+    destino.mkdir(parents=True)
+    df.to_parquet(destino / "parte-0.parquet", index=False)
+    logging.info("%s: %d linhas", dia, len(df))
+    return len(df)
+
+
+def main():
+    p = argparse.ArgumentParser(description="Extrai da origem para a bronze.")
+    p.add_argument("--dia", default=date.today().isoformat(), help="último dia (AAAA-MM-DD), padrão hoje")
+    p.add_argument("--desde", help="primeiro dia, para extrair um período (backfill)")
+    a = p.parse_args()
+
+    fim = date.fromisoformat(a.dia)
+    dia = date.fromisoformat(a.desde) if a.desde else fim
+    total = 0
+    cn = sqlite3.connect(ORIGEM)
+    try:
+        while dia <= fim:
+            total += extrair_dia(cn, dia.isoformat())
+            dia += timedelta(days=1)
+    finally:
+        cn.close()
+    print(f"bronze: {total} linhas extraídas")
+
+
+if __name__ == "__main__":
+    main()
+~~~
+
+O que olhar com atenção:
+
+- ‹extrair_dia› apaga a pasta do dia antes de gravar: extrair o mesmo dia de novo **substitui**, nunca duplica;
+- o dia é um **parâmetro** (‹--dia›), não "hoje" escondido no código: dá para reprocessar qualquer dia;
+- ‹--desde› faz o **backfill**: carrega o histórico de uma vez;
+- o log vai para ‹logs/pipeline.log›, com data e hora.
+
+## Rodando
+
+Primeiro o histórico (troque pela data de 59 dias atrás):
+
+~~~sh
+python extrair.py --desde 2026-10-05
+~~~
+
+Depois, o dia de hoje (é o que vai rodar todo dia):
+
+~~~sh
+python extrair.py
+~~~
+
+Olhe o resultado: a pasta ‹dados/bronze/medicoes› deve ter uma subpasta ‹data=AAAA-MM-DD› por dia, e o log, uma linha por dia extraído.
+
+~~~sh
+dir dados\bronze\medicoes
+type logs\pipeline.log
+~~~
+
+(No Linux/Mac: ‹ls› e ‹cat›.)
+
+## Prove a idempotência
+
+Rode ‹python extrair.py› três vezes seguidas. A pasta de hoje continua com **um** arquivo, e o total de linhas não muda. Esse teste simples é o que separa um pipeline confiável de um que duplica dado na primeira falha.
+
+> Desafio do passo: rode ‹python extrair.py --dia 2020-01-01›. O que aparece no log? O que deveria acontecer se a origem estivesse fora do ar? (Dica: experimente renomear o ‹origem.db› e rodar.)
+`,
+faca:[
+"Criar o ‹extrair.py› e rodar o backfill com ‹--desde›",
+"Ver as pastas ‹data=...› e as linhas no ‹logs/pipeline.log›",
+"Rodar ‹python extrair.py› três vezes e confirmar que nada duplicou",
+"Testar um dia sem dados e ver o WARNING no log",
+"‹python conferir.py› mostra o passo 3 ok; commit feito"
+],
+q:[
+["Por que a extração apaga a pasta do dia antes de gravar?",["Para economizar espaço","Para ser idempotente: reprocessar substitui em vez de duplicar","Por segurança","Não precisa"],1,"Rodar uma ou dez vezes dá o mesmo resultado."],
+["O que é o backfill?",["Apagar o histórico","Carregar de uma vez os dias passados","Um tipo de log","Um erro"],1,"Aqui, ‹--desde›."],
+["Por que o dia é um parâmetro e não sempre 'hoje'?",["Estilo","Para poder reprocessar qualquer dia com o mesmo resultado","O Python exige","Para ficar mais rápido"],1,"É o mesmo princípio do Airflow."]
+]},
+
+{id:"pg-4",t:"Passo 4: prata, ouro e qualidade",min:60,st:["pandas","numpy"],
+prep:R`import pandas as pd
+`,
+body:R`
+Agora a transformação: ler toda a bronze, **limpar** (prata), **testar a qualidade** e **resumir** por banco (ouro). O coração é a função ‹resumo›, que calcula para cada banco:
+
+- ‹gb›: o tamanho mais recente;
+- ‹cresc_dia›: quanto cresceu por dia, na média das últimas 2 semanas;
+- ‹pct_uso›: o percentual do limite;
+- ‹dias_ate_encher›: em quantos dias chega ao limite, nesse ritmo;
+- ‹status›: ‹CRITICO› (90% ou mais), ‹ALERTA› (80% ou mais, ou enche em até 30 dias) ou ‹OK›.
+
+Antes de criar o arquivo, entenda a lógica fazendo uma versão menor dela no exercício abaixo, aqui na página. Depois, no seu PC, você cria o arquivo completo.
+
+## O arquivo completo
+
+Crie ‹transformar.py›:
+
+~~~pyx
+"""Transformação: bronze -> prata (limpa) -> ouro (resumo por banco), com testes de qualidade.
+
+Uso:  python transformar.py
+"""
+import logging
+import sqlite3
+import sys
+from datetime import date, timedelta
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+BASE = Path(__file__).parent
+DADOS = BASE / "dados"
+
+(BASE / "logs").mkdir(exist_ok=True)
+logging.basicConfig(filename=BASE / "logs" / "pipeline.log", level=logging.INFO, encoding="utf-8",
+                    format="%(asctime)s %(levelname)-7s transformar %(message)s")
+
+
+def limpar(bruto):
+    """Bronze -> prata: tipos certos, nomes padronizados, sem inválidos e sem duplicatas."""
+    df = bruto.copy()
+    df["data"] = pd.to_datetime(df["data"].astype(str))
+    df["banco"] = df["banco"].astype(str).str.strip().str.upper()
+    df["gb"] = pd.to_numeric(df["gb"], errors="coerce")
+    df = df[df["gb"].notna() & (df["gb"] >= 0)]
+    df = df.drop_duplicates(["data", "banco"], keep="last")
+    return df.sort_values(["banco", "data"]).reset_index(drop=True)[["data", "banco", "gb"]]
+
+
+def resumo(prata, bancos, janela=14):
+    """Prata -> ouro: tamanho atual, crescimento por dia, uso do limite e status de cada banco."""
+    linhas = []
+    for banco, g in prata.groupby("banco"):
+        g = g.sort_values("data").tail(janela)
+        atual = g["gb"].iloc[-1]
+        dias = (g["data"].iloc[-1] - g["data"].iloc[0]).days
+        cresc = (atual - g["gb"].iloc[0]) / dias if dias > 0 else 0.0
+        linhas.append({"banco": banco, "ultima_data": g["data"].iloc[-1], "gb": atual,
+                       "cresc_dia": round(cresc, 3)})
+    r = pd.DataFrame(linhas).merge(bancos, on="banco", how="left")
+    r["pct_uso"] = (100 * r["gb"] / r["limite_gb"]).round(1)
+    livre = r["limite_gb"] - r["gb"]
+    r["dias_ate_encher"] = np.where(r["cresc_dia"] > 0, np.maximum(np.floor(livre / r["cresc_dia"]), 0), np.nan)
+    r["status"] = np.select(
+        [r["pct_uso"] >= 90, (r["pct_uso"] >= 80) | (r["dias_ate_encher"] <= 30)],
+        ["CRITICO", "ALERTA"], default="OK")
+    return r.sort_values("pct_uso", ascending=False).reset_index(drop=True)
+
+
+def checar(prata, hoje):
+    """Testes de qualidade. Devolve (erros, avisos)."""
+    erros, avisos = [], []
+    if prata.empty:
+        return ["prata vazia"], avisos
+    if prata.duplicated(["data", "banco"]).any():
+        erros.append("medições duplicadas (data, banco)")
+    if prata["data"].max() < pd.Timestamp(hoje - timedelta(days=1)):
+        erros.append(f"dados velhos: última data {prata['data'].max():%Y-%m-%d}")
+    ultimo = prata[prata["data"] == prata["data"].max()]
+    faltando = sorted(set(prata["banco"]) - set(ultimo["banco"]))
+    if faltando:
+        avisos.append(f"sem medição no último dia: {', '.join(faltando)}")
+    return erros, avisos
+
+
+def main():
+    bruto = pd.read_parquet(DADOS / "bronze" / "medicoes")
+    with sqlite3.connect(DADOS / "origem.db") as cn:
+        bancos = pd.read_sql("SELECT banco, servidor, limite_gb FROM bancos", cn)
+
+    prata = limpar(bruto)
+    erros, avisos = checar(prata, date.today())
+    for a in avisos:
+        logging.warning("qualidade: %s", a)
+    if erros:
+        for e in erros:
+            logging.error("qualidade: %s", e)
+        print("FALHA na qualidade:", "; ".join(erros))
+        sys.exit(1)
+    logging.info("qualidade: ok (%d avisos)", len(avisos))
+
+    ouro = resumo(prata, bancos)
+    (DADOS / "prata").mkdir(parents=True, exist_ok=True)
+    (DADOS / "ouro").mkdir(parents=True, exist_ok=True)
+    prata.to_parquet(DADOS / "prata" / "medicoes.parquet", index=False)
+    ouro.to_parquet(DADOS / "ouro" / "resumo.parquet", index=False)
+    logging.info("prata: %d linhas | ouro: %d bancos", len(prata), len(ouro))
+    print(f"prata: {len(prata)} linhas | ouro: {len(ouro)} bancos")
+    print(ouro[["banco", "gb", "pct_uso", "cresc_dia", "dias_ate_encher", "status"]].to_string(index=False))
+
+
+if __name__ == "__main__":
+    main()
+~~~
+
+Repare nas três funções separadas (‹limpar›, ‹resumo›, ‹checar›) e no ‹main› que só as chama: é isso que vai permitir testar cada uma no passo 5. E no ‹sys.exit(1)› quando a qualidade falha: o pipeline **para** em vez de publicar um painel com dado errado.
+
+~~~sh
+python transformar.py
+~~~
+
+A saída mostra o resumo. Abra o ‹logs/pipeline.log›: deve ter um aviso sobre o banco LAB (que às vezes não reporta) e a linha "qualidade: ok".
+
+> Experimente quebrar a qualidade de propósito: apague as pastas dos últimos 3 dias da bronze e rode o ‹transformar.py›. Ele deve falhar com "dados velhos". Depois rode o ‹extrair.py --desde› de novo para consertar.
+`,
+ex:{mode:"py",
+enun:R`
+Escreva uma versão simples de ‹resumo(prata, bancos)›. ‹prata› tem as colunas ‹data› (datetime), ‹banco› e ‹gb›; ‹bancos› tem ‹banco› e ‹limite_gb›. Devolva um DataFrame com uma linha por banco e as colunas ‹banco›, ‹gb› (o mais recente), ‹cresc_dia› (diferença entre o último e o primeiro valor, dividida pelo número de dias entre eles; 0 se for o mesmo dia), ‹pct_uso› (arredondado a 1 casa) e ‹status› (‹"CRITICO"› se pct_uso >= 90, ‹"ALERTA"› se >= 80, senão ‹"OK"›).
+`,
+start:R`import numpy as np
+import pandas as pd
+
+def resumo(prata, bancos):
+    linhas = []
+    for banco, g in prata.groupby("banco"):
+        g = g.sort_values("data")
+        # complete: atual, dias, cresc
+        pass
+    r = pd.DataFrame(linhas)
+    # junte com bancos, calcule pct_uso e status
+    return r
+
+
+prata = pd.DataFrame({
+    "data": pd.to_datetime(["2026-12-01", "2026-12-11"] * 3),
+    "banco": ["A", "A", "B", "B", "C", "C"],
+    "gb": [80.0, 90.0, 10.0, 10.0, 70.0, 82.0],
+})
+bancos = pd.DataFrame({"banco": ["A", "B", "C"], "limite_gb": [100, 100, 100]})
+print(resumo(prata, bancos))
+`,
+check:R`import pandas as pd
+p = pd.DataFrame({"data": pd.to_datetime(["2026-12-01", "2026-12-11"] * 3), "banco": ["A", "A", "B", "B", "C", "C"], "gb": [80.0, 90.0, 10.0, 10.0, 70.0, 82.0]})
+b = pd.DataFrame({"banco": ["A", "B", "C"], "limite_gb": [100, 100, 100]})
+r = resumo(p, b)
+assert isinstance(r, pd.DataFrame) and len(r) == 3, "Devolva um DataFrame com uma linha por banco."
+for c in ["banco", "gb", "cresc_dia", "pct_uso", "status"]:
+    assert c in r.columns, f"Falta a coluna {c}."
+r = r.set_index("banco")
+assert r.loc["A", "gb"] == 90.0, "gb deve ser o valor mais recente (90 para o banco A)."
+assert r.loc["A", "cresc_dia"] == 1.0, f"A cresceu 10 GB em 10 dias: cresc_dia = 1.0; veio {r.loc['A', 'cresc_dia']}."
+assert r.loc["B", "cresc_dia"] == 0.0, "B não cresceu: cresc_dia = 0.0."
+assert r.loc["A", "status"] == "CRITICO" and r.loc["C", "status"] == "ALERTA" and r.loc["B", "status"] == "OK", f"Status esperados: A CRITICO (90%), C ALERTA (82%), B OK. Vieram {r['status'].to_dict()}."
+um = pd.DataFrame({"data": pd.to_datetime(["2026-12-01"]), "banco": ["A"], "gb": [5.0]})
+assert resumo(um, b).set_index("banco").loc["A", "cresc_dia"] == 0.0, "Com uma medição só (0 dias), cresc_dia deve ser 0."
+`,
+sol:R`import numpy as np
+import pandas as pd
+
+def resumo(prata, bancos):
+    linhas = []
+    for banco, g in prata.groupby("banco"):
+        g = g.sort_values("data")
+        atual = g["gb"].iloc[-1]
+        dias = (g["data"].iloc[-1] - g["data"].iloc[0]).days
+        cresc = (atual - g["gb"].iloc[0]) / dias if dias > 0 else 0.0
+        linhas.append({"banco": banco, "gb": atual, "cresc_dia": cresc})
+    r = pd.DataFrame(linhas).merge(bancos, on="banco", how="left")
+    r["pct_uso"] = (100 * r["gb"] / r["limite_gb"]).round(1)
+    r["status"] = np.select([r["pct_uso"] >= 90, r["pct_uso"] >= 80], ["CRITICO", "ALERTA"], default="OK")
+    return r
+
+
+prata = pd.DataFrame({
+    "data": pd.to_datetime(["2026-12-01", "2026-12-11"] * 3),
+    "banco": ["A", "A", "B", "B", "C", "C"],
+    "gb": [80.0, 90.0, 10.0, 10.0, 70.0, 82.0],
+})
+bancos = pd.DataFrame({"banco": ["A", "B", "C"], "limite_gb": [100, 100, 100]})
+print(resumo(prata, bancos))
+`,
+dica:R`No laço: ‹atual = g["gb"].iloc[-1]›, ‹dias = (g["data"].iloc[-1] - g["data"].iloc[0]).days›. Depois: ‹merge› com ‹bancos›, ‹pct_uso› com ‹.round(1)› e ‹np.select› para o status.`},
+faca:[
+"Fazer o exercício desta página até passar na verificação",
+"Criar o ‹transformar.py› e rodar; conferir o resumo na tela",
+"Achar no ‹logs/pipeline.log› o aviso do banco LAB e a linha de qualidade ok",
+"Quebrar a qualidade de propósito (apagar dias da bronze), ver o erro, e consertar",
+"‹python conferir.py› mostra o passo 4 ok; commit feito"
+],
+q:[
+["Por que o transformar.py para (sys.exit(1)) quando a qualidade falha?",["Para economizar memória","Para não publicar dado errado no painel","Por exigência do pandas","Não deveria parar"],1,"Melhor vermelho do que verde com número errado."],
+["Por que separar limpar, resumo e checar em funções?",["Estilo","Para testar cada uma isoladamente","Para rodar mais rápido","O Python exige"],1,"É o que o passo 5 usa."],
+["O que vai para a camada prata?",["O dado bruto","O dado limpo, tipado e sem duplicatas","O resumo por banco","O painel"],1,"O resumo é o ouro."]
+]},
+
+{id:"pg-5",t:"Passo 5: testes automatizados",min:40,st:["python"],tr:[],
+body:R`
+O ‹transformar.py› funciona hoje. Os testes garantem que ele **continue** funcionando quando você (ou outra pessoa) mexer nele daqui a três meses.
+
+Crie ‹test_transformar.py›, na mesma pasta:
+
+~~~pyx
+import pandas as pd
+
+from transformar import checar, limpar, resumo
+
+
+def test_limpar_padroniza_e_remove_invalidos():
+    bruto = pd.DataFrame({
+        "data": ["2026-12-01", "2026-12-01", "2026-12-01", "2026-12-02"],
+        "banco": [" erp ", "ERP", "DW", "DW"],
+        "gb": [10.0, 11.0, "n/d", -5],
+    })
+    df = limpar(bruto)
+    assert df["banco"].tolist() == ["ERP"]           # DW: 'n/d' e negativo saem
+    assert df["gb"].tolist() == [11.0]               # duplicata: fica a última
+
+
+def test_resumo_status_e_previsao():
+    prata = pd.DataFrame({
+        "data": pd.to_datetime(["2026-12-01", "2026-12-11"] * 2),
+        "banco": ["A", "A", "B", "B"],
+        "gb": [80.0, 90.0, 10.0, 10.0],
+    })
+    bancos = pd.DataFrame({"banco": ["A", "B"], "servidor": ["S1", "S2"], "limite_gb": [100, 100]})
+    r = resumo(prata, bancos).set_index("banco")
+    assert r.loc["A", "cresc_dia"] == 1.0
+    assert r.loc["A", "dias_ate_encher"] == 10
+    assert r.loc["A", "status"] == "CRITICO"         # 90% do limite
+    assert r.loc["B", "status"] == "OK"
+    assert pd.isna(r.loc["B", "dias_ate_encher"])     # não cresce: não enche
+
+
+def test_checar_dados_velhos():
+    prata = pd.DataFrame({"data": pd.to_datetime(["2026-11-01"]), "banco": ["A"], "gb": [1.0]})
+    erros, _ = checar(prata, pd.Timestamp("2026-12-01").date())
+    assert erros and "velhos" in erros[0]
+~~~
+
+Cada teste monta uma tabelinha pequena, com um caso conhecido, e confere o resultado. Rode:
+
+~~~sh
+python -m pytest -q
+~~~
+
+O esperado: ‹3 passed›.
+
+## Veja um teste falhar
+
+O teste só vale se ele **pega o erro**. No ‹transformar.py›, troque ‹r["pct_uso"] >= 90› por ‹r["pct_uso"] > 90› e rode o pytest de novo. Um teste deve falhar, mostrando o valor esperado e o obtido. Desfaça a mudança.
+
+## Escreva o seu
+
+Acrescente pelo menos mais um teste, por exemplo:
+
+- um banco com crescimento que enche em menos de 30 dias deve ficar ‹ALERTA›, mesmo abaixo de 80%;
+- ‹checar› deve avisar quando um banco não tem medição no último dia.
+
+> No VS Code, o ícone de frasco (Testing) na barra lateral encontra os testes e roda um por um, com o botão de depurar. Vale explorar.
+`,
+faca:[
+"Criar o ‹test_transformar.py› e ver ‹3 passed›",
+"Quebrar o código de propósito, ver um teste falhar e desfazer",
+"Escrever pelo menos um teste novo, seu",
+"Rodar os testes pelo painel Testing do VS Code",
+"‹python conferir.py› mostra o passo 5 ok; commit feito"
+],
+q:[
+["O que um teste bom faz?",["Sempre passa","Falha quando o código quebra a regra","Deixa o código mais rápido","Substitui o log"],1,"Se nunca falha, não protege nada."],
+["Por que os testes usam tabelinhas pequenas e não os dados reais?",["Por preguiça","Resultado conhecido e teste rápido e estável","Os dados reais são secretos","O pytest não lê Parquet"],1,"O teste não pode depender do dia em que roda."],
+["Qual comando roda os testes?",["python test.py","python -m pytest","pip test","git test"],1,"O pytest acha os arquivos test_*.py sozinho."]
+]},
+
+{id:"pg-6",t:"Passo 6: o painel",min:40,st:["Streamlit"],
+body:R`
+Hora de mostrar o resultado. O painel lê **só o ouro e a prata** (nunca a origem): é rápido e não pesa no sistema.
+
+Crie ‹painel.py›:
+
+~~~pyx
+"""Painel do monitor de bancos.  Uso: streamlit run painel.py"""
+from pathlib import Path
+
+import pandas as pd
+import streamlit as st
+
+DADOS = Path(__file__).parent / "dados"
+
+st.set_page_config(page_title="Monitor de bancos", layout="wide")
+st.title("Monitor de bancos")
+
+
+@st.cache_data(ttl=300)
+def carregar():
+    ouro = pd.read_parquet(DADOS / "ouro" / "resumo.parquet")
+    prata = pd.read_parquet(DADOS / "prata" / "medicoes.parquet")
+    return ouro, prata
+
+
+ouro, prata = carregar()
+
+servidores = st.sidebar.multiselect("Servidor", sorted(ouro["servidor"].dropna().unique()))
+if servidores:
+    ouro = ouro[ouro["servidor"].isin(servidores)]
+    prata = prata[prata["banco"].isin(ouro["banco"])]
+
+c1, c2, c3, c4 = st.columns(4)
+c1.metric("Bancos", len(ouro))
+c2.metric("Total (GB)", f"{ouro['gb'].sum():,.1f}")
+c3.metric("Em alerta", int((ouro["status"] == "ALERTA").sum()))
+c4.metric("Críticos", int((ouro["status"] == "CRITICO").sum()))
+
+st.subheader("Situação de cada banco")
+st.dataframe(
+    ouro[["banco", "servidor", "gb", "limite_gb", "pct_uso", "cresc_dia", "dias_ate_encher", "status"]],
+    hide_index=True, width="stretch",
+)
+
+st.subheader("Crescimento")
+escolhidos = st.multiselect("Bancos", sorted(prata["banco"].unique()), default=list(ouro["banco"].head(3)))
+if escolhidos:
+    serie = prata[prata["banco"].isin(escolhidos)].pivot_table(index="data", columns="banco", values="gb")
+    st.line_chart(serie)
+
+st.caption(f"Última atualização dos dados: {ouro['ultima_data'].max():%d/%m/%Y}")
+~~~
+
+~~~sh
+streamlit run painel.py
+~~~
+
+O navegador abre em ‹http://localhost:8501›. Teste o filtro de servidor e a escolha de bancos no gráfico. Para parar o painel: ‹Ctrl+C› no terminal.
+
+## Melhore você mesmo
+
+O painel é deliberadamente simples. Escolha uma ou duas melhorias e faça sem guia, consultando a documentação do Streamlit (docs.streamlit.io):
+
+- destacar em vermelho as linhas com status ‹CRITICO›;
+- uma aba (‹st.tabs›) só com os bancos em alerta;
+- um seletor de período para o gráfico;
+- mostrar há quantos dias foi a última medição de cada banco.
+
+> Mudou o ‹painel.py›? O Streamlit mostra "Source file changed" no canto: clique em "Rerun" (ou "Always rerun").
+`,
+faca:[
+"Criar o ‹painel.py› e abrir com ‹streamlit run painel.py›",
+"Testar o filtro de servidor e o gráfico",
+"Fazer pelo menos uma melhoria da lista, sozinho, consultando a documentação",
+"‹python conferir.py› mostra o passo 6 ok; commit feito"
+],
+q:[
+["Por que o painel lê o ouro e não a origem?",["Por estética","É rápido e não pesa no sistema de origem","O Streamlit não lê SQLite","Por segurança apenas"],1,"Cada camada tem o seu consumidor."],
+["Como parar o painel?",["Fechar o navegador","Ctrl+C no terminal","Apagar o arquivo","Reiniciar o PC"],1,"O navegador é só a tela; o servidor roda no terminal."],
+["Onde aprender a fazer uma melhoria nova?",["Só aqui","Na documentação oficial (docs.streamlit.io)","Em lugar nenhum","No log"],1,"Ler documentação é uma habilidade que se treina."]
+]},
+
+{id:"pg-7",t:"Passo 7: automatizar e publicar",min:60,st:["APScheduler"],
+body:R`
+## Um comando para tudo
+
+Crie ‹pipeline.py›, que roda os passos na ordem e para no primeiro erro:
+
+~~~pyx
+"""Roda o pipeline inteiro, na ordem, e para no primeiro erro.  Uso: python pipeline.py"""
+import subprocess
+import sys
+from pathlib import Path
+
+BASE = Path(__file__).parent
+PASSOS = [
+    ["gerar_dados.py"],        # no mundo real, este passo não existe: a origem é o sistema
+    ["extrair.py"],
+    ["transformar.py"],
+]
+
+for passo in PASSOS:
+    print(f"==> {' '.join(passo)}")
+    r = subprocess.run([sys.executable, *passo], cwd=BASE)
+    if r.returncode != 0:
+        print(f"Pipeline parou em {passo[0]} (código {r.returncode}). Veja logs/pipeline.log")
+        sys.exit(r.returncode)
+print("Pipeline concluído.")
+~~~
+
+~~~sh
+python pipeline.py
+~~~
+
+## Rodar sozinho todo dia
+
+No Windows, crie uma tarefa no **Agendador de Tarefas** (ou pelo terminal, ajustando o caminho):
+
+~~~sh
+schtasks /Create /TN "Monitor de bancos" /SC DAILY /ST 07:00 /TR "C:\projetos\monitor-bancos\.venv\Scripts\python.exe C:\projetos\monitor-bancos\pipeline.py"
+~~~
+
+Repare: o Python **do venv** e caminhos completos. Para testar sem esperar o dia seguinte, clique com o direito na tarefa → Executar, e confira o ‹logs/pipeline.log›. No Linux, a mesma linha vai no ‹crontab -e›.
+
+## README: a vitrine
+
+O ‹README.md› é a primeira coisa que alguém vê no GitHub. Escreva com as suas palavras; use este esqueleto:
+
+~~~txt
+# Monitor de bancos de dados
+
+Coleta diariamente o tamanho de cada banco, guarda o histórico em camadas
+(bronze, prata e ouro em Parquet), calcula o crescimento, prevê quando
+cada banco atinge o limite e mostra tudo num painel.
+
+## Arquitetura
+(cole aqui um desenho: origem -> bronze -> prata -> ouro -> painel)
+
+## Como rodar
+    python -m venv .venv
+    .venv\Scripts\activate
+    python -m pip install -r requirements.txt
+    python pipeline.py
+    streamlit run painel.py
+
+## Decisões
+- Extração idempotente por dia (reprocessar substitui o dia).
+- Testes de qualidade param o pipeline antes de publicar dado errado.
+- ...
+
+## O que eu faria com mais tempo
+- ...
+~~~
+
+## Publicar no GitHub
+
+1. Em github.com, **New repository** → nome ‹monitor-bancos›, sem README (você já tem).
+2. No terminal:
+
+~~~sh
+git add .
+git commit -m "Passo 7: pipeline, agendamento e README"
+git branch -M main
+git remote add origin https://github.com/SEU_USUARIO/monitor-bancos.git
+git push -u origin main
+~~~
+
+3. Abra o repositório no navegador e confira se o README aparece bonito. Tire um print do painel e coloque no README (‹![painel](painel.png)›).
+
+Rode ‹python conferir.py› uma última vez: os 7 passos devem estar ‹[ok]›.
+
+> Este repositório já é um projeto de portfólio. Mas o que vai impressionar de verdade é a próxima aula: o que você fizer **sem guia**.
+`,
+faca:[
+"Criar o ‹pipeline.py› e rodar o pipeline inteiro com um comando",
+"Agendar no Agendador de Tarefas (ou cron) e confirmar uma execução pelo log",
+"Escrever o README com as suas palavras, com desenho da arquitetura e print do painel",
+"Publicar no GitHub e conferir a página do repositório",
+"‹python conferir.py› mostra os 7 passos ok"
+],
+q:[
+["No agendador, qual Python usar?",["O do sistema","O python.exe de dentro do .venv do projeto","Qualquer um","O da Microsoft Store"],1,"É ele que tem as bibliotecas do projeto."],
+["O que o README precisa responder primeiro?",["A sua biografia","Qual problema o projeto resolve","A versão do Python","Nada"],1,"Depois: arquitetura, como rodar e decisões."],
+["Por que a pasta dados/ não vai para o GitHub?",["É secreta","Os dados se recriam com o pipeline, e repositório não é lugar de dados","O GitHub não aceita Parquet","Por tamanho apenas"],1,"Código no Git; dados no lake."]
+]},
+
+{id:"pg-8",t:"Agora sem guia: desafios",min:15,
+body:R`
+Você construiu um pipeline completo seguindo o guia. A próxima etapa é a que mais ensina: **fazer sem ninguém dizer como**. Escolha um desafio, pesquise, erre, corrija. É assim no trabalho, e é assim que o conhecimento vira seu.
+
+As aulas da plataforma continuam aqui para consulta, mas tente primeiro a documentação oficial de cada ferramenta: ler documentação é uma das habilidades mais valiosas da profissão.
+
+## Desafios, do mais próximo ao mais longe
+
+1. **Origem de verdade.** Troque o ‹gerar_dados.py› por uma extração do seu SQL Server ou Oracle (‹sys.master_files›, ‹dba_segments›) com pyodbc ou oracledb. Senha fora do código.
+2. **Alerta.** Quando um banco ficar ‹CRITICO›, mande um e-mail ou uma mensagem no Teams (webhook).
+3. **DuckDB.** Reescreva o ‹transformar.py› em SQL com DuckDB lendo a bronze direto. Compare a legibilidade.
+4. **Docker.** Um ‹Dockerfile› e um ‹docker-compose.yml› que sobem o pipeline e o painel.
+5. **CI.** Um workflow do GitHub Actions que roda o pytest a cada push.
+6. **dbt.** Faça as camadas prata e ouro como modelos dbt (com o adaptador DuckDB), com testes em YAML.
+7. **Airflow.** Uma DAG com as tarefas extrair → transformar, com retries, rodando no Airflow em Docker.
+8. **Iceberg.** Grave a prata como tabela Iceberg (pyiceberg) e consulte pelo Trino.
+9. **Nuvem.** A bronze num bucket S3 ou ADLS, com a infraestrutura criada por Terraform.
+
+Cada desafio vira um commit (ou uma branch com pull request) no seu repositório. Ao fim de alguns, o seu GitHub conta a história de alguém que sabe construir pipelines, não só alguém que fez cursos.
+
+## E um projeto seu
+
+Por fim, o mais importante: pense num problema **do seu trabalho** (ou da sua vida) que envolva dados repetitivos, e faça o projeto inteiro do zero, sem copiar a estrutura deste. Use este como referência só quando travar. Esse é o projeto que você vai contar na entrevista.
+
+> Lembre: esta plataforma foi um guia. O aprendizado de verdade acontece no seu computador, com as ferramentas, os erros e as soluções que você mesmo encontrou.
+`,
+faca:[
+"Escolher e concluir pelo menos dois desafios da lista, sem guia",
+"Definir um projeto seu, com um problema real",
+"Construir o projeto seu do zero e publicar no GitHub com README",
+"Contar o projeto em voz alta como numa entrevista: problema, arquitetura, decisões e o que faria diferente"
+],
+q:[
+["Qual a melhor forma de fazer os desafios?",["Copiar soluções prontas","Pesquisar na documentação, errar e corrigir sozinho","Pular","Esperar uma aula"],1,"É o que transforma conhecimento em habilidade."],
+["O que mais impressiona num portfólio?",["Muitos certificados","Projetos próprios, resolvendo problemas reais, bem documentados","Um repositório com tudo copiado","Nenhum"],1,"E saber contar as decisões."]
+]}
+]});
+}

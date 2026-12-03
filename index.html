@@ -374,7 +374,8 @@ ul.res span{color:var(--mute)}
 .abody{margin-top:22px;font-size:16.5px;line-height:1.65}
 .abody p,.aenun p{color:#dbe2eb;max-width:74ch}
 .abody h4{font-size:20px;margin:30px 0 10px}
-.abody ul{padding-left:22px;margin:0 0 14px;color:#dbe2eb;max-width:72ch}.abody li{margin:4px 0}
+.abody ul,.abody ol{padding-left:22px;margin:0 0 14px;color:#dbe2eb;max-width:72ch}.abody li{margin:4px 0}.abody ol li::marker{color:var(--c);font-weight:800}
+.acode .bar span{flex:1}.acode .bar em.off{margin-right:8px}
 .abody p code,.abody li code,.aenun code,.sqlnote code,.aqq code,.qexp code,.atab code,.afaca code{background:#1b2331;border:1px solid var(--rule);border-radius:5px;padding:0 5px;font-size:.88em;color:#ffd166}
 .abody .win,.aenun .win{margin:14px 0 18px}
 .acode pre{min-height:0!important;white-space:pre;overflow-x:auto}
@@ -487,6 +488,7 @@ a.alink:hover{background:color-mix(in srgb,var(--green) 18%,transparent)}
     <div>
       <h2>Aulas</h2>
       <p class="lead">Estude aqui mesmo, sem abrir outro site: cada aula tem a explicação, exemplos que rodam Python de verdade no navegador, um exercício com correção automática e perguntas de fixação. Concluir uma aula marca a estação no mapa e o tópico na trilha da carreira.</p>
+      <p class="note" style="max-width:72ch;margin:0">A plataforma é um <b>guia</b>. Quem aprende de verdade pratica fora dela, no próprio computador, com as ferramentas reais: por isso o <a href="#aula-pg-0">Projeto-guia</a> e os checklists "No seu PC". Quanto mais você fizer lá fora, mais aprende.</p>
     </div>
     <div class="studied"><b id="aprog"></b><small><span id="apy" data-s="">Python: carrega ao rodar o primeiro exemplo</span></small><div class="sbar"><i id="aprogbar"></i></div><button class="btn run" id="acont" hidden style="margin-top:10px"></button></div>
   </div>
@@ -2054,6 +2056,7 @@ window.MAPA={
 <script src="aulas/m2-pandas.js"></script>
 <script src="aulas/m3-bancos.js"></script>
 <script src="aulas/m3b-telas.js"></script>
+<script src="aulas/m3c-projeto.js"></script>
 <script src="aulas/m4-sql.js"></script>
 <script src="aulas/m5-pipelines.js"></script>
 <script src="aulas/m6-ferramentas.js"></script>
