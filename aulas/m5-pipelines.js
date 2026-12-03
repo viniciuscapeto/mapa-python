@@ -1,6 +1,18 @@
 {
 const R=String.raw;
 const A=window.AULAS=window.AULAS||[];
+/* arquivos Parquet de verdade no disco virtual: producao.parquet e lake/producao/data=AAAA-MM-DD/ */
+const PQ=R`import pyarrow as _pa, pyarrow.parquet as _pq
+_ton = [410.5, 402.0, 398.2, 415.7, 405.1, 388.4, 420.3, 411.9,
+        380.0, 395.2, 401.3, 377.8, 390.6, 399.9, 372.4, 385.0,
+        330.2, 325.0, 318.7, 340.1, 0.0, 210.5, 335.8, 329.4]
+_linhas = [l for l in ("LF1", "LF2", "RHF") for _ in range(8)]
+_datas = [f"2026-12-0{d}" for _ in range(3) for d in (1, 1, 2, 2, 3, 3, 4, 4)]
+_turnos = ["A", "B"] * 12
+_tab = _pa.table({"data": _datas, "linha": _linhas, "turno": _turnos, "toneladas": _ton})
+_pq.write_table(_tab, "producao.parquet")
+_pq.write_to_dataset(_tab, "lake/producao", partition_cols=["data"])
+`;
 
 A.push({
 id:"pl",t:"Pipelines e orquestração",c:"var(--green)",fase:"Trilha · fase 3",
@@ -579,6 +591,425 @@ q:[
 ["Em dbt, o que é um modelo?",["Uma tabela criada à mão","Um arquivo .sql com um SELECT","Um diagrama","Um teste"],1,"O dbt transforma o SELECT em view ou tabela."],
 ["Para que serve o ‹ref()›?",["Comentário","Referenciar outro modelo e registrar a dependência","Criar índice","Chamar Python"],1,"Com os refs, o dbt monta o DAG de execução."],
 ["Qual comando roda modelos e testes na ordem do DAG?",["dbt run","dbt test","dbt build","dbt docs"],2,"‹build› constrói e testa cada modelo antes de seguir para os dependentes."]
+]},
+
+{id:"pl-6",t:"Retries e backoff: falhar bem",min:25,st:["requests","APScheduler"],tr:["c22"],
+body:R`
+Em produção, falhas **passageiras** são rotina: o banco reiniciou, a rede piscou, a API devolveu 503 por um minuto. Um pipeline maduro distingue dois tipos de erro:
+
+| Tipo | Exemplos | O que fazer |
+| **transitório** | timeout, conexão recusada, 429/503, deadlock | tentar de novo, esperando um pouco |
+| **permanente** | senha errada, tabela não existe, dado inválido, bug | falhar na hora e avisar: tentar de novo só atrasa |
+
+## Backoff exponencial
+
+Tentar de novo **imediatamente** costuma dar o mesmo erro e ainda piora a situação (centenas de clientes martelando um serviço que está voltando). O padrão é esperar cada vez mais: 1 s, 2 s, 4 s, 8 s… e, de preferência, com um pouco de aleatoriedade (**jitter**) para os clientes não voltarem todos juntos.
+
+~~~py
+import random
+
+base, fator = 1.0, 2.0
+for tentativa in range(5):
+    espera = base * fator ** tentativa
+    com_jitter = random.uniform(0, espera)       # "full jitter"
+    print(f"tentativa {tentativa + 1}: espera até {espera:.0f} s (sorteado: {com_jitter:.1f} s)")
+~~~
+
+## Um retry na mão
+
+~~~py
+import time
+
+class Transitorio(Exception):
+    pass
+
+chamadas = {"n": 0}
+def coletar():
+    chamadas["n"] += 1
+    if chamadas["n"] < 3:
+        raise Transitorio(f"timeout na tentativa {chamadas['n']}")
+    return "dados ok"
+
+for tentativa in range(1, 5):
+    try:
+        print(coletar())
+        break
+    except Transitorio as e:
+        print("falhou:", e, "| tentando de novo")
+        time.sleep(0.1 * 2 ** tentativa)      # curto só para o exemplo
+~~~
+
+Na vida real, use uma biblioteca: o **tenacity** (‹@retry(stop=stop_after_attempt(5), wait=wait_exponential(max=60), retry=retry_if_exception_type(TimeoutError))›), ou os ‹retries› e ‹retry_exponential_backoff=True› das tasks do Airflow.
+
+## Retry só é seguro se a tarefa for idempotente
+
+Se a carga falhou **depois** de gravar metade, tentar de novo duplica, a não ser que ela seja idempotente (aula de idempotência). Retry e idempotência andam juntos, sempre.
+
+> Depois da última tentativa, **deixe o erro subir**. Engolir a exceção ("tentei 3 vezes, deixa pra lá") faz o pipeline aparecer verde com dado faltando.
+`,
+ex:{mode:"py",
+enun:R`
+Escreva ‹com_retry(func, tentativas=3, espera=1.0, fator=2.0, erros=(ConnectionError, TimeoutError), dormir=time.sleep)›:
+
+- chama ‹func()› e devolve o resultado se der certo;
+- se ‹func› levantar um erro **da lista** ‹erros›, chama ‹dormir(segundos)› e tenta de novo; a espera da 1ª nova tentativa é ‹espera›, depois multiplica por ‹fator› (1, 2, 4…);
+- se acabar as tentativas, **relança** o último erro (sem dormir depois da última);
+- qualquer outro erro sobe **na hora**, sem tentar de novo.
+
+O parâmetro ‹dormir› existe para o teste não esperar de verdade.
+`,
+start:R`import time
+
+def com_retry(func, tentativas=3, espera=1.0, fator=2.0,
+              erros=(ConnectionError, TimeoutError), dormir=time.sleep):
+    pass
+
+
+# teste rápido: falha 2 vezes e depois funciona
+estado = {"n": 0}
+def instavel():
+    estado["n"] += 1
+    if estado["n"] < 3:
+        raise ConnectionError("banco fora")
+    return "ok"
+
+esperas = []
+print(com_retry(instavel, dormir=esperas.append), esperas)
+`,
+check:R`def fabrica(falhas, erro=ConnectionError):
+    st = {"n": 0}
+    def f():
+        st["n"] += 1
+        if st["n"] <= falhas:
+            raise erro("falha")
+        return "ok"
+    return f, st
+f, st = fabrica(2); dorm = []
+assert com_retry(f, dormir=dorm.append) == "ok", "Depois de 2 falhas, a 3ª tentativa deveria devolver 'ok'."
+assert dorm == [1.0, 2.0], f"As esperas deveriam ser [1.0, 2.0]; foram {dorm}."
+f, st = fabrica(0); dorm = []
+assert com_retry(f, dormir=dorm.append) == "ok" and dorm == [], "Sem falha, não deve dormir."
+f, st = fabrica(5); dorm = []
+try:
+    com_retry(f, tentativas=3, dormir=dorm.append)
+    assert False, "Com 3 tentativas falhando, o erro deveria ser relançado."
+except ConnectionError:
+    pass
+assert st["n"] == 3, f"Deveria tentar exatamente 3 vezes; tentou {st['n']}."
+assert dorm == [1.0, 2.0], f"Não durma depois da última tentativa: esperado [1.0, 2.0], foi {dorm}."
+f, st = fabrica(5, ValueError); dorm = []
+try:
+    com_retry(f, dormir=dorm.append)
+    assert False, "ValueError não está na lista de erros: deveria subir na hora."
+except ValueError:
+    pass
+assert st["n"] == 1 and dorm == [], "Erro permanente (fora da lista) não pode ser tentado de novo."
+f, st = fabrica(3, TimeoutError); dorm = []
+assert com_retry(f, tentativas=4, espera=0.5, fator=3, dormir=dorm.append) == "ok" and dorm == [0.5, 1.5, 4.5], f"Com espera=0.5 e fator=3, as esperas seriam [0.5, 1.5, 4.5]; foram {dorm}."
+`,
+sol:R`import time
+
+def com_retry(func, tentativas=3, espera=1.0, fator=2.0,
+              erros=(ConnectionError, TimeoutError), dormir=time.sleep):
+    for i in range(tentativas):
+        try:
+            return func()
+        except erros:
+            if i == tentativas - 1:
+                raise                       # acabaram as tentativas
+            dormir(espera * fator ** i)
+
+
+estado = {"n": 0}
+def instavel():
+    estado["n"] += 1
+    if estado["n"] < 3:
+        raise ConnectionError("banco fora")
+    return "ok"
+
+esperas = []
+print(com_retry(instavel, dormir=esperas.append), esperas)
+`,
+dica:R`‹for i in range(tentativas):› com ‹try: return func()› e ‹except erros:›. Dentro do except: se ‹i == tentativas - 1›, ‹raise›; senão, ‹dormir(espera * fator ** i)›. Erros fora da tupla nem entram no except.`},
+q:[
+["Qual destes erros vale tentar de novo?",["Senha inválida","Tabela não existe","Timeout de conexão","Divisão por zero"],2,"Erros transitórios passam sozinhos; os permanentes, não."],
+["Para que serve o jitter?",["Deixar mais rápido","Evitar que todos os clientes tentem de novo no mesmo instante","Contar as tentativas","Nada"],1,"Espalha as novas tentativas no tempo."],
+["O que fazer depois da última tentativa falhar?",["Ignorar","Deixar o erro subir para o orquestrador marcar falha","Tentar para sempre","Gravar dado vazio"],1,"Pipeline verde com dado faltando é pior que vermelho."]
+]},
+
+{id:"pl-7",t:"Observabilidade: o pipeline que avisa antes",min:25,tr:["c24"],
+body:R`
+"Rodou sem erro" não é o mesmo que "deu certo". O job pode terminar verde trazendo 12 linhas em vez de 50 mil, ou levar 3 horas em vez de 20 minutos. **Observabilidade de dados** é registrar números de cada execução e comparar com o normal, para o alerta chegar **antes** de alguém reclamar do relatório.
+
+## O que registrar em toda execução
+
+| Métrica | Pergunta que responde |
+| início, fim, **duração** | está ficando lento? |
+| **linhas** lidas e gravadas | chegou o volume normal? |
+| maior data / maior ‹alterado_em› | o dado está fresco? |
+| resultado dos testes de qualidade | o dado está certo? |
+| status e mensagem de erro | o que falhou? |
+
+Guarde numa tabela ‹execucoes(pipeline, inicio, fim, linhas, status, ...)›: é o seu ‹msdb.dbo.backupset› dos pipelines.
+
+## Comparar com o normal, não com número fixo
+
+Um limite fixo ("menos de 1000 linhas é erro") envelhece mal. Compare com a **mediana** das últimas execuções: ela não é distorcida por um dia atípico, como a média seria.
+
+~~~py
+from statistics import median, mean
+
+linhas = [50120, 49870, 51200, 50500, 2000, 50900, 49700]   # um dia ruim no meio
+print("média  :", round(mean(linhas)))
+print("mediana:", median(linhas))
+hoje = 18000
+print(f"hoje = {hoje / median(linhas):.0%} do normal")
+~~~
+
+## Os sinais que mais pegam problema
+
+- **volume** abaixo de uma fração da mediana (ou zero);
+- **duração** muito acima da mediana (bloqueio, plano de execução ruim, volume dobrado);
+- **frescor**: a última data não andou;
+- **taxa de falha** de testes subindo.
+
+## Alerta que funciona
+
+- vai para onde as pessoas olham (Teams, e-mail do time), com **o que** falhou, **quanto** e um link;
+- tem dono: cada pipeline com um responsável;
+- é raro: alerta que dispara todo dia é ignorado no terceiro. Ajuste os limites até só tocar quando importa.
+
+> Ferramentas: Airflow (callbacks ‹on_failure_callback› e SLAs), Grafana sobre a tabela de execuções, e os testes do dbt com ‹store_failures›. Como DBA, você já conhece o padrão: é o mesmo de monitorar jobs do Agent e crescimento de base.
+`,
+ex:{mode:"py",
+enun:R`
+Escreva ‹alertas(historico, ultimas=7)›. ‹historico› é uma lista de dicionários ‹{"dia", "linhas", "duracao_s"}› em ordem cronológica; o **último** item é a execução de hoje. Compare hoje com a **mediana** das ‹ultimas› execuções anteriores (ou de todas as anteriores, se houver menos) e devolva uma lista com, nesta ordem:
+
+- ‹"sem dados"› se hoje ‹linhas == 0›; senão ‹"volume baixo"› se ‹linhas› for menor que 50% da mediana;
+- ‹"lento"› se ‹duracao_s› for maior que 2 vezes a mediana das durações.
+
+Sem execuções anteriores, devolva ‹[]›.
+`,
+start:R`from statistics import median
+
+def alertas(historico, ultimas=7):
+    pass
+
+h = [{"dia": f"12-{d:02d}", "linhas": 50000 + d * 100, "duracao_s": 600 + d * 5} for d in range(1, 10)]
+h.append({"dia": "12-10", "linhas": 21000, "duracao_s": 1500})
+print(alertas(h))
+`,
+check:R`base = [{"dia": f"12-{d:02d}", "linhas": 50000 + d * 100, "duracao_s": 600 + d * 5} for d in range(1, 10)]
+def com(hoje):
+    return base + [hoje]
+assert alertas(com({"dia": "x", "linhas": 50500, "duracao_s": 640})) == [], "Um dia normal não deve gerar alerta."
+assert alertas(com({"dia": "x", "linhas": 21000, "duracao_s": 1500})) == ["volume baixo", "lento"], f"21000 linhas (< 50% de ~50600) e 1500 s (> 2 x ~630) deveriam dar ['volume baixo', 'lento']; veio {alertas(com({'dia': 'x', 'linhas': 21000, 'duracao_s': 1500}))}."
+assert alertas(com({"dia": "x", "linhas": 0, "duracao_s": 30})) == ["sem dados"], "Com 0 linhas, o alerta é só 'sem dados' (não 'volume baixo')."
+assert alertas([{"dia": "1", "linhas": 10, "duracao_s": 5}]) == [], "Sem execuções anteriores, devolva []."
+h = [{"dia": str(i), "linhas": 1000 if i < 5 else 100, "duracao_s": 10} for i in range(12)] + [{"dia": "hoje", "linhas": 90, "duracao_s": 10}]
+assert alertas(h, ultimas=7) == [], "Use só as últimas 7 execuções anteriores: o volume normal recente é 100, então 90 não é volume baixo."
+`,
+sol:R`from statistics import median
+
+def alertas(historico, ultimas=7):
+    if len(historico) < 2:
+        return []
+    hoje = historico[-1]
+    antes = historico[:-1][-ultimas:]
+    med_linhas = median(h["linhas"] for h in antes)
+    med_dur = median(h["duracao_s"] for h in antes)
+    saida = []
+    if hoje["linhas"] == 0:
+        saida.append("sem dados")
+    elif hoje["linhas"] < 0.5 * med_linhas:
+        saida.append("volume baixo")
+    if hoje["duracao_s"] > 2 * med_dur:
+        saida.append("lento")
+    return saida
+
+h = [{"dia": f"12-{d:02d}", "linhas": 50000 + d * 100, "duracao_s": 600 + d * 5} for d in range(1, 10)]
+h.append({"dia": "12-10", "linhas": 21000, "duracao_s": 1500})
+print(alertas(h))
+`,
+dica:R`‹hoje = historico[-1]› e ‹antes = historico[:-1][-ultimas:]›. Calcule ‹median(h["linhas"] for h in antes)› e o mesmo para a duração. Use ‹if / elif› para "sem dados" e "volume baixo", e um ‹if› separado para "lento".`},
+q:[
+["Por que comparar com a mediana e não com a média?",["É mais rápido","Um dia atípico distorce a média, mas pouco a mediana","A média não existe em Python","Tanto faz"],1,"A mediana é robusta a outliers."],
+["O job terminou sem erro, mas trouxe 1% do volume normal. O pipeline deu certo?",["Sim, ficou verde","Não: é um problema de dados que precisa de alerta","Depende do horário","Só se houver erro no log"],1,"Status técnico não garante o dado."],
+["O que torna um alerta útil?",["Disparar sempre","Ser raro, ter dono e dizer o que e quanto","Ir para um e-mail que ninguém lê","Ter muitas cores"],1,"Alerta frequente vira ruído e é ignorado."]
+]},
+
+{id:"pl-8",t:"dbt a fundo: incremental e snapshots",min:25,st:["Jinja2"],tr:["c23"],
+prep:R`import sqlite3 as _sq
+_db = _sq.connect(":memory:")
+_db.executescript("""
+CREATE TABLE fct_pedidos(id INTEGER PRIMARY KEY, status TEXT, valor REAL, atualizado_em TEXT);
+INSERT INTO fct_pedidos VALUES (1,'aberto',100.0,'2026-12-01 08:00'),(2,'pago',250.0,'2026-12-01 09:00'),(3,'aberto',80.0,'2026-12-01 18:30');
+CREATE TABLE stg_pedidos(id INTEGER, status TEXT, valor REAL, atualizado_em TEXT);
+INSERT INTO stg_pedidos VALUES
+ (1,'aberto',100.0,'2026-12-01 08:00'),(2,'pago',250.0,'2026-12-01 09:00'),(3,'aberto',80.0,'2026-12-01 18:30'),
+ (1,'pago',100.0,'2026-12-02 07:10'),(4,'aberto',42.5,'2026-12-02 08:00'),(3,'cancelado',0.0,'2026-12-02 09:45');
+""")
+`,
+body:R`
+Na aula de dbt, os modelos eram ‹table›: recriados do zero a cada execução. Com tabelas grandes isso fica caro. As duas ferramentas que resolvem são o **modelo incremental** e o **snapshot**.
+
+## Modelo incremental
+
+Na primeira execução, o dbt cria a tabela com o SELECT inteiro. Nas próximas, roda o SELECT **só com as linhas novas** e faz MERGE (ou INSERT) no que já existe. O filtro de "linhas novas" é você quem escreve, dentro de ‹is_incremental()›:
+
+~~~sqlx
+-- models/marts/fct_pedidos.sql
+{{ config(materialized='incremental', unique_key='id',
+          incremental_strategy='merge') }}
+
+select id, status, valor, atualizado_em
+from {{ ref('stg_pedidos') }}
+
+{% if is_incremental() %}
+  -- {{ this }} é a própria tabela já existente
+  where atualizado_em > (select max(atualizado_em) from {{ this }})
+{% endif %}
+~~~
+
+É a marca d'água da fase 3, escrita uma vez e reaproveitada. O ‹unique_key› faz o dbt atualizar a linha existente em vez de duplicar.
+
+- ‹dbt run --full-refresh› recria do zero (quando a lógica do modelo mudou);
+- estratégias: ‹merge› (padrão na maioria), ‹delete+insert›, ‹append› (só eventos que nunca mudam), ‹insert_overwrite› (troca partições inteiras, ótimo em lake);
+- cuidado com dados atrasados: com ‹>› estrito, uma linha que chega com horário antigo nunca entra. É comum usar uma margem: ‹> max(atualizado_em) - interval '3 hours'›, já que o merge é idempotente.
+
+## Snapshot: SCD tipo 2 pronto
+
+Lembra do algoritmo da aula de SCD2? O dbt faz sozinho:
+
+~~~sqlx
+-- snapshots/clientes_snapshot.sql
+{% snapshot clientes_snapshot %}
+{{ config(target_schema='snapshots', unique_key='id',
+          strategy='timestamp', updated_at='atualizado_em') }}
+select * from {{ source('erp', 'clientes') }}
+{% endsnapshot %}
+~~~
+
+Cada ‹dbt snapshot› compara com a versão atual e, se mudou, fecha a linha antiga e abre a nova, com as colunas ‹dbt_valid_from› e ‹dbt_valid_to›. Rode com frequência: mudança que acontece e desfaz entre dois snapshots não é capturada.
+
+## Teste aqui
+
+Nesta aula, ‹fct_pedidos› já existe (foi carregada até 01/12) e ‹stg_pedidos› tem o histórico com as mudanças de 02/12:
+
+~~~sql
+SELECT * FROM stg_pedidos ORDER BY atualizado_em
+~~~
+`,
+ex:{mode:"sql",
+enun:R`
+Escreva o SELECT que o modelo incremental rodaria nesta execução: as linhas de ‹stg_pedidos› com ‹atualizado_em› **maior** que o maior ‹atualizado_em› que já está em ‹fct_pedidos› (que faz o papel do ‹{{ this }}›). Colunas: ‹id›, ‹status›, ‹valor›, ‹atualizado_em›.
+`,
+start:R`select id, status, valor, atualizado_em
+from stg_pedidos
+-- {% if is_incremental() %}
+--   where ...
+-- {% endif %}
+`,
+sol:R`select id, status, valor, atualizado_em
+from stg_pedidos
+where atualizado_em > (select max(atualizado_em) from fct_pedidos)
+`,
+dica:R`‹where atualizado_em > (select max(atualizado_em) from fct_pedidos)›.`,
+porque:R`Vêm 3 linhas: o pagamento do pedido 1, o pedido novo 4 e o cancelamento do 3. Com unique_key='id', o dbt atualiza 1 e 3 e insere o 4.`},
+q:[
+["O que ‹is_incremental()› indica?",["Que é a primeira execução","Que a tabela já existe e esta execução é incremental","Que o modelo é uma view","Que deu erro"],1,"Na primeira execução (ou no full-refresh), o filtro não entra."],
+["Para que serve o ‹unique_key›?",["Criar índice","Atualizar a linha existente em vez de duplicar","Ordenar","Particionar"],1,"Com ele, a estratégia merge faz upsert pela chave."],
+["O que o ‹dbt snapshot› implementa?",["SCD tipo 1","SCD tipo 2","Backups","Testes"],1,"Fecha a versão antiga e abre a nova, com datas de validade."]
+]},
+
+{id:"pl-9",t:"Contratos de dados e evolução de schema",min:25,tr:["c24"],
+body:R`
+O time do sistema renomeou uma coluna, mudou ‹valor› de número para texto, ou acrescentou uma coluna nova. Sem aviso. O pipeline quebra às 3h da manhã, ou pior: **não quebra** e grava lixo. Um **contrato de dados** é o acordo explícito sobre o que a origem entrega: colunas, tipos, chaves, regras e frequência. E a checagem automática dele na entrada.
+
+## O que muda, e o que fazer
+
+| Mudança na origem | Risco | Reação típica |
+| coluna **nova** | baixo | aviso; incorporar quando fizer sentido |
+| coluna **removida** ou renomeada | alto: quebra ou vira nulo | **parar** e falar com o dono |
+| **tipo** mudou (número → texto) | alto: conta errada | **parar** |
+| chave duplicada, nulos onde não pode | alto | parar ou quarentena |
+
+## Como cada camada lida com schema
+
+- **bronze**: aceita o que vier (até colunas novas), para não perder dado; guarde também o schema recebido;
+- **prata**: aplica o contrato; só passa o que está conforme;
+- tabelas **Iceberg** permitem evolução segura: ‹ALTER TABLE ... ADD COLUMN› não regrava dados, e renomear coluna não quebra os arquivos antigos (as colunas têm id interno, não só nome).
+
+~~~py
+import pandas as pd
+
+contrato = {"id": "int64", "status": "object", "valor": "float64"}
+chegou = pd.DataFrame({"id": [1, 2], "status": ["pago", "aberto"], "valor": ["100,0", "80"], "canal": ["web", "loja"]})
+
+print(chegou.dtypes.astype(str).to_dict())
+for col, tipo in contrato.items():
+    if col not in chegou.columns:
+        print("FALTANDO:", col)
+    elif str(chegou[col].dtype) != tipo:
+        print(f"TIPO: {col} esperado {tipo}, veio {chegou[col].dtype}")
+print("novas:", [c for c in chegou.columns if c not in contrato])
+~~~
+
+## Contrato como código
+
+O contrato fica num arquivo versionado (YAML ou JSON) junto do pipeline, revisado em pull request quando muda. No dbt existe ‹contract: {enforced: true}›, que faz o modelo falhar se o SELECT não bater com as colunas e tipos declarados. Outras ferramentas: pydantic, pandera, Great Expectations.
+
+> O contrato também é conversa: combine com o time da origem que mudanças de schema sejam avisadas antes. Como DBA, você é a pessoa que conhece os dois lados.
+`,
+ex:{mode:"py",
+enun:R`
+Escreva ‹checar_contrato(df, contrato)›. ‹contrato› é um dicionário coluna → tipo esperado (como texto: ‹"int64"›, ‹"float64"›, ‹"object"›). Devolva um dicionário ‹{"erros": [...], "avisos": [...]}›:
+
+- para cada coluna do contrato, **na ordem do contrato**: se faltar no ‹df›, erro ‹"faltando: COL"›; se o tipo for diferente, erro ‹"tipo: COL (esperado X, veio Y)"›;
+- para cada coluna do ‹df› que não está no contrato, **na ordem do df**: aviso ‹"nova: COL"›.
+`,
+start:R`import pandas as pd
+
+def checar_contrato(df, contrato):
+    pass
+
+contrato = {"id": "int64", "status": "object", "valor": "float64", "alterado_em": "object"}
+df = pd.DataFrame({"id": [1, 2], "status": ["pago", "aberto"], "valor": ["100,0", "80"], "canal": ["web", "loja"]})
+print(checar_contrato(df, contrato))
+`,
+check:R`import pandas as pd
+c = {"id": "int64", "status": "object", "valor": "float64", "alterado_em": "object"}
+ok = pd.DataFrame({"id": [1], "status": ["pago"], "valor": [1.5], "alterado_em": ["2026-12-02"]})
+r = checar_contrato(ok, c)
+assert r == {"erros": [], "avisos": []}, f"Um DataFrame conforme deveria dar erros e avisos vazios; veio {r}."
+ruim = pd.DataFrame({"id": [1], "status": ["pago"], "valor": ["100,0"], "canal": ["web"], "loja": [3]})
+r = checar_contrato(ruim, c)
+assert r["erros"] == ["tipo: valor (esperado float64, veio object)", "faltando: alterado_em"], f"Erros esperados (na ordem do contrato): ['tipo: valor (esperado float64, veio object)', 'faltando: alterado_em']. Veio {r['erros']}."
+assert r["avisos"] == ["nova: canal", "nova: loja"], f"Avisos esperados: ['nova: canal', 'nova: loja']. Veio {r['avisos']}."
+`,
+sol:R`import pandas as pd
+
+def checar_contrato(df, contrato):
+    erros, avisos = [], []
+    for col, tipo in contrato.items():
+        if col not in df.columns:
+            erros.append(f"faltando: {col}")
+        elif str(df[col].dtype) != tipo:
+            erros.append(f"tipo: {col} (esperado {tipo}, veio {df[col].dtype})")
+    for col in df.columns:
+        if col not in contrato:
+            avisos.append(f"nova: {col}")
+    return {"erros": erros, "avisos": avisos}
+
+contrato = {"id": "int64", "status": "object", "valor": "float64", "alterado_em": "object"}
+df = pd.DataFrame({"id": [1, 2], "status": ["pago", "aberto"], "valor": ["100,0", "80"], "canal": ["web", "loja"]})
+print(checar_contrato(df, contrato))
+`,
+dica:R`Percorra ‹contrato.items()›: ‹if col not in df.columns› → faltando; ‹elif str(df[col].dtype) != tipo› → tipo. Depois percorra ‹df.columns› procurando o que não está no contrato.`},
+q:[
+["Uma coluna nova apareceu na origem. Reação típica?",["Parar tudo","Aviso; a bronze guarda e a prata incorpora quando fizer sentido","Apagar a coluna da origem","Ignorar para sempre"],1,"Coluna nova raramente quebra; removida ou com tipo trocado, sim."],
+["O tipo de ‹valor› mudou de número para texto. O que fazer na prata?",["Converter de qualquer jeito","Parar e avisar o dono da origem","Gravar como texto","Somar assim mesmo"],1,"É uma mudança de contrato: decisão de quem conhece o dado."],
+["Por que renomear coluna no Iceberg não quebra os arquivos antigos?",["Ele regrava tudo","As colunas têm id interno, não só nome","Porque é proibido renomear","Não é verdade"],1,"O nome é só um rótulo sobre o id."]
 ]}
 ]});
 
@@ -677,6 +1108,373 @@ q:[
 ["Qual o risco de particionar demais?",["Nenhum","Muitos arquivos pequenos, o que deixa as leituras lentas","Perder dados","Ficar sem compressão"],1,"Abrir arquivo é caro; mire em arquivos grandes."]
 ]},
 
+{id:"lk-5",t:"Parquet na prática: gravar, particionar e ler",min:30,st:["pandas","pyiceberg"],tr:["c04","c30"],prep:PQ,
+body:R`
+Agora com arquivos de verdade. O Python do navegador tem o **pyarrow**, a biblioteca que o pandas usa para Parquet. Repare no ‹import pyarrow› nos exemplos: ele avisa que o pacote é necessário (na sua máquina, ‹python -m pip install pyarrow›).
+
+## Gravar e ler
+
+~~~py
+import pandas as pd
+import pyarrow  # motor do Parquet
+from pathlib import Path
+
+df = pd.DataFrame({
+    "data": pd.to_datetime(["2026-12-01", "2026-12-01", "2026-12-02"]),
+    "linha": ["LF1", "LF2", "LF1"],
+    "toneladas": [812.5, 775.2, 813.9],
+})
+df.to_parquet("teste.parquet", index=False)
+df.to_csv("teste.csv", index=False)
+
+volta = pd.read_parquet("teste.parquet")
+print(volta.dtypes)                       # a data voltou como data, sem parse_dates
+print(Path("teste.parquet").stat().st_size, "bytes em Parquet")
+~~~
+
+O tipo das colunas viaja dentro do arquivo. Em tabela pequena o Parquet até fica maior que o CSV (tem cabeçalho e estatísticas); em milhões de linhas, fica muitas vezes menor.
+
+## Ler só o que precisa
+
+~~~py
+import pandas as pd
+import pyarrow
+
+so_duas = pd.read_parquet("producao.parquet", columns=["linha", "toneladas"])
+print(so_duas.head(3))
+
+lf1 = pd.read_parquet("producao.parquet", filters=[("linha", "==", "LF1"), ("toneladas", ">", 400)])
+print(lf1)
+~~~
+
+‹columns› lê só essas colunas do disco; ‹filters› é aplicado na leitura, usando as estatísticas de cada bloco para pular o que não serve.
+
+## Por dentro do arquivo
+
+Um Parquet é dividido em **row groups** (blocos de linhas), e cada coluna de cada bloco guarda o mínimo e o máximo. É isso que permite pular blocos:
+
+~~~py
+import pyarrow.parquet as pq
+
+f = pq.ParquetFile("producao.parquet")
+print(f.schema_arrow)
+print("row groups:", f.metadata.num_row_groups, "| linhas:", f.metadata.num_rows)
+col = f.metadata.row_group(0).column(3)
+print(col.path_in_schema, "min =", col.statistics.min, "max =", col.statistics.max, "|", col.compression)
+~~~
+
+## Particionado: uma pasta por valor
+
+~~~py
+import pandas as pd
+import pyarrow
+from pathlib import Path
+
+df = pd.read_parquet("producao.parquet")
+df.to_parquet("lake2/producao", partition_cols=["data"], index=False)
+
+for p in sorted(Path("lake2/producao").rglob("*.parquet")):
+    print(p)
+
+recente = pd.read_parquet("lake2/producao", filters=[("data", "==", "2026-12-04")])
+print(len(recente), "linhas lidas de uma pasta só")
+~~~
+
+A coluna de partição **sai** dos arquivos e vira o nome da pasta. Ao ler a pasta inteira, o pandas a reconstrói (como categoria).
+
+> Reprocessar um dia de forma idempotente vira: apagar a pasta ‹data=2026-12-04› e gravar de novo. Em Iceberg, o equivalente é o ‹INSERT OVERWRITE› da partição ou um ‹DELETE› + ‹INSERT› na mesma transação.
+`,
+ex:{mode:"py",
+enun:R`
+Com o DataFrame ‹d› do código inicial:
+
+1. grave ‹d› na pasta ‹lake/vendas› **particionado por** ‹data›, sem índice;
+2. leia de volta **só** as partições com ‹data >= "2026-12-03"› usando ‹filters›, na variável ‹recentes›;
+3. calcule ‹total_recente›: a soma de ‹toneladas› de ‹recentes›.
+`,
+start:R`import pandas as pd
+import pyarrow
+
+d = pd.read_parquet("producao.parquet")
+
+# 1) grave particionado em lake/vendas
+
+recentes = None
+total_recente = 0
+
+print(recentes)
+print(total_recente)
+`,
+check:R`from pathlib import Path
+import pandas as pd
+pastas = sorted(p.name for p in Path("lake/vendas").glob("data=*"))
+assert pastas == ["data=2026-12-01", "data=2026-12-02", "data=2026-12-03", "data=2026-12-04"], f"Esperava 4 pastas data=... em lake/vendas, achei {pastas}. Use partition_cols=['data']."
+assert isinstance(recentes, pd.DataFrame), "recentes deve ser um DataFrame."
+assert len(recentes) == 12, f"recentes deveria ter 12 linhas (2 dias x 3 linhas x 2 turnos), tem {len(recentes)}."
+assert sorted(set(recentes["data"].astype(str))) == ["2026-12-03", "2026-12-04"], "recentes deveria ter só 03/12 e 04/12: use filters=[('data', '>=', '2026-12-03')]."
+assert abs(total_recente - 4049.3) < 0.01, f"total_recente deveria ser 4049.3, ficou {total_recente}."
+`,
+sol:R`import pandas as pd
+import pyarrow
+
+d = pd.read_parquet("producao.parquet")
+
+d.to_parquet("lake/vendas", partition_cols=["data"], index=False)
+recentes = pd.read_parquet("lake/vendas", filters=[("data", ">=", "2026-12-03")])
+total_recente = recentes["toneladas"].sum()
+
+print(recentes)
+print(total_recente)
+`,
+dica:R`‹d.to_parquet("lake/vendas", partition_cols=["data"], index=False)›. Para ler: ‹pd.read_parquet("lake/vendas", filters=[("data", ">=", "2026-12-03")])›.`},
+q:[
+["O que acontece com a coluna de partição dentro dos arquivos?",["Fica duplicada","Sai do arquivo e vira o nome da pasta","Vira índice","É apagada de vez"],1,"Ao ler a pasta, ela é reconstruída a partir do caminho."],
+["O que são row groups?",["Partições","Blocos de linhas, cada um com estatísticas por coluna","Arquivos de log","Índices B-tree"],1,"As estatísticas min/max permitem pular blocos inteiros."],
+["Qual parâmetro do ‹read_parquet› lê só algumas colunas?",["filters","columns","usecols","select"],1,"‹filters› é para linhas; ‹columns› para colunas."]
+]},
+
+{id:"lk-6",t:"polars: DataFrame rápido e preguiçoso",min:30,st:["polars"],tr:["c04"],prep:PQ,
+body:R`
+O **polars** é um DataFrame escrito em Rust, que usa todos os núcleos da máquina e tem um modo **preguiçoso** (lazy) igual ao do Spark: você descreve a consulta inteira e ele otimiza antes de executar. Em arquivos de alguns GB, costuma ser muitas vezes mais rápido que o pandas e usar bem menos memória.
+
+## Expressões: o jeito polars de pensar
+
+Em vez de ‹df["col"]›, você escreve **expressões** com ‹pl.col(...)›, que descrevem o cálculo.
+
+> Na versão do polars que roda no navegador, os leitores de arquivo não funcionam. Por isso, nos exemplos, o pyarrow lê o Parquet e entrega ao polars com ‹pl.from_arrow(pq.read_table(...))›. Na sua máquina, use direto ‹pl.read_parquet(...)› e ‹pl.scan_parquet(...)›.
+
+~~~py
+import polars as pl
+import pyarrow.parquet as pq
+
+df = pl.from_arrow(pq.read_table("producao.parquet"))     # no seu PC: pl.read_parquet("producao.parquet")
+print(df.head(3))
+
+r = (df.filter(pl.col("toneladas") > 0)
+       .with_columns((pl.col("toneladas") / 1000).alias("mil_t"))
+       .group_by("linha")
+       .agg(pl.col("toneladas").sum().alias("total"),
+            pl.len().alias("turnos"))
+       .sort("total", descending=True))
+print(r)
+~~~
+
+| pandas | polars |
+| ‹df[df["x"] > 0]› | ‹df.filter(pl.col("x") > 0)› |
+| ‹df["y"] = df["x"] * 2› | ‹df.with_columns((pl.col("x") * 2).alias("y"))› |
+| ‹df[["a", "b"]]› | ‹df.select("a", "b")› |
+| ‹groupby().agg(t=("x", "sum"))› | ‹group_by().agg(pl.col("x").sum().alias("t"))› |
+| ‹np.where(c, a, b)› | ‹pl.when(c).then(a).otherwise(b)› |
+| ‹g.shift(1)› por grupo | ‹pl.col("x").shift(1).over("grupo")› |
+
+Sem índice, sem ‹reset_index›, sem ‹SettingWithCopyWarning›.
+
+## Lazy: scan em vez de read
+
+Troque ‹read_parquet› por ‹scan_parquet›: nada é lido até o ‹.collect()›.
+
+~~~pyx
+plano = (pl.scan_parquet("lake/producao/**/*.parquet")
+           .filter(pl.col("linha") == "RHF")
+           .select("data", "toneladas"))
+print(plano.explain())    # mostra o filtro e as colunas empurrados para a leitura
+df = plano.collect()
+~~~
+
+Aqui no navegador, o mesmo modo lazy funciona a partir de um DataFrame com ‹.lazy()›. O ‹explain()› mostra o plano otimizado:
+
+~~~py
+import polars as pl
+import pyarrow.parquet as pq
+
+plano = (pl.from_arrow(pq.read_table("producao.parquet")).lazy()
+           .filter(pl.col("linha") == "RHF")
+           .select("data", "toneladas")
+           .group_by("data").agg(pl.col("toneladas").sum())
+           .sort("data"))
+print(plano.explain())
+print(plano.collect())
+~~~
+
+Com ‹scan_parquet›, o plano mostra o filtro e a seleção de colunas **empurrados para a leitura** (projection e predicate pushdown): só a coluna e as linhas necessárias saem do disco. É o mesmo otimizador que o Spark tem, numa máquina só.
+
+## Janela com over
+
+~~~py
+import polars as pl
+import pyarrow.parquet as pq
+
+df = pl.from_arrow(pq.read_table("producao.parquet"))
+print(df.with_columns(
+    pl.col("toneladas").sum().over("linha").alias("total_linha"),
+    pl.col("toneladas").rank(descending=True).over("data").alias("posicao_no_dia"),
+).head(6))
+~~~
+
+> Arquivo maior que a memória? ‹scan_parquet(...).collect(engine="streaming")› processa em pedaços. E para mandar ao pandas quando precisar: ‹df.to_pandas()›.
+`,
+ex:{mode:"py",
+enun:R`
+Partindo de ‹pl.from_arrow(pq.read_table("producao.parquet")).lazy()› (no seu PC seria ‹pl.scan_parquet›), monte ‹resultado›, um **DataFrame polars** (não esqueça do ‹collect›) com uma linha por ‹linha› e as colunas:
+
+- ‹linha›;
+- ‹total›: soma de toneladas, **ignorando os turnos parados** (toneladas = 0);
+- ‹turnos›: quantos turnos produziram;
+- ‹melhor_turno›: o maior valor de toneladas.
+
+Ordene por ‹linha›.
+`,
+start:R`import polars as pl
+import pyarrow.parquet as pq
+
+lf = pl.from_arrow(pq.read_table("producao.parquet")).lazy()
+
+resultado = None
+
+print(resultado)
+`,
+check:R`import polars as pl
+assert isinstance(resultado, pl.DataFrame), f"resultado deve ser um DataFrame polars (faltou o .collect()?); veio {type(resultado).__name__}."
+assert resultado.columns == ["linha", "total", "turnos", "melhor_turno"], f"Colunas esperadas: linha, total, turnos, melhor_turno. Vieram {resultado.columns}."
+r = {x["linha"]: x for x in resultado.to_dicts()}
+assert resultado["linha"].to_list() == ["LF1", "LF2", "RHF"], "Ordene por linha."
+assert r["RHF"]["turnos"] == 7, f"A RHF teve 7 turnos produzindo (um parado); veio {r['RHF']['turnos']}. Filtrou toneladas > 0?"
+assert r["LF1"]["turnos"] == 8, "A LF1 produziu nos 8 turnos."
+assert abs(r["LF1"]["total"] - 3252.1) < 0.01 and abs(r["RHF"]["total"] - 2189.7) < 0.01, f"Totais esperados: LF1 3252.1, RHF 2189.7. Vieram {r['LF1']['total']} e {r['RHF']['total']}."
+assert r["LF2"]["melhor_turno"] == 401.3, f"O melhor turno da LF2 foi 401.3; veio {r['LF2']['melhor_turno']}."
+`,
+sol:R`import polars as pl
+import pyarrow.parquet as pq
+
+lf = pl.from_arrow(pq.read_table("producao.parquet")).lazy()
+
+resultado = (lf
+               .filter(pl.col("toneladas") > 0)
+               .group_by("linha")
+               .agg(pl.col("toneladas").sum().alias("total"),
+                    pl.len().alias("turnos"),
+                    pl.col("toneladas").max().alias("melhor_turno"))
+               .sort("linha")
+               .collect())
+
+print(resultado)
+`,
+dica:R`‹lf.filter(pl.col("toneladas") > 0).group_by("linha").agg(...)›, com ‹pl.col("toneladas").sum().alias("total")›, ‹pl.len().alias("turnos")› e ‹.max()›. Termine com ‹.sort("linha").collect()›.`},
+q:[
+["O que ‹scan_parquet› faz de diferente de ‹read_parquet›?",["Lê mais rápido","Não lê nada até o collect, e otimiza o plano","Lê só o cabeçalho para sempre","Nada"],1,"É o modo lazy, como no Spark."],
+["Como criar uma coluna nova no polars?",["‹df[\"y\"] = ...›","‹df.with_columns(expr.alias(\"y\"))›","‹df.assign(y=...)›","‹df.add(\"y\")›"],1,"DataFrames polars não são alterados no lugar."],
+["O equivalente de ‹OVER (PARTITION BY linha)› no polars é:",["‹.over(\"linha\")›","‹.partition(\"linha\")›","‹.window(\"linha\")›","‹.groupby(\"linha\")›"],0,"A expressão é calculada por grupo e devolvida em todas as linhas."]
+]},
+
+{id:"lk-7",t:"DuckDB: SQL direto nos arquivos",min:25,st:["trino","polars"],tr:["c33"],prep:PQ,
+body:R`
+E se desse para rodar SQL direto num Parquet, sem subir banco nenhum? O **DuckDB** é um banco analítico que roda **dentro do seu processo Python** (como o SQLite, mas colunar e paralelo). Ele lê Parquet, CSV e JSON como se fossem tabelas, e até DataFrames do pandas e do polars.
+
+~~~py
+import duckdb
+
+print(duckdb.sql("""
+    SELECT linha, ROUND(SUM(toneladas), 1) AS total, COUNT(*) AS turnos
+    FROM 'producao.parquet'
+    GROUP BY linha
+    ORDER BY total DESC
+"""))
+~~~
+
+## Uma pasta particionada vira uma tabela
+
+‹read_parquet› aceita curinga (‹*›) e entende as pastas ‹chave=valor›:
+
+~~~py
+import duckdb
+
+print(duckdb.sql("""
+    SELECT data, COUNT(*) AS linhas, ROUND(SUM(toneladas), 1) AS total
+    FROM read_parquet('lake/producao/*/*.parquet', hive_partitioning = true)
+    WHERE data >= '2026-12-03'          -- só abre as pastas desses dias
+    GROUP BY data ORDER BY data
+"""))
+~~~
+
+## SQL em cima de DataFrames
+
+Um DataFrame do pandas que está numa variável pode ser usado pelo nome no SQL. E o resultado volta como DataFrame:
+
+~~~py
+import duckdb
+import pandas as pd
+
+metas = pd.DataFrame({"linha": ["LF1", "LF2", "RHF"], "meta_dia": [800, 780, 650]})
+r = duckdb.sql("""
+    WITH dia AS (
+        SELECT data, linha, SUM(toneladas) AS total
+        FROM 'producao.parquet' GROUP BY data, linha
+    )
+    SELECT d.data, d.linha, d.total, m.meta_dia,
+           d.total >= m.meta_dia AS bateu
+    FROM dia d JOIN metas m USING (linha)
+    ORDER BY d.data, d.linha
+""").df()
+print(r)
+~~~
+
+## Gravar
+
+~~~py
+import duckdb
+duckdb.sql("""
+    COPY (SELECT * FROM 'producao.parquet' WHERE linha = 'RHF')
+    TO 'rhf.parquet' (FORMAT parquet)
+""")
+print(duckdb.sql("SELECT COUNT(*) FROM 'rhf.parquet'"))
+~~~
+
+## Onde ele entra no seu trabalho
+
+- explorar um arquivo grande do lake no seu PC, sem pedir cluster;
+- transformação de pipelines pequenos e médios (dbt tem adaptador para DuckDB);
+- testes: rodar o SQL do pipeline contra Parquets de exemplo, no CI.
+
+> O SQL do DuckDB é bem parecido com o do Trino e do PostgreSQL. ‹QUALIFY›, ‹GROUP BY ALL› e ‹SELECT * EXCLUDE (coluna)› são atalhos que ele tem e que valem conhecer.
+`,
+ex:{mode:"py",
+enun:R`
+Com o DuckDB, consulte a pasta particionada ‹lake/producao› (use ‹read_parquet('lake/producao/*/*.parquet', hive_partitioning = true)›) e monte ‹resultado›: uma **lista de tuplas** ‹(linha, total)› com a produção de cada linha **a partir de 2026-12-03**, total arredondado a 1 casa, ordenada por ‹linha›.
+
+Dica de formato: ‹duckdb.sql(...).fetchall()› já devolve lista de tuplas.
+`,
+start:R`import duckdb
+
+resultado = []
+
+print(resultado)
+`,
+check:R`assert isinstance(resultado, list) and resultado, "resultado deve ser uma lista de tuplas (use .fetchall())."
+r = [tuple(x) for x in resultado]
+assert [x[0] for x in r] == ["LF1", "LF2", "RHF"], f"Esperava LF1, LF2, RHF em ordem; veio {[x[0] for x in r]}."
+esp = {"LF1": 1625.7, "LF2": 1547.9, "RHF": 875.7}
+for l, t in r:
+    assert abs(t - esp[l]) < 0.01, f"{l} deveria somar {esp[l]} a partir de 03/12; veio {t}. Filtrou data >= '2026-12-03'?"
+`,
+sol:R`import duckdb
+
+resultado = duckdb.sql("""
+    SELECT linha, ROUND(SUM(toneladas), 1) AS total
+    FROM read_parquet('lake/producao/*/*.parquet', hive_partitioning = true)
+    WHERE data >= '2026-12-03'
+    GROUP BY linha
+    ORDER BY linha
+""").fetchall()
+
+print(resultado)
+`,
+dica:R`‹SELECT linha, ROUND(SUM(toneladas), 1) FROM read_parquet(..., hive_partitioning = true) WHERE data >= '2026-12-03' GROUP BY linha ORDER BY linha›, e ‹.fetchall()› no fim.`},
+q:[
+["Onde o DuckDB roda?",["Num servidor separado","Dentro do próprio processo Python","Só na nuvem","No navegador apenas"],1,"Como o SQLite: sem instalar nem subir serviço."],
+["Como o DuckDB lê uma pasta particionada ‹data=...›?",["Não lê","‹read_parquet('pasta/*/*.parquet', hive_partitioning = true)›","Só arquivo por arquivo","Precisa do Trino"],1,"A coluna da pasta vira coluna da tabela e o filtro poda as pastas."],
+["Para que o DuckDB é uma boa escolha?",["Banco transacional de um ERP","Análise e pipelines de até centenas de GB numa máquina","Substituir o Kafka","Guardar sessões web"],1,"É analítico e embutido; não é OLTP."]
+]},
+
 {id:"lk-2",t:"Iceberg: tabela de verdade sobre arquivos",min:25,st:["pyiceberg","trino"],tr:["c31"],
 body:R`
 Uma pasta de Parquet não é uma tabela: dois processos gravando ao mesmo tempo se atropelam, um leitor pode ver metade de uma carga, e mudar uma coluna exige regravar tudo. Os **table formats** (Apache **Iceberg**, Delta Lake, Hudi) resolvem isso com uma camada de **metadados** por cima dos arquivos.
@@ -740,6 +1538,128 @@ q:[
 ["O que é um snapshot no Iceberg?",["Um backup completo","A lista exata de arquivos que formam a tabela num momento","Uma view","Um índice"],1,"Cada gravação cria um; o catálogo aponta para o atual."],
 ["Como o Iceberg garante que um leitor não veja metade de uma carga?",["Bloqueando a tabela","Trocando o snapshot atual de forma atômica","Copiando a tabela","Não garante"],1,"Leitores veem o snapshot antigo inteiro até o novo ser publicado."],
 ["Por que rodar ‹expire_snapshots›?",["Para apagar a tabela","Para liberar os arquivos que só snapshots antigos usam","Para criar partições","Para acelerar o INSERT"],1,"Sem isso, o armazenamento cresce para sempre."]
+]},
+
+{id:"lk-8",t:"MERGE no lakehouse: upsert, deletes e compactação",min:30,st:["trino","pyiceberg"],tr:["c31"],
+body:R`
+A carga incremental (fase 3) chega ao lake como um **lote de mudanças**: linhas novas, alteradas e apagadas na origem. Aplicar esse lote numa tabela Iceberg é um ‹MERGE›, e entender como ele funciona por dentro evita os problemas mais comuns de lakehouse em produção.
+
+## O MERGE com exclusão
+
+O lote costuma vir com uma coluna de operação (‹op›: I, U ou D), como sai de um CDC:
+
+~~~sqlx
+MERGE INTO iceberg.prata.pedidos AS t
+USING iceberg.bronze.pedidos_lote AS s
+  ON t.id = s.id
+WHEN MATCHED AND s.op = 'D' THEN DELETE
+WHEN MATCHED THEN UPDATE SET status = s.status, valor = s.valor, alterado_em = s.alterado_em
+WHEN NOT MATCHED AND s.op <> 'D' THEN
+  INSERT (id, status, valor, alterado_em) VALUES (s.id, s.status, s.valor, s.alterado_em);
+~~~
+
+Dois cuidados antes do MERGE:
+
+- **deduplique o lote**: se o mesmo ‹id› vier duas vezes, o MERGE falha ("multiple source rows matched") ou aplica a errada. Fique com a versão mais recente (‹ROW_NUMBER() = 1›, aula de deduplicação);
+- **delete que chega antes do insert** (o registro foi criado e apagado entre duas cargas): o ‹AND s.op <> 'D'› no NOT MATCHED evita inserir um fantasma.
+
+## Arquivos imutáveis: como um UPDATE funciona?
+
+Parquet não se edita. O Iceberg tem duas estratégias:
+
+| Estratégia | Na gravação | Na leitura | Bom para |
+| **copy-on-write** | regrava os arquivos afetados inteiros | rápida, nada a combinar | poucas mudanças, muita leitura |
+| **merge-on-read** | grava só **arquivos de delete** (quais linhas saíram) + as linhas novas | precisa combinar dados e deletes | mudanças frequentes (CDC) |
+
+No merge-on-read, cada MERGE acrescenta arquivos de delete. Depois de semanas de cargas, uma consulta simples precisa combinar milhares deles e fica lenta, e alguns motores até falham ao ler. A solução é a **manutenção periódica**:
+
+~~~sqlx
+-- reescreve os dados aplicando os deletes e junta arquivos pequenos
+ALTER TABLE iceberg.prata.pedidos EXECUTE optimize;
+-- (Spark) reescrever só os arquivos de delete de posição
+CALL lake.system.rewrite_position_delete_files('prata.pedidos');
+-- e depois liberar o que os snapshots antigos seguravam
+ALTER TABLE iceberg.prata.pedidos EXECUTE expire_snapshots(retention_threshold => '7d');
+ALTER TABLE iceberg.prata.pedidos EXECUTE remove_orphan_files(retention_threshold => '7d');
+~~~
+
+> Na prática: agende a compactação como uma tarefa da própria DAG (depois da carga, uma vez por dia ou por semana). É o "rebuild de índice" do lakehouse.
+
+## A lógica do MERGE, em pandas
+
+O exercício implementa exatamente a semântica acima, para você enxergar cada caso:
+`,
+ex:{mode:"py",
+enun:R`
+Escreva ‹aplicar_merge(alvo, lote)› que devolve a tabela ‹alvo› atualizada (um novo DataFrame, ordenado por ‹id›, com as colunas ‹id›, ‹status›, ‹valor›, ‹alterado_em› e índice de 0 a n-1).
+
+- ‹lote› tem as mesmas colunas mais ‹op› (‹"I"›, ‹"U"› ou ‹"D"›) e pode ter **o mesmo id mais de uma vez**: use só a linha de maior ‹alterado_em› de cada id;
+- ‹D›: remove o id do alvo (se não existir, ignora);
+- ‹I› ou ‹U›: se o id existe, substitui a linha; se não existe, insere.
+`,
+start:R`import pandas as pd
+
+def aplicar_merge(alvo, lote):
+    pass
+
+alvo = pd.DataFrame({"id": [1, 2, 3], "status": ["aberto", "pago", "aberto"],
+                     "valor": [100.0, 250.0, 80.0],
+                     "alterado_em": ["2026-12-01 08:00", "2026-12-01 09:00", "2026-12-01 10:00"]})
+lote = pd.DataFrame({"id": [1, 3, 4, 1, 5, 5],
+                     "status": ["pago", "aberto", "aberto", "cancelado", "aberto", "aberto"],
+                     "valor": [100.0, 80.0, 42.5, 100.0, 10.0, 10.0],
+                     "alterado_em": ["2026-12-02 09:00", "2026-12-02 10:00", "2026-12-02 11:00",
+                                     "2026-12-02 12:00", "2026-12-02 13:00", "2026-12-02 14:00"],
+                     "op": ["U", "D", "I", "U", "I", "D"]})
+print(aplicar_merge(alvo, lote))
+`,
+check:R`import pandas as pd
+a = pd.DataFrame({"id": [1, 2, 3], "status": ["aberto", "pago", "aberto"], "valor": [100.0, 250.0, 80.0],
+                  "alterado_em": ["2026-12-01 08:00", "2026-12-01 09:00", "2026-12-01 10:00"]})
+l = pd.DataFrame({"id": [1, 3, 4, 1, 5, 5], "status": ["pago", "aberto", "aberto", "cancelado", "aberto", "aberto"],
+                  "valor": [100.0, 80.0, 42.5, 100.0, 10.0, 10.0],
+                  "alterado_em": ["2026-12-02 09:00", "2026-12-02 10:00", "2026-12-02 11:00", "2026-12-02 12:00", "2026-12-02 13:00", "2026-12-02 14:00"],
+                  "op": ["U", "D", "I", "U", "I", "D"]})
+a0 = a.copy()
+r = aplicar_merge(a, l)
+assert isinstance(r, pd.DataFrame), "Devolva um DataFrame."
+assert list(r.columns) == ["id", "status", "valor", "alterado_em"], f"Colunas esperadas: id, status, valor, alterado_em (sem op). Vieram {list(r.columns)}."
+assert r["id"].tolist() == [1, 2, 4], f"Depois do merge devem ficar os ids [1, 2, 4] (3 apagado; 5 criado e apagado no mesmo lote). Ficaram {r['id'].tolist()}."
+assert r.loc[r["id"] == 1, "status"].iloc[0] == "cancelado", "O id 1 veio duas vezes no lote: vale a versão mais recente (cancelado)."
+assert r.loc[r["id"] == 4, "valor"].iloc[0] == 42.5, "O id 4 é novo e deve ser inserido."
+assert list(r.index) == list(range(len(r))), "O índice deve ir de 0 a n-1 (reset_index(drop=True))."
+assert a.equals(a0), "Não altere o DataFrame alvo recebido: monte um novo."
+r2 = aplicar_merge(r, l)
+assert r2["id"].tolist() == [1, 2, 4] and r2.loc[r2["id"] == 1, "status"].iloc[0] == "cancelado", "Aplicar o mesmo lote de novo deve dar o mesmo resultado (idempotente)."
+`,
+sol:R`import pandas as pd
+
+def aplicar_merge(alvo, lote):
+    ult = (lote.sort_values("alterado_em")
+               .drop_duplicates("id", keep="last"))           # versão mais recente de cada id
+    resto = alvo[~alvo["id"].isin(ult["id"])]                # tira do alvo tudo o que o lote mexe
+    novos = ult[ult["op"] != "D"].drop(columns="op")         # insere/atualiza o que não é delete
+    return (pd.concat([resto, novos])
+              .sort_values("id")
+              .reset_index(drop=True))
+
+alvo = pd.DataFrame({"id": [1, 2, 3], "status": ["aberto", "pago", "aberto"],
+                     "valor": [100.0, 250.0, 80.0],
+                     "alterado_em": ["2026-12-01 08:00", "2026-12-01 09:00", "2026-12-01 10:00"]})
+lote = pd.DataFrame({"id": [1, 3, 4, 1, 5, 5],
+                     "status": ["pago", "aberto", "aberto", "cancelado", "aberto", "aberto"],
+                     "valor": [100.0, 80.0, 42.5, 100.0, 10.0, 10.0],
+                     "alterado_em": ["2026-12-02 09:00", "2026-12-02 10:00", "2026-12-02 11:00",
+                                     "2026-12-02 12:00", "2026-12-02 13:00", "2026-12-02 14:00"],
+                     "op": ["U", "D", "I", "U", "I", "D"]})
+print(aplicar_merge(alvo, lote))
+`,
+dica:R`Três passos: 1) ‹lote.sort_values("alterado_em").drop_duplicates("id", keep="last")›; 2) tire do alvo todos os ids que aparecem no lote (‹~alvo["id"].isin(...)›); 3) junte de volta (‹pd.concat›) as linhas do lote que não são ‹D›, sem a coluna ‹op›.`,
+porque:R`"Tira tudo o que o lote mexe e põe de volta o que não é delete" é exatamente a lógica do copy-on-write: regravar o pedaço afetado.`},
+q:[
+["Por que deduplicar o lote antes do MERGE?",["Para economizar espaço","Com id repetido, o MERGE falha ou aplica a versão errada","Não precisa","Por causa do particionamento"],1,"Fique com a versão mais recente de cada chave."],
+["No merge-on-read, o que um UPDATE grava?",["Regrava o arquivo inteiro","Arquivos de delete mais as linhas novas","Nada","Um backup"],1,"A leitura combina os dados com os deletes."],
+["O que resolve o acúmulo de arquivos de delete e arquivos pequenos?",["Recriar a tabela","Compactação periódica (optimize / rewrite)","Aumentar a memória","Apagar snapshots"],1,"É a manutenção de rotina do lakehouse."]
 ]},
 
 {id:"lk-3",t:"Spark: processamento distribuído",min:30,tr:["c32"],
