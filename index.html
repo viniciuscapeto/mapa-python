@@ -349,6 +349,71 @@ ul.res span{color:var(--mute)}
 .projc h4{margin:2px 0 8px;font-size:18px}
 .projc p{font-size:14.5px;color:#d5dce6;margin:0 0 10px}
 .projc code{font-size:12.5px;color:var(--mute)}
+/* aulas */
+.atop{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,300px);gap:24px;align-items:end}
+.agrid{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:24px;margin-top:22px;align-items:start}
+.amods{display:flex;flex-direction:column;gap:8px;position:sticky;top:64px;max-height:calc(100vh - 80px);overflow-y:auto;padding-right:4px;scrollbar-width:thin}
+.amod{background:var(--panel);border:1px solid var(--rule);border-left:4px solid var(--c);border-radius:12px;overflow:hidden}
+.amh{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;color:var(--ink);padding:11px 12px;cursor:pointer;text-align:left;font:inherit}
+.amn{flex:none;width:26px;height:26px;border-radius:50%;background:var(--c);color:#0b0e14;font-weight:800;font-size:13px;display:grid;place-items:center}
+.amt{flex:1}.amt b{display:block;font-size:14.5px;line-height:1.25}.amt small{color:var(--mute);font-size:12.5px}
+.amr{flex:none;width:30px;height:30px;border-radius:50%;background:conic-gradient(var(--c) var(--p),var(--panel2) 0);mask:radial-gradient(circle,transparent 9px,#000 10px);-webkit-mask:radial-gradient(circle,transparent 9px,#000 10px)}
+.amod ol{list-style:none;margin:0;padding:0 6px 8px}
+.amod li button{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:9px;align-items:center;width:100%;background:none;border:1px solid transparent;border-radius:8px;color:var(--mute);font:600 13.5px/1.3 Figtree,sans-serif;padding:7px 8px;cursor:pointer;text-align:left;transition:background .2s,color .2s}
+.amod li button:hover{color:var(--ink);background:var(--panel2)}
+.amod li button.on{color:var(--ink);background:var(--panel2);border-color:var(--rule)}
+.amod li button i{width:16px;height:16px;border-radius:50%;border:2px solid var(--c);display:grid;place-items:center}
+.amod li button.dn i{background:var(--c)}
+.amod li button.dn i::after{content:"";width:4px;height:7px;border:solid #0b0e14;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.amod li small{color:var(--mute);font-weight:400;font-size:12px}
+.aula{scroll-margin-top:64px;background:var(--panel2);border:1px solid var(--rule);border-radius:16px;padding:clamp(16px,3vw,32px);min-height:400px}
+.aula.fresh{animation:rise .35s backwards}
+.ahead h3{font-size:clamp(26px,3.2vw,36px);line-height:1.1;letter-spacing:-.02em;margin:8px 0 10px}
+.ameta{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;color:var(--mute);font-size:14px}
+.atr{font-size:14px;color:var(--mute);margin:10px 0 0}.atr b{color:var(--ink)}
+.abody{margin-top:22px;font-size:16.5px;line-height:1.65}
+.abody p,.aenun p{color:#dbe2eb;max-width:74ch}
+.abody h4{font-size:20px;margin:30px 0 10px}
+.abody ul{padding-left:22px;margin:0 0 14px;color:#dbe2eb;max-width:72ch}.abody li{margin:4px 0}
+.abody p code,.abody li code,.aenun code,.sqlnote code,.aqq code,.qexp code,.atab code,.afaca code{background:#1b2331;border:1px solid var(--rule);border-radius:5px;padding:0 5px;font-size:.88em;color:#ffd166}
+.abody .win,.aenun .win{margin:14px 0 18px}
+.acode pre{min-height:0!important;white-space:pre;overflow-x:auto}
+.acode .term{min-height:0!important;max-height:420px;overflow:auto}
+.acode .bar em.off{font-style:normal;font-size:12px;color:var(--mute)}
+.term.busy{color:var(--mute)}
+.term.err{color:#ffb4a8}
+.atab{margin:12px 0 18px;display:inline-block;max-width:100%}
+.atab td{white-space:normal;font-size:14.5px;vertical-align:top}
+.aex,.aq{margin-top:34px;border-top:1px solid var(--rule);padding-top:22px}
+.aex h4,.aq h4{display:flex;align-items:center;gap:10px;margin:0 0 12px;font-size:18px}
+.abadge{background:var(--c,var(--green));color:#0b0e14;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:999px}
+.aok{color:var(--green);font-size:14px}
+.ed{display:block;width:100%;min-height:220px;resize:vertical;background:var(--panel2);color:var(--ink);border:0;padding:16px;font:13.5px/1.6 "JetBrains Mono",Consolas,monospace;tab-size:4;white-space:pre;overflow:auto}
+.ed:focus{outline:none;box-shadow:inset 0 0 0 1px var(--blue)}
+.aedbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;background:var(--panel);border-top:1px solid var(--rule)}
+.aedbar .linkbtn{margin-left:auto}
+.btn:disabled{opacity:.5;cursor:default}
+.ares{margin-top:12px;padding:12px 14px;border-radius:10px;font-size:15px;white-space:pre-wrap;animation:rise .3s backwards}
+.ares.good{background:color-mix(in srgb,var(--green) 16%,var(--panel));border-left:4px solid var(--green);color:#d9ffe9;font-weight:600}
+.ares.bad{background:color-mix(in srgb,var(--red) 14%,var(--panel));border-left:4px solid var(--red);color:#ffd9d4}
+#axtra .sqlnote{margin-top:12px}
+.asolbox{margin-top:12px;border:1px solid var(--rule);border-radius:12px;overflow:hidden;background:var(--panel2)}
+.asolbox pre{margin:0;padding:14px 16px;overflow-x:auto;font-size:13.5px;line-height:1.6}
+.asolbox .note{padding:0 16px 12px}
+.afaca label{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--rule);font-size:15px;cursor:pointer;color:#dbe2eb}
+.afaca label:first-child{border-top:0}
+.afaca input{appearance:none;flex:none;width:20px;height:20px;border:2px solid var(--c);border-radius:6px;margin:2px 0 0;display:grid;place-items:center;cursor:pointer}
+.afaca input:checked{background:var(--c)}
+.afaca input:checked::after{content:"";width:6px;height:10px;border:solid #0b0e14;border-width:0 3px 3px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.afaca input:checked+span{color:var(--mute);text-decoration:line-through}
+.aqq{margin-bottom:20px}.aqq p{margin:0 0 8px;font-weight:600}
+.afoot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:34px;border-top:1px solid var(--rule);padding-top:18px}
+.adonebox{margin-top:14px;background:color-mix(in srgb,var(--green) 12%,var(--panel));border:1px solid var(--green);border-radius:12px;padding:14px 16px;animation:rise .35s backwards}
+.adonebox p{margin:6px 0 0;color:#d5dce6}
+#apy[data-s=carregando]{color:var(--amber)}#apy[data-s=pronto]{color:var(--green)}#apy[data-s=erro]{color:var(--red)}
+a.alink{display:inline-block;margin-left:6px;font-size:12px;font-weight:800;color:var(--green);text-decoration:none;border:1px solid color-mix(in srgb,var(--green) 50%,transparent);border-radius:999px;padding:0 8px;vertical-align:1px;white-space:nowrap}
+a.alink:hover{background:color-mix(in srgb,var(--green) 18%,transparent)}
+@media(max-width:900px){.agrid,.atop{grid-template-columns:1fr}.amods{position:static;max-height:none}}
 @media(max-width:900px){.shift,.trk{grid-template-columns:1fr}.wplan{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:520px){.wplan{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:900px){.panel,.lab,.cgrid,.pgrid{grid-template-columns:1fr}.weeks{grid-template-columns:repeat(2,minmax(0,1fr))}.clist{flex-direction:row;overflow-x:auto}.clist button{white-space:nowrap}}
@@ -360,7 +425,7 @@ ul.res span{color:var(--mute)}
 <body>
 
 <nav class="topnav" aria-label="Seções"><div>
-  <a href="#mapa">Mapa</a><a href="#qual">Qual usar?</a><a href="#fundamentos">Fundamentos</a><a href="#lab">SQL → DataFrame</a><a href="#projeto">Projeto completo</a><a href="#roteiro">Roteiro</a><a href="#carreira" class="hot">Carreira</a><a href="#quiz">Quiz</a><a href="#glossario">Glossário</a><a href="#estudar">Onde estudar</a>
+  <a href="#mapa">Mapa</a><a href="#aulas" class="hot">Aulas</a><a href="#qual">Qual usar?</a><a href="#fundamentos">Fundamentos</a><a href="#lab">SQL → DataFrame</a><a href="#projeto">Projeto completo</a><a href="#roteiro">Roteiro</a><a href="#carreira" class="hot">Carreira</a><a href="#quiz">Quiz</a><a href="#glossario">Glossário</a><a href="#estudar">Ir além</a>
 </div></nav>
 
 <section class="band" id="mapa"><div class="wrap">
@@ -369,7 +434,7 @@ ul.res span{color:var(--mute)}
       <h1>O mapa do Python para quem vive de banco de dados</h1>
       <p class="lead" style="margin-top:14px">Cada área é uma linha de metrô e cada biblioteca, uma estação. Clique numa estação para ver o que ela faz, as funções que mais importam, as armadilhas e um exemplo rodando.</p>
     </div>
-    <div class="stats"><div><b>5</b><span>linhas</span></div><div><b>25</b><span>estações</span></div><div><b>10</b><span>conceitos</span></div><div><b>4</b><span>semanas</span></div></div>
+    <div class="stats"><div><b>5</b><span>linhas</span></div><div><b>25</b><span>estações</span></div><div><b id="naulas">40</b><span>aulas</span></div><div><b>10</b><span>conceitos</span></div></div>
   </div>
 
   <div class="tools">
@@ -394,7 +459,7 @@ ul.res span{color:var(--mute)}
       <div class="ua"><div class="y"><b>Use quando</b><span id="suse"></span></div><div class="n"><b>Evite quando</b><span id="savoid"></span></div></div>
       <div class="pip"><code id="spip"></code><button class="btn" id="copy">Copiar</button></div>
       <div class="rel" id="srel"></div>
-      <div class="acts"><button class="btn" id="sstudy"></button><a class="btn" id="sdoc" target="_blank" rel="noopener">Documentação ↗</a></div>
+      <div class="acts"><a class="btn run" id="saula" hidden></a><button class="btn" id="sstudy"></button><a class="btn" id="sdoc" target="_blank" rel="noopener">Documentação ↗</a></div>
       <div class="nav"><button class="btn" id="prev">← Anterior</button><button class="btn" id="next">Próxima →</button><small>ou use as setas ← →</small></div>
     </div>
     <div>
@@ -414,6 +479,20 @@ ul.res span{color:var(--mute)}
       <ul class="fnl" id="pfn" hidden></ul>
       <ul class="fnl trl" id="ptr" hidden></ul>
     </div>
+  </div>
+</div></section>
+
+<section class="band sec" id="aulas"><div class="wrap" id="aulas-top">
+  <div class="atop">
+    <div>
+      <h2>Aulas</h2>
+      <p class="lead">Estude aqui mesmo, sem abrir outro site: cada aula tem a explicação, exemplos que rodam Python de verdade no navegador, um exercício com correção automática e perguntas de fixação. Concluir uma aula marca a estação no mapa e o tópico na trilha da carreira.</p>
+    </div>
+    <div class="studied"><b id="aprog"></b><small><span id="apy" data-s="">Python: carrega ao rodar o primeiro exemplo</span></small><div class="sbar"><i id="aprogbar"></i></div><button class="btn run" id="acont" hidden style="margin-top:10px"></button></div>
+  </div>
+  <div class="agrid">
+    <nav class="amods" id="amods" aria-label="Módulos e aulas"></nav>
+    <article class="aula" id="aula" aria-live="polite"><p class="none">Carregando as aulas…</p></article>
   </div>
 </div></section>
 
@@ -592,7 +671,8 @@ ul.res span{color:var(--mute)}
 </div></section>
 
 <section class="band sec" id="estudar"><div class="wrap">
-  <h2>Onde estudar</h2>
+  <h2>Para ir além (opcional)</h2>
+  <p class="lead">Tudo o que você precisa para a trilha está nas <a href="#aulas">Aulas</a>. Estes materiais externos servem para aprofundar um assunto depois.</p>
   <ul class="res">
     <li><a href="https://pandas.pydata.org/docs/user_guide/10min.html">10 minutes to pandas</a> <span>· o melhor começo</span></li>
     <li><a href="https://wesmckinney.com/book/">Python for Data Analysis</a> <span>· livro do criador do pandas, grátis online</span></li>
@@ -1123,6 +1203,11 @@ function updStudy(){
   b.classList.toggle("on",on);
 }
 
+function updAula(){
+  const b=$("saula"),a=window.AULAS_API&&AULAS_API.forStation(sel);
+  b.hidden=!a;if(!a)return;
+  b.href="#aula-"+a.id;b.textContent=(AULAS_API.isDone(a.id)?"✓ ":"▶ ")+"Aula: "+a.t;
+}
 function select(id,scroll){
   sel=id;
   const info=INFO[id],l=lineOf(id);
@@ -1141,7 +1226,7 @@ function select(id,scroll){
   $("pfn").innerHTML=info.fn.map((f,i)=>`<li style="animation-delay:${i*0.04}s"><code>${hl(f[0])}</code><span>${esc(f[1])}</span></li>`).join("");
   $("ptr").innerHTML=info.tr.map((t,i)=>`<li style="animation-delay:${i*0.05}s"><span style="color:inherit;font-size:inherit">${esc(t)}</span></li>`).join("");
   const left=$("pleft");left.classList.remove("fresh");void left.offsetWidth;left.classList.add("fresh");
-  updStudy();mark();
+  updStudy();mark();updAula();
   if(tab==="ex")run();
   if(scroll==="force"||(scroll&&p.getBoundingClientRect().top>innerHeight*.8))p.scrollIntoView({behavior:reduce?"auto":"smooth",block:"start"});
 }
@@ -1818,13 +1903,19 @@ const PH=[
 ];
 const CK="mapa-python-carreira";
 const cdone=new Set(load(CK,[]));
+function aulaLink(c){
+  const ls=window.AULAS_API?AULAS_API.forTopic(c):[];
+  if(!ls.length)return "";
+  const n=ls.filter(a=>AULAS_API.isDone(a.id)).length;
+  return ` <a class="alink" href="#aula-${ls[0].id}">▶ ${ls.length>1?`${ls.length} aulas`:"aula"}${n?` · ${n}/${ls.length}`:""}</a>`;
+}
 function renderPhases(){
   const wh=weekMin()/60;let acc=0,cur=-1;
   PH.forEach((p,i)=>{if(cur<0&&!p.it.every((_,j)=>cdone.has(`c${i}${j}`)))cur=i});
   $("phases").innerHTML=PH.map((p,i)=>{
     const w0=Math.floor(acc/wh)+1;acc+=p.h;const w1=Math.max(w0,Math.ceil(acc/wh));
     const n=p.it.filter((_,j)=>cdone.has(`c${i}${j}`)).length;
-    return `<div class="week phase${i===cur?" cur":""}" style="--c:${p.c}">${i===cur?`<span class="now">você está aqui</span>`:""}<small>Fase ${i+1}</small><h4>${esc(p.t)}</h4><span class="meta">Semanas ${w0}–${w1} · ~${p.h} h · ${n} de ${p.it.length} tópicos</span><div class="pbar"><i style="width:${n/p.it.length*100}%"></i></div>${p.it.map((t,j)=>`<label><input type="checkbox" data-c="c${i}${j}"${cdone.has(`c${i}${j}`)?" checked":""}><span>${t[2]?`<b class="dsa">Curso DSA</b>`:""}${esc(t[0])}${t[1].map(pill).join("")}</span></label>`).join("")}</div>`;
+    return `<div class="week phase${i===cur?" cur":""}" style="--c:${p.c}">${i===cur?`<span class="now">você está aqui</span>`:""}<small>Fase ${i+1}</small><h4>${esc(p.t)}</h4><span class="meta">Semanas ${w0}–${w1} · ~${p.h} h · ${n} de ${p.it.length} tópicos</span><div class="pbar"><i style="width:${n/p.it.length*100}%"></i></div>${p.it.map((t,j)=>`<label><input type="checkbox" data-c="c${i}${j}"${cdone.has(`c${i}${j}`)?" checked":""}><span>${t[2]?`<b class="dsa">Curso DSA</b>`:""}${esc(t[0])}${t[1].map(pill).join("")}${aulaLink(`c${i}${j}`)}</span></label>`).join("")}</div>`;
   }).join("");
   const tot=PH.reduce((a,p)=>a+p.it.length,0),dn=PH.reduce((a,p,i)=>a+p.it.filter((_,j)=>cdone.has(`c${i}${j}`)).length,0);
   const dsaT=PH.reduce((a,p)=>a+p.it.filter(t=>t[2]).length,0),dsaD=PH.reduce((a,p,i)=>a+p.it.filter((t,j)=>t[2]&&cdone.has(`c${i}${j}`)).length,0);
@@ -1946,7 +2037,24 @@ const io=new IntersectionObserver(es=>{
   es.forEach(en=>{if(en.isIntersecting){navLinks.forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#"+en.target.id))}});
 },{rootMargin:"-45% 0px -50% 0px"});
 navLinks.forEach(a=>{const s=document.querySelector(a.getAttribute("href"));if(s)io.observe(s)});
+
+/* ---------- ponte com as aulas (aulas/motor.js) ---------- */
+window.MAPA={
+  hl,pill,
+  topicName:c=>{const m=/^c(\d)(\d+)$/.exec(c);const t=m&&PH[+m[1]]&&PH[+m[1]].it[+m[2]];return t?t[0].split(":")[0]:""},
+  markTopic:c=>{if(cdone.has(c))return false;cdone.add(c);save(CK,[...cdone]);renderPhases();return true},
+  markStation:s=>{if(!INFO[s]||studied.has(s))return;studied.add(s);save("mapa-python-estudadas",[...studied]);updStudy();mark()},
+  addMin:(m,note)=>{const k=dkey(today0());addMin(k,m);const e=T.log[k];if(e&&note&&!e.n.includes(note)){e.n=(e.n?e.n+"; ":"")+note;e.n=e.n.slice(0,140);saveT();renderT()}},
+  refreshLinks:()=>{updAula();renderPhases()}
+};
 }
 </script>
+<script src="aulas/m1-python.js"></script>
+<script src="aulas/m2-pandas.js"></script>
+<script src="aulas/m3-bancos.js"></script>
+<script src="aulas/m4-sql.js"></script>
+<script src="aulas/m5-pipelines.js"></script>
+<script src="aulas/m6-ferramentas.js"></script>
+<script src="aulas/motor.js"></script>
 </body>
 </html>

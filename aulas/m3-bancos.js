@@ -1,0 +1,777 @@
+{
+const R=String.raw;
+const DB=R`import sqlite3 as _sq
+_c = _sq.connect("monitor.db")
+_c.executescript("""
+CREATE TABLE bancos(banco TEXT PRIMARY KEY, servidor TEXT, sgbd TEXT, gb REAL);
+INSERT INTO bancos VALUES
+ ('ERP_PROD','SRVSQL01','SQL Server',412.7), ('DW','SRVSQL02','SQL Server',198.3),
+ ('RH','SRVSQL01','SQL Server',45.0), ('FIN','SRVORA01','Oracle',91.5),
+ ('MES','SRVORA01','Oracle',250.0), ('LAB','SRVORA02','Oracle',0.5),
+ ('msdb','SRVSQL01','SQL Server',1.2);
+CREATE TABLE backups(id INTEGER PRIMARY KEY AUTOINCREMENT, banco TEXT, data TEXT, tipo TEXT, gb REAL, ok INTEGER);
+INSERT INTO backups(banco, data, tipo, gb, ok) VALUES
+ ('ERP_PROD','2026-12-01','FULL',410.2,1), ('ERP_PROD','2026-12-02','FULL',412.0,1),
+ ('DW','2026-12-01','FULL',197.9,1), ('DW','2026-12-02','FULL',NULL,0),
+ ('FIN','2026-12-02','FULL',91.0,1), ('MES','2026-12-01','FULL',248.7,1),
+ ('MES','2026-12-02','DIFF',12.4,1), ('RH','2026-11-28','FULL',44.8,1);
+""")
+_c.commit()
+_c.close()
+`;
+const A=window.AULAS=window.AULAS||[];
+A.push({
+id:"bd",t:"Python conversando com o banco",c:"var(--blue)",fase:"Roteiro · semana 2",prep:DB,
+aulas:[
+
+{id:"bd-1",t:"Conectar e consultar: o padrão DBAPI",min:25,st:["pyodbc","oracledb"],
+body:R`
+Todo driver de banco em Python segue o mesmo contrato, a **DBAPI (PEP 249)**. Aprendeu um, aprendeu todos:
+
+- ‹connect(...)› abre a conexão;
+- ‹cn.cursor()› cria o cursor, quem executa e traz as linhas;
+- ‹cur.execute(sql)› roda o comando;
+- ‹fetchone()›, ‹fetchmany(n)›, ‹fetchall()› buscam as linhas (cada linha é uma tupla);
+- ‹cn.commit()› / ‹cn.rollback()› fecham a transação;
+- ‹cn.close()› encerra.
+
+Na sua máquina, só muda a linha do ‹connect›:
+
+~~~pyx
+import pyodbc        # SQL Server, com o login do Windows (igual ao SSMS)
+cn = pyodbc.connect("DRIVER={ODBC Driver 17 for SQL Server};"
+                    "SERVER=SRVSQL01;DATABASE=master;Trusted_Connection=yes")
+
+import oracledb      # Oracle, modo thin: não precisa do Oracle Client
+cn = oracledb.connect(user="leitura", password=senha, dsn="srvora01:1521/orcl")
+~~~
+
+Esses drivers precisam de rede até o servidor, então não rodam no navegador. Nas aulas usamos o ‹sqlite3›, que já vem com o Python e guarda o banco num arquivo. **A API é a mesma**: o código abaixo funciona igual com pyodbc ou oracledb trocando só o connect. O arquivo ‹monitor.db› já tem as tabelas ‹bancos› e ‹backups›.
+
+~~~py
+import sqlite3
+
+cn = sqlite3.connect("monitor.db")
+cur = cn.cursor()
+cur.execute("SELECT banco, servidor, gb FROM bancos ORDER BY gb DESC")
+
+print(cur.fetchone())                          # uma linha (tupla)
+print(cur.fetchmany(2))                        # as próximas duas
+print([c[0] for c in cur.description])         # nome das colunas
+cn.close()
+~~~
+
+## Percorrer o resultado
+
+O cursor é iterável: dá para usar direto no for, sem carregar tudo na memória.
+
+~~~py
+import sqlite3
+
+cn = sqlite3.connect("monitor.db")
+for banco, servidor, gb in cn.execute("SELECT banco, servidor, gb FROM bancos WHERE gb > 100"):
+    print(f"{servidor:<10} {banco:<10} {gb:>8.1f} GB")
+cn.close()
+~~~
+
+‹cn.execute(...)› é um atalho do sqlite3 e do pyodbc que cria o cursor por você. No oracledb, use sempre ‹cn.cursor()›.
+
+## Fechar sempre: with
+
+~~~py
+import sqlite3
+from contextlib import closing
+
+with closing(sqlite3.connect("monitor.db")) as cn:
+    total = cn.execute("SELECT COUNT(*), SUM(gb) FROM bancos").fetchone()
+    print(total)
+# aqui a conexão já está fechada, mesmo se tivesse dado erro
+~~~
+
+> Senha não vai no código. Leia de variável de ambiente (‹os.environ["ORA_SENHA"]›) ou de um arquivo ‹.env› fora do Git (biblioteca ‹python-dotenv›). Com SQL Server, prefira o ‹Trusted_Connection=yes›.
+`,
+ex:{mode:"py",
+enun:R`
+Escreva a função ‹tamanho_por_servidor(cn)›: recebe uma conexão aberta e devolve uma **lista de tuplas** ‹(servidor, total_gb)›, do maior total para o menor. Faça a soma e a ordenação **no SQL**, com GROUP BY e ORDER BY.
+`,
+start:R`import sqlite3
+
+def tamanho_por_servidor(cn):
+    pass
+
+cn = sqlite3.connect("monitor.db")
+print(tamanho_por_servidor(cn))
+cn.close()
+`,
+check:R`import sqlite3
+cn2 = sqlite3.connect("monitor.db")
+r = tamanho_por_servidor(cn2)
+assert r is not None, "A função precisa devolver o resultado (return ...fetchall())."
+r = [tuple(x) for x in r]
+esp = [("SRVSQL01", 458.9), ("SRVORA01", 341.5), ("SRVSQL02", 198.3), ("SRVORA02", 0.5)]
+assert len(r) == 4, f"Deveriam vir 4 servidores, vieram {len(r)}."
+assert [x[0] for x in r] == [e[0] for e in esp], f"Ordem esperada: {[e[0] for e in esp]} (veio {[x[0] for x in r]})."
+assert all(abs(a[1] - b[1]) < 0.01 for a, b in zip(r, esp)), f"Os totais não batem: {r}"
+`,
+sol:R`import sqlite3
+
+def tamanho_por_servidor(cn):
+    cur = cn.cursor()
+    cur.execute("""
+        SELECT servidor, SUM(gb) AS total_gb
+        FROM bancos
+        GROUP BY servidor
+        ORDER BY total_gb DESC
+    """)
+    return cur.fetchall()
+
+cn = sqlite3.connect("monitor.db")
+print(tamanho_por_servidor(cn))
+cn.close()
+`,
+dica:R`Dentro da função: ‹cur = cn.cursor()›, ‹cur.execute("SELECT servidor, SUM(gb) ... GROUP BY servidor ORDER BY 2 DESC")› e ‹return cur.fetchall()›. Use aspas triplas para SQL de várias linhas.`},
+q:[
+["O que é a DBAPI (PEP 249)?",["Um banco de dados","O contrato que todos os drivers Python seguem","Uma biblioteca do pandas","Um tipo de índice"],1,"Por isso connect, cursor, execute e fetch funcionam igual em todos."],
+["Cada linha devolvida pelo ‹fetchall()› é:",["Um dicionário","Uma tupla","Um DataFrame","Um texto"],1,"Tupla, na ordem das colunas do SELECT."],
+["Onde guardar a senha do banco?",["No código, numa variável","No nome do arquivo","Em variável de ambiente ou .env fora do Git","Num comentário"],2,"Código vai para o Git; senha não pode ir junto."]
+]},
+
+{id:"bd-2",t:"Parâmetros (bind) e transações",min:25,st:["pyodbc","oracledb"],
+body:R`
+## Nunca monte SQL com f-string
+
+Veja o que acontece quando o valor vem de fora (um arquivo, uma tela, um e-mail):
+
+~~~py
+import sqlite3
+cn = sqlite3.connect("monitor.db")
+
+banco = "x' OR '1'='1"                     # alguém digitou isso
+sql = f"SELECT banco, gb FROM bancos WHERE banco = '{banco}'"
+print(sql)
+print(cn.execute(sql).fetchall())          # trouxe TUDO: SQL injection
+~~~
+
+Com **parâmetros**, o valor viaja separado do comando. Ele nunca vira código, aspas não quebram nada e o banco reaproveita o plano de execução:
+
+~~~py
+import sqlite3
+cn = sqlite3.connect("monitor.db")
+
+banco = "x' OR '1'='1"
+print(cn.execute("SELECT banco, gb FROM bancos WHERE banco = ?", (banco,)).fetchall())
+
+print(cn.execute("SELECT banco, gb FROM bancos WHERE sgbd = ? AND gb > ?", ("Oracle", 50)).fetchall())
+print(cn.execute("SELECT banco FROM bancos WHERE servidor = :srv", {"srv": "SRVSQL01"}).fetchall())
+~~~
+
+Repare na vírgula em ‹(banco,)›: é uma tupla de um item só. Sem a vírgula, são só parênteses.
+
+| Driver | Marcador |
+| pyodbc (SQL Server) | ‹?› |
+| oracledb | ‹:nome› ou ‹:1› |
+| sqlite3 | ‹?› ou ‹:nome› |
+| psycopg (PostgreSQL) | ‹%s› ou ‹%(nome)s› |
+
+## Inserir muitas linhas: executemany
+
+~~~py
+import sqlite3
+cn = sqlite3.connect("monitor.db")
+
+novos = [("LAB", "2026-12-03", "FULL", 0.5, 1), ("RH", "2026-12-03", "FULL", 45.1, 1)]
+cn.executemany("INSERT INTO backups(banco, data, tipo, gb, ok) VALUES (?, ?, ?, ?, ?)", novos)
+cn.commit()
+print(cn.execute("SELECT COUNT(*) FROM backups").fetchone())
+~~~
+
+No pyodbc, ligue ‹cur.fast_executemany = True› antes: insere milhares de linhas muito mais rápido.
+
+## Transação: commit e rollback
+
+Os drivers abrem a transação sozinhos no primeiro comando que altera dados. Nada fica gravado até o ‹commit()›. Se der erro no meio, ‹rollback()› desfaz tudo:
+
+~~~py
+import sqlite3
+cn = sqlite3.connect("monitor.db")
+
+try:
+    cn.execute("UPDATE bancos SET gb = gb + 1 WHERE banco = 'DW'")
+    cn.execute("UPDATE bancos SET coluna_que_nao_existe = 1")
+    cn.commit()
+except sqlite3.Error as e:
+    cn.rollback()
+    print("desfeito:", e)
+
+print(cn.execute("SELECT gb FROM bancos WHERE banco = 'DW'").fetchone())   # continua 198.3
+~~~
+
+> Com ‹with cn:› o sqlite3 (e o oracledb) faz commit no fim do bloco ou rollback se houver erro. No pyodbc, ‹with cn:› também commita, mas não fecha a conexão.
+`,
+ex:{mode:"py",
+enun:R`
+Escreva duas funções, **sempre com parâmetros** (nada de f-string no SQL):
+
+- ‹registrar_backups(cn, linhas)›: recebe uma lista de tuplas ‹(banco, data, tipo, gb, ok)›, insere tudo na tabela ‹backups› com ‹executemany›, faz o commit e devolve **quantas linhas** foram inseridas;
+- ‹backups_do_banco(cn, banco)›: devolve uma lista de tuplas ‹(data, tipo, ok)› do banco informado, em ordem de data.
+`,
+start:R`import sqlite3
+
+def registrar_backups(cn, linhas):
+    pass
+
+def backups_do_banco(cn, banco):
+    pass
+
+cn = sqlite3.connect("monitor.db")
+print(registrar_backups(cn, [("FIN", "2026-12-03", "FULL", 91.2, 1)]))
+print(backups_do_banco(cn, "FIN"))
+`,
+check:R`import sqlite3
+c = sqlite3.connect("monitor.db")
+antes = c.execute("SELECT COUNT(*) FROM backups").fetchone()[0]
+n = registrar_backups(c, [("LAB", "2026-12-04", "FULL", 0.6, 1), ("LAB", "2026-12-05", "FULL", 0.6, 0)])
+assert n == 2, f"registrar_backups deveria devolver 2 (linhas inseridas), devolveu {n}."
+c2 = sqlite3.connect("monitor.db")
+depois = c2.execute("SELECT COUNT(*) FROM backups").fetchone()[0]
+assert depois == antes + 2, "As linhas não ficaram gravadas para outra conexão: faltou o commit()?"
+r = [tuple(x) for x in backups_do_banco(c2, "LAB")]
+assert r[-2:] == [("2026-12-04", "FULL", 1), ("2026-12-05", "FULL", 0)], f"backups_do_banco('LAB') deveria terminar com os dois backups novos, em ordem de data. Veio {r}."
+assert backups_do_banco(c2, "x' OR '1'='1") == [], "Com o texto malicioso a função trouxe linhas: use parâmetro (?) em vez de montar o SQL."
+r = [tuple(x) for x in backups_do_banco(c2, "MES")]
+assert r == [("2026-12-01", "FULL", 1), ("2026-12-02", "DIFF", 1)], f"backups_do_banco('MES') deveria trazer 2 linhas (data, tipo, ok). Veio {r}."
+`,
+sol:R`import sqlite3
+
+def registrar_backups(cn, linhas):
+    cur = cn.cursor()
+    cur.executemany(
+        "INSERT INTO backups(banco, data, tipo, gb, ok) VALUES (?, ?, ?, ?, ?)", linhas)
+    cn.commit()
+    return len(linhas)
+
+def backups_do_banco(cn, banco):
+    cur = cn.execute(
+        "SELECT data, tipo, ok FROM backups WHERE banco = ? ORDER BY data", (banco,))
+    return cur.fetchall()
+
+cn = sqlite3.connect("monitor.db")
+print(registrar_backups(cn, [("FIN", "2026-12-03", "FULL", 91.2, 1)]))
+print(backups_do_banco(cn, "FIN"))
+`,
+dica:R`‹cn.executemany("INSERT INTO backups(banco, data, tipo, gb, ok) VALUES (?, ?, ?, ?, ?)", linhas)›, depois ‹cn.commit()› e ‹return len(linhas)›. Na consulta, ‹WHERE banco = ?› com ‹(banco,)›.`},
+q:[
+["Por que usar ‹?› em vez de f-string no SQL?",["Fica mais curto","Evita SQL injection e reaproveita o plano","É mais bonito","Só funciona assim"],1,"O valor viaja separado do comando e nunca vira código."],
+["Qual o marcador de parâmetro do oracledb?",["‹?›","‹%s›","‹:nome›","‹@nome›"],2,"O Oracle usa bind com dois-pontos: ‹:nome› ou ‹:1›."],
+["Sem ‹commit()›, o que acontece com um INSERT?",["Grava normalmente","Fica só na transação e é desfeito ao fechar","Dá erro","Grava pela metade"],1,"Sem commit, a transação é desfeita quando a conexão fecha."]
+]},
+
+{id:"bd-3",t:"pandas + banco: read_sql e to_sql",min:25,st:["SQLAlchemy","pandas"],
+body:R`
+O caminho mais curto entre o banco e a análise: uma consulta vira um DataFrame numa linha.
+
+~~~py
+import sqlite3
+import pandas as pd
+
+cn = sqlite3.connect("monitor.db")
+df = pd.read_sql("SELECT * FROM backups WHERE data >= ?", cn, params=("2026-12-01",))
+print(df)
+print(df.dtypes)
+~~~
+
+## Na sua máquina: engine do SQLAlchemy
+
+O pandas aceita conexão do sqlite3 direto. Para os outros bancos, ele espera um **engine** do SQLAlchemy, que também cuida do pool de conexões:
+
+~~~pyx
+from sqlalchemy import create_engine, text
+import pandas as pd
+
+sqlserver = create_engine("mssql+pyodbc://SRVSQL01/master"
+                          "?driver=ODBC+Driver+17+for+SQL+Server&trusted_connection=yes")
+oracle = create_engine("oracle+oracledb://leitura:senha@srvora01:1521/?service_name=orcl")
+
+df = pd.read_sql(text("SELECT name FROM sys.databases WHERE state_desc = :st"),
+                 sqlserver, params={"st": "ONLINE"})
+~~~
+
+## Gravar: to_sql
+
+‹to_sql› cria a tabela (se não existir) e insere as linhas do DataFrame:
+
+~~~py
+import sqlite3
+import pandas as pd
+
+cn = sqlite3.connect("monitor.db")
+df = pd.read_sql("SELECT banco, gb FROM bancos", cn)
+df["tb"] = df["gb"] / 1024
+
+df.to_sql("bancos_tb", cn, if_exists="replace", index=False)
+print(pd.read_sql("SELECT * FROM bancos_tb ORDER BY tb DESC LIMIT 3", cn))
+~~~
+
+| ‹if_exists=› | O que faz |
+| ‹"fail"› (padrão) | dá erro se a tabela existe |
+| ‹"replace"› | apaga e recria a tabela |
+| ‹"append"› | insere no fim da tabela existente |
+
+> Para tabelas grandes: ‹pd.read_sql(sql, eng, chunksize=50_000)› devolve pedaços em vez de tudo de uma vez, e ‹to_sql(..., chunksize=10_000, method="multi")› grava em lotes. O ‹replace› recria a tabela com os tipos que o pandas escolher, sem índices nem chaves: em produção, crie a tabela no banco e use ‹append›.
+`,
+ex:{mode:"py",
+enun:R`
+Monte um resumo de backups e grave no banco:
+
+- leia com ‹pd.read_sql› os backups com ‹data >= '2026-12-01'›, **passando a data como parâmetro**;
+- crie ‹resumo›: um DataFrame com as colunas ‹banco›, ‹qtd› (quantos backups) e ‹falhas› (quantos com ‹ok == 0›), uma linha por banco;
+- grave ‹resumo› na tabela ‹resumo_backups› (substituindo se já existir, sem a coluna de índice).
+`,
+start:R`import sqlite3
+import pandas as pd
+
+cn = sqlite3.connect("monitor.db")
+
+df = None
+resumo = None
+
+print(resumo)
+`,
+check:R`import sqlite3
+import pandas as pd
+assert isinstance(resumo, pd.DataFrame), "resumo deve ser um DataFrame."
+assert list(resumo.columns) == ["banco", "qtd", "falhas"], f"As colunas devem ser banco, qtd, falhas (vieram {list(resumo.columns)})."
+c = sqlite3.connect("monitor.db")
+t = c.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'resumo_backups'").fetchone()
+assert t, "A tabela resumo_backups não foi criada: use resumo.to_sql(...)."
+cols = [r[1] for r in c.execute("PRAGMA table_info(resumo_backups)")]
+assert "index" not in cols, "A tabela ficou com a coluna index: passe index=False no to_sql."
+g = {r[0]: (r[1], r[2]) for r in c.execute("SELECT banco, qtd, falhas FROM resumo_backups")}
+esp = {"ERP_PROD": (2, 0), "DW": (2, 1), "FIN": (1, 0), "MES": (2, 0)}
+assert g == esp, f"O conteúdo de resumo_backups deveria ser {esp}, mas é {g}. Filtrou data >= 2026-12-01?"
+`,
+sol:R`import sqlite3
+import pandas as pd
+
+cn = sqlite3.connect("monitor.db")
+
+df = pd.read_sql("SELECT * FROM backups WHERE data >= ?", cn, params=("2026-12-01",))
+df["falha"] = (df["ok"] == 0).astype(int)
+resumo = (df.groupby("banco")
+            .agg(qtd=("id", "count"), falhas=("falha", "sum"))
+            .reset_index())
+resumo.to_sql("resumo_backups", cn, if_exists="replace", index=False)
+
+print(resumo)
+`,
+dica:R`‹pd.read_sql("SELECT * FROM backups WHERE data >= ?", cn, params=("2026-12-01",))›. Para contar falhas, crie antes uma coluna ‹df["falha"] = (df["ok"] == 0).astype(int)› e some no agg. No fim, ‹resumo.to_sql("resumo_backups", cn, if_exists="replace", index=False)›.`,
+porque:R`Também daria para fazer o resumo inteiro em SQL (COUNT e SUM(CASE WHEN ok = 0 THEN 1 ELSE 0 END)). Regra prática: o que o banco faz bem (filtrar, agrupar volumes grandes) fica no SQL; o pandas entra para o que é chato em SQL.`},
+q:[
+["O que ‹pd.read_sql› devolve?",["Uma lista de tuplas","Um DataFrame","Um cursor","Um arquivo CSV"],1,"A consulta já vira DataFrame, com nome das colunas."],
+["Qual ‹if_exists› acrescenta linhas sem apagar a tabela?",["fail","replace","append","insert"],2,"‹append› insere no fim; ‹replace› apaga e recria."],
+["Para SQL Server e Oracle, o pandas espera receber:",["Uma string de conexão","Um engine do SQLAlchemy","Um arquivo .db","O nome do servidor"],1,"O engine sabe falar com o banco e mantém o pool de conexões."]
+]}
+]});
+
+A.push({
+id:"au",t:"Automação: scripts que rodam sozinhos",c:"var(--amber)",fase:"Roteiro · semana 3",
+aulas:[
+
+{id:"au-1",t:"logging: o diário do script",min:20,st:["logging"],tr:["c03"],
+body:R`
+Script que roda às 3h da manhã não tem ninguém olhando a tela. O ‹print› some; o **logging** grava num arquivo com data, hora e nível, e é o primeiro lugar onde você olha quando algo dá errado.
+
+~~~py
+import logging
+from pathlib import Path
+
+logging.basicConfig(
+    filename="coleta.log",
+    level=logging.INFO,
+    format="%(asctime)s %(levelname)-8s %(message)s",
+    datefmt="%Y-%m-%d %H:%M:%S",
+    encoding="utf-8",
+)
+
+logging.debug("não aparece: está abaixo do nível INFO")
+logging.info("Coleta iniciada")
+logging.warning("BANCO3 sem dump hoje")
+logging.error("Falha ao conectar em SRVORA02")
+
+print(Path("coleta.log").read_text())
+~~~
+
+## Os níveis
+
+| Nível | Quando usar |
+| ‹DEBUG› | detalhes para investigar (desligado no dia a dia) |
+| ‹INFO› | o script fez o que devia: começou, leu 120 linhas, terminou |
+| ‹WARNING› | algo estranho, mas o script seguiu |
+| ‹ERROR› | uma parte falhou |
+| ‹CRITICAL› | o script não consegue continuar |
+
+O ‹level› do basicConfig é o mínimo gravado: com ‹INFO›, o ‹DEBUG› é ignorado.
+
+## Registrar o erro completo
+
+Dentro de um ‹except›, use ‹logging.exception(...)›: grava a mensagem **e o traceback inteiro**, no nível ERROR.
+
+~~~py
+import logging
+from pathlib import Path
+logging.basicConfig(filename="coleta.log", level=logging.INFO, format="%(levelname)s %(message)s")
+
+for banco, gb in [("ERP", "412.7"), ("DW", "n/d")]:
+    try:
+        logging.info("%s: %.1f GB", banco, float(gb))
+    except ValueError:
+        logging.exception("Tamanho inválido em %s", banco)
+
+print(Path("coleta.log").read_text())
+~~~
+
+Repare no ‹logging.info("%s: %.1f GB", banco, gb)›: os valores vão separados da mensagem, e o texto só é montado se o nível estiver ligado.
+
+## Um logger por script
+
+Em projetos maiores, cada arquivo cria o seu logger, e o nome dele aparece no log:
+
+~~~pyx
+log = logging.getLogger(__name__)
+log.info("Coleta iniciada")
+~~~
+
+> ‹basicConfig› só tem efeito na **primeira** chamada do programa. Se nada for gravado, confira se alguma biblioteca já configurou o logging antes; ‹force=True› reconfigura.
+`,
+ex:{mode:"py",
+enun:R`
+Configure o logging para gravar em ‹coleta.log›, nível ‹INFO› e formato ‹"%(levelname)s %(message)s"›. Depois, registre:
+
+1. ‹INFO› com a mensagem ‹Coleta iniciada›;
+2. para cada banco de ‹tamanhos› com valor ‹None›, um ‹WARNING› com ‹Sem tamanho: NOME› (ex.: ‹Sem tamanho: DW›), na ordem do dicionário;
+3. ‹INFO› com ‹Coleta finalizada›.
+`,
+start:R`import logging
+
+tamanhos = {"ERP_PROD": 412.7, "DW": None, "FIN": 91.5, "LAB": None}
+
+# configure o logging e registre as mensagens
+`,
+check:R`from pathlib import Path
+assert Path("coleta.log").exists(), "O arquivo coleta.log não foi criado: confira o filename do basicConfig."
+linhas = Path("coleta.log").read_text(encoding="utf-8").strip().splitlines()
+esp = ["INFO Coleta iniciada", "WARNING Sem tamanho: DW", "WARNING Sem tamanho: LAB", "INFO Coleta finalizada"]
+assert linhas == esp, "O log deveria ter exatamente estas linhas:\n" + "\n".join(esp) + "\n\nTem:\n" + "\n".join(linhas)
+`,
+sol:R`import logging
+
+tamanhos = {"ERP_PROD": 412.7, "DW": None, "FIN": 91.5, "LAB": None}
+
+logging.basicConfig(filename="coleta.log", level=logging.INFO,
+                    format="%(levelname)s %(message)s", encoding="utf-8")
+
+logging.info("Coleta iniciada")
+for banco, gb in tamanhos.items():
+    if gb is None:
+        logging.warning("Sem tamanho: %s", banco)
+logging.info("Coleta finalizada")
+`,
+dica:R`‹logging.basicConfig(filename="coleta.log", level=logging.INFO, format="%(levelname)s %(message)s")›. No laço: ‹if gb is None: logging.warning("Sem tamanho: %s", banco)›.`},
+q:[
+["Por que logging em vez de print num script agendado?",["É mais rápido","Grava em arquivo com data, hora e nível","print não funciona no Windows","logging manda e-mail"],1,"De madrugada ninguém vê a tela; o arquivo de log fica."],
+["Com ‹level=logging.INFO›, o que NÃO é gravado?",["warning","error","debug","info"],2,"Só entra o que for do nível INFO para cima."],
+["Qual chamada grava o traceback completo dentro de um except?",["‹logging.error()›","‹logging.exception()›","‹logging.trace()›","‹print(e)›"],1,"‹exception› grava a mensagem e o traceback, no nível ERROR."]
+]},
+
+{id:"au-2",t:"Datas e horas com datetime",min:20,st:["python"],
+body:R`
+Para o pandas, datas em colunas inteiras (aula de nulos e datas). Para um valor só, como "há quantas horas foi o último backup?", use o módulo ‹datetime›.
+
+~~~py
+from datetime import datetime, date, timedelta
+
+agora = datetime(2026, 12, 2, 9, 30)          # na vida real: datetime.now()
+ultimo = datetime(2026, 12, 1, 3, 15)
+
+dif = agora - ultimo                           # timedelta
+print(dif, "|", dif.days, "dia(s)")
+print(round(dif.total_seconds() / 3600, 1), "horas")
+print(agora + timedelta(days=7))               # DATEADD(day, 7, ...)
+print(date(2026, 12, 2).weekday())             # 0 = segunda ... 6 = domingo
+~~~
+
+## Texto para data e data para texto
+
+- ‹strptime› (**p** de parse): texto → data. Você informa o formato.
+- ‹strftime› (**f** de format): data → texto.
+
+~~~py
+from datetime import datetime
+
+d = datetime.strptime("02/12/2026 03:15", "%d/%m/%Y %H:%M")
+print(d)
+print(d.strftime("%Y-%m-%d"), "|", d.strftime("%d/%m %Hh%M"))
+
+iso = datetime.fromisoformat("2026-12-02 03:15:00")     # formato ISO não precisa de máscara
+print(iso.date(), iso.time(), iso.year, iso.month)
+~~~
+
+| Código | Significa | Exemplo |
+| ‹%Y› | ano com 4 dígitos | 2026 |
+| ‹%m› / ‹%d› | mês / dia com 2 dígitos | 12 / 02 |
+| ‹%H› / ‹%M› / ‹%S› | hora (24h) / minuto / segundo | 03 / 15 / 00 |
+| ‹%a› / ‹%A› | dia da semana curto / longo | Wed / Wednesday |
+
+## Nome de arquivo com data
+
+Padrão de quem gera um arquivo por dia: ano-mês-dia ordena certo no Explorer.
+
+~~~py
+from datetime import date, timedelta
+
+hoje = date(2026, 12, 2)
+print(f"coleta_{hoje:%Y-%m-%d}.csv")
+ontem = hoje - timedelta(days=1)
+print(f"exp_full_orcl_{ontem:%Y-%m-%d}.log")
+~~~
+
+> ‹datetime.now()› devolve a hora local, sem fuso. Para guardar no lake ou comparar servidores em lugares diferentes, use UTC: ‹datetime.now(timezone.utc)›.
+`,
+ex:{mode:"py",
+enun:R`
+‹ultimos› tem o horário do último backup de cada banco, como texto no formato ‹dd/mm/aaaa HH:MM›. Considerando ‹agora›:
+
+- crie ‹horas›: dicionário banco → horas desde o último backup, arredondado a 1 casa;
+- crie ‹atrasados›: lista (ordem alfabética) dos bancos com **mais de 24 horas**.
+`,
+start:R`from datetime import datetime
+
+agora = datetime(2026, 12, 2, 9, 0)
+ultimos = {
+    "ERP_PROD": "02/12/2026 03:00",
+    "DW": "01/12/2026 02:30",
+    "FIN": "01/12/2026 10:00",
+    "RH": "28/11/2026 23:45",
+}
+
+horas = {}
+atrasados = []
+
+print(horas, atrasados)
+`,
+check:R`esp = {"ERP_PROD": 6.0, "DW": 30.5, "FIN": 23.0, "RH": 81.2}
+assert isinstance(horas, dict) and set(horas) == set(esp), f"horas deve ter as chaves {sorted(esp)}."
+for k, v in esp.items():
+    assert abs(horas[k] - v) < 0.051, f"{k} deveria ter {v} h, ficou {horas[k]}. Use strptime com '%d/%m/%Y %H:%M' e total_seconds() / 3600."
+assert atrasados == ["DW", "RH"], f"atrasados deveria ser ['DW', 'RH'], veio {atrasados}."
+`,
+sol:R`from datetime import datetime
+
+agora = datetime(2026, 12, 2, 9, 0)
+ultimos = {
+    "ERP_PROD": "02/12/2026 03:00",
+    "DW": "01/12/2026 02:30",
+    "FIN": "01/12/2026 10:00",
+    "RH": "28/11/2026 23:45",
+}
+
+horas = {}
+for banco, txt in ultimos.items():
+    quando = datetime.strptime(txt, "%d/%m/%Y %H:%M")
+    horas[banco] = round((agora - quando).total_seconds() / 3600, 1)
+
+atrasados = sorted(b for b, h in horas.items() if h > 24)
+print(horas, atrasados)
+`,
+dica:R`‹datetime.strptime(txt, "%d/%m/%Y %H:%M")› converte. ‹(agora - quando).total_seconds() / 3600› dá as horas.`},
+q:[
+["Qual função transforma texto em data?",["strftime","strptime","todate","parse_date"],1,"strptime = parse. strftime = format."],
+["‹(b - a)› entre dois datetime devolve:",["Um número de dias","Um timedelta","Um texto","Um datetime"],1,"Um timedelta, com ‹.days› e ‹.total_seconds()›."],
+["Por que usar ‹%Y-%m-%d› em nome de arquivo?",["É obrigatório","Os arquivos ficam em ordem cronológica ao ordenar por nome","Ocupa menos espaço","O Windows exige"],1,"Ano, mês, dia ordena certo como texto."]
+]},
+
+{id:"au-3",t:"JSON e APIs com requests",min:20,st:["requests"],
+body:R`
+Quase todo sistema moderno conversa por **API REST**: você chama uma URL e recebe **JSON**. Em Python, a biblioteca é a ‹requests›:
+
+~~~pyx
+import requests
+
+r = requests.get("https://api.exemplo.com/jobs", params={"status": "falha"},
+                 headers={"Authorization": f"Bearer {token}"}, timeout=10)
+r.raise_for_status()        # erro se o status for 4xx ou 5xx
+dados = r.json()            # o JSON já vira dict / list
+~~~
+
+- **sempre** passe ‹timeout›: sem ele, uma API parada trava o script para sempre;
+- ‹r.status_code›: 200 é ok, 401/403 é permissão, 404 não achou, 500 é erro do outro lado;
+- na rede da empresa, o proxy vem das variáveis ‹HTTPS_PROXY›/‹HTTP_PROXY›.
+
+O navegador não deixa estes exemplos chamarem APIs de outros sites, mas a parte que dá trabalho é a mesma: **navegar no JSON**. Ele vira dicionários e listas do Python:
+
+~~~py
+import json
+
+resposta = """
+{"servidor": "airflow-prd", "total": 3,
+ "jobs": [
+   {"nome": "carga_erp", "status": "ok",    "duracao_s": 312},
+   {"nome": "carga_mes", "status": "falha", "duracao_s": 45, "erro": {"codigo": "ORA-01017"}},
+   {"nome": "dump_rh",   "status": "ok",    "duracao_s": 98}
+ ]}
+"""
+dados = json.loads(resposta)
+
+print(dados["total"], len(dados["jobs"]))
+print(dados["jobs"][1]["erro"]["codigo"])           # descer nível por nível
+for j in dados["jobs"]:
+    print(j["nome"], j["status"], j.get("erro", {}).get("codigo", "-"))
+~~~
+
+## JSON para DataFrame
+
+Lista de objetos vira tabela direto. Para objetos dentro de objetos, use ‹pd.json_normalize›, que achata os níveis com ponto no nome:
+
+~~~py
+import json
+import pandas as pd
+
+jobs = json.loads('[{"nome": "carga_erp", "status": "ok", "info": {"linhas": 1200}}, {"nome": "carga_mes", "status": "falha", "info": {"linhas": 0}}]')
+print(pd.json_normalize(jobs))
+~~~
+
+## Enviar dados (POST)
+
+~~~pyx
+r = requests.post("https://api.exemplo.com/alertas",
+                  json={"banco": "DW", "nivel": "ALERTA"}, timeout=10)
+print(r.status_code, r.json())
+~~~
+
+> Com o ‹json=› o requests já converte o dicionário e põe o cabeçalho certo. Para muitas chamadas seguidas, ‹requests.Session()› reaproveita a conexão e é bem mais rápido.
+`,
+ex:{mode:"py",
+enun:R`
+A string ‹resposta› imita o retorno da API de um orquestrador. Converta com ‹json.loads› e crie:
+
+- ‹falhas›: lista de tuplas ‹(nome, codigo_do_erro)› dos jobs com status ‹"falha"›, na ordem em que aparecem;
+- ‹tempo_total›: soma de ‹duracao_s› de **todos** os jobs.
+`,
+start:R`import json
+
+resposta = """
+{"jobs": [
+  {"nome": "carga_erp", "status": "ok",    "duracao_s": 312},
+  {"nome": "carga_mes", "status": "falha", "duracao_s": 45, "erro": {"codigo": "ORA-01017"}},
+  {"nome": "dump_rh",   "status": "ok",    "duracao_s": 98},
+  {"nome": "carga_fin", "status": "falha", "duracao_s": 12, "erro": {"codigo": "ORA-12541"}}
+]}
+"""
+
+falhas = []
+tempo_total = 0
+
+print(falhas, tempo_total)
+`,
+check:R`assert [tuple(f) for f in falhas] == [("carga_mes", "ORA-01017"), ("carga_fin", "ORA-12541")], f"falhas deveria ser [('carga_mes', 'ORA-01017'), ('carga_fin', 'ORA-12541')], veio {falhas}."
+assert tempo_total == 467, f"tempo_total deveria ser 467, ficou {tempo_total}."
+`,
+sol:R`import json
+
+resposta = """
+{"jobs": [
+  {"nome": "carga_erp", "status": "ok",    "duracao_s": 312},
+  {"nome": "carga_mes", "status": "falha", "duracao_s": 45, "erro": {"codigo": "ORA-01017"}},
+  {"nome": "dump_rh",   "status": "ok",    "duracao_s": 98},
+  {"nome": "carga_fin", "status": "falha", "duracao_s": 12, "erro": {"codigo": "ORA-12541"}}
+]}
+"""
+
+dados = json.loads(resposta)
+falhas = [(j["nome"], j["erro"]["codigo"]) for j in dados["jobs"] if j["status"] == "falha"]
+tempo_total = sum(j["duracao_s"] for j in dados["jobs"])
+print(falhas, tempo_total)
+`,
+dica:R`‹dados = json.loads(resposta)› e percorra ‹dados["jobs"]›. O código do erro está em ‹j["erro"]["codigo"]›.`},
+q:[
+["O que acontece num ‹requests.get› sem ‹timeout› se a API não responde?",["Dá erro em 30 s","Espera para sempre","Tenta de novo sozinho","Devolve None"],1,"O requests não tem timeout padrão."],
+["‹r.json()› devolve:",["Texto","Dicionários e listas do Python","Um DataFrame","Bytes"],1,"O JSON vira dict e list."],
+["Status 401 ou 403 indica:",["Sucesso","Problema de autenticação ou permissão","Servidor fora","Página não encontrada"],1,"Confira o token ou a permissão do usuário."]
+]},
+
+{id:"au-4",t:"Agendar: o script que roda sozinho",min:15,st:["APScheduler"],
+body:R`
+Um script só vira automação quando roda sem você. Três jeitos, do mais simples ao mais robusto:
+
+## 1. Agendador de Tarefas do Windows
+
+Crie a tarefa apontando para o **Python do venv** (assim as bibliotecas certas são usadas) e para o script, com "Iniciar em" na pasta do projeto:
+
+~~~sh
+schtasks /Create /TN "Coleta bancos" /SC DAILY /ST 07:00 ^
+  /TR "C:\projetos\coleta\.venv\Scripts\python.exe C:\projetos\coleta\coleta.py"
+~~~
+
+No Linux, o equivalente é o **cron**: ‹0 7 * * * /opt/coleta/.venv/bin/python /opt/coleta/coleta.py›.
+
+## 2. APScheduler: o agendamento dentro do Python
+
+Útil quando o próprio programa fica rodando (um serviço) e dispara tarefas:
+
+~~~pyx
+from apscheduler.schedulers.blocking import BlockingScheduler
+
+sched = BlockingScheduler()
+
+@sched.scheduled_job("cron", hour=7, minute=0)
+def coleta():
+    ...
+
+sched.start()
+~~~
+
+## 3. Orquestrador (Airflow, Dagster, Prefect)
+
+Quando são muitas tarefas que dependem umas das outras, com retry, histórico e alerta. É assunto da fase 3 da trilha, na aula de orquestração.
+
+## O checklist do script agendado
+
+- caminhos absolutos ou relativos à pasta do script (‹Path(__file__).parent›), nunca à pasta "atual";
+- logging em arquivo (aula de logging);
+- código de saída: ‹sys.exit(1)› quando falhar, para o agendador saber;
+- idempotente: rodar duas vezes no mesmo dia não pode duplicar dados (aula de idempotência);
+- senha fora do código.
+
+~~~pyx
+import sys, logging
+from pathlib import Path
+
+PASTA = Path(__file__).parent
+logging.basicConfig(filename=PASTA / "coleta.log", level=logging.INFO)
+
+def main():
+    ...
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception:
+        logging.exception("Coleta falhou")
+        sys.exit(1)
+~~~
+
+> O ‹if __name__ == "__main__":› faz o ‹main()› rodar só quando o arquivo é executado direto, não quando é importado por outro script.
+`,
+faca:[
+"Criar uma pasta de projeto com ‹python -m venv .venv› e um script ‹coleta.py› que grava uma linha no ‹coleta.log›",
+"Rodar o script pelo caminho completo do Python do venv, de outra pasta, e conferir que o log foi para a pasta do script",
+"Criar a tarefa no Agendador de Tarefas (ou com ‹schtasks›) para daqui a 5 minutos e conferir o log depois",
+"Forçar um erro no script e ver o ‹logging.exception› e o resultado da última execução no Agendador"
+],
+q:[
+["No Agendador de Tarefas, qual Python usar?",["O primeiro que aparecer no PATH","O ‹python.exe› de dentro do ‹.venv› do projeto","Qualquer um","O do Microsoft Store"],1,"O do venv tem as bibliotecas e versões do projeto."],
+["Para que serve ‹sys.exit(1)› num script agendado?",["Desligar o PC","Avisar ao agendador que a execução falhou","Reiniciar o script","Nada"],1,"Código de saída diferente de zero indica falha."],
+["O que é ‹Path(__file__).parent›?",["A pasta atual do terminal","A pasta onde está o script","A pasta do Python","A pasta do usuário"],1,"Garante caminhos certos, de onde quer que o script seja chamado."]
+]}
+]});
+}

@@ -1,0 +1,412 @@
+/* Motor das aulas: lista de módulos, leitor de aula, Python de verdade no navegador (Pyodide num Web Worker),
+   exercícios com correção automática, fixação e progresso salvo no navegador. */
+(()=>{
+const MODS=window.AULAS||[];
+const M=window.MAPA;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const AK="mapa-python-aulas";
+let S;try{S=JSON.parse(localStorage.getItem(AK))||{}}catch(_){S={}}
+for(const k of ["done","ok","code","quiz","faca"])if(!S[k]||typeof S[k]!=="object")S[k]={};
+const saveS=()=>{try{localStorage.setItem(AK,JSON.stringify(S))}catch(_){}};
+
+const ALL=MODS.flatMap((m,mi)=>m.aulas.map((a,ai)=>Object.assign(a,{m,mi,ai})));
+const BY=Object.fromEntries(ALL.map(a=>[a.id,a]));
+const prepOf=a=>a.prep??a.m.prep??"";
+
+/* ---------- texto das aulas: markdown simples ---------- */
+const inl=s=>esc(s).replace(/‹([^›]*)›/g,"<code>$1</code>").replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>");
+let BLK=[];
+function sqlhl(s){
+  return esc(s).replace(/(--[^\n]*)|('[^']*')|\b(\d+(?:\.\d+)?)\b|\b([A-Za-z_]+)\b/g,(m,c,str,num,w)=>c?`<i class="c">${c}</i>`:str?`<i class="s">${str}</i>`:num?`<i class="n">${num}</i>`:/^(SELECT|FROM|WHERE|AND|OR|NOT|GROUP|BY|ORDER|DESC|ASC|AS|SUM|AVG|COUNT|MAX|MIN|WITH|JOIN|LEFT|INNER|ON|OVER|PARTITION|ROW_NUMBER|RANK|DENSE_RANK|LAG|LEAD|CASE|WHEN|THEN|ELSE|END|HAVING|LIMIT|INSERT|INTO|VALUES|UPDATE|SET|DELETE|CREATE|TABLE|VIEW|IN|IS|NULL|DISTINCT|UNION|ALL|ROWS|BETWEEN|UNBOUNDED|PRECEDING|CURRENT|ROW|COALESCE|ROUND|MERGE|USING|MATCHED|CAST|SELECT|TOP|FOLLOWING|FIRST_VALUE|NTILE|ON|CONFLICT|DO|REPLACE|IF|EXISTS|PRIMARY|KEY|INTEGER|TEXT|REAL|DATE)$/i.test(w)?`<i class="k">${w}</i>`:w);
+}
+const hlOf=(lang,code)=>lang==="sql"||lang==="sqlx"?sqlhl(code):(lang==="py"||lang==="pyx")?M.hl(code):esc(code);
+function codeBlock(lang,code){
+  const run=lang==="py"||lang==="sql";
+  const name={py:"exemplo.py",pyx:"no seu PC",sql:"consulta.sql",sqlx:"SQL",sh:"terminal",yml:"arquivo .yml",txt:""}[lang]??"";
+  const i=BLK.push({lang,code})-1;
+  return `<div class="win acode" data-b="${i}"><div class="bar"><b></b><b></b><b></b><span>${esc(name)}</span>${run?`<button class="btn run" data-runb="${i}">▶ Rodar</button>`:lang==="pyx"?`<em class="off">não roda no navegador</em>`:""}</div><pre><code>${hlOf(lang,code)}</code></pre>${run?`<pre class="term" hidden></pre>`:""}</div>`;
+}
+function md(src){
+  const L=String(src).replace(/^\s*\n/,"").replace(/\s+$/,"").split("\n");let h="",i=0;
+  const special=l=>/^(~~~|## |> |- |\|)/.test(l)||!l.trim();
+  while(i<L.length){
+    const ln=L[i];
+    if(ln.startsWith("~~~")){const lang=ln.slice(3).trim()||"txt",b=[];i++;while(i<L.length&&!L[i].startsWith("~~~"))b.push(L[i++]);i++;h+=codeBlock(lang,b.join("\n"));continue}
+    if(ln.startsWith("## ")){h+=`<h4>${inl(ln.slice(3))}</h4>`;i++;continue}
+    if(ln.startsWith("> ")){const b=[];while(i<L.length&&L[i].startsWith("> "))b.push(L[i++].slice(2));h+=`<div class="sqlnote">${inl(b.join(" "))}</div>`;continue}
+    if(ln.startsWith("- ")){const b=[];while(i<L.length&&L[i].startsWith("- "))b.push(L[i++].slice(2));h+=`<ul>${b.map(x=>`<li>${inl(x)}</li>`).join("")}</ul>`;continue}
+    if(ln.startsWith("|")){
+      const b=[];while(i<L.length&&L[i].startsWith("|"))b.push(L[i++].replace(/^\||\|$/g,"").split("|").map(c=>c.trim()));
+      h+=`<div class="rtable atab"><table><thead><tr>${b[0].map(c=>`<th><div>${inl(c)}</div></th>`).join("")}</tr></thead><tbody>${b.slice(1).map(r=>`<tr>${r.map(c=>`<td>${inl(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;continue;
+    }
+    if(!ln.trim()){i++;continue}
+    const b=[];while(i<L.length&&!special(L[i]))b.push(L[i++]);
+    h+=`<p>${inl(b.join(" "))}</p>`;
+  }
+  return h;
+}
+
+/* ---------- Python no navegador (Pyodide em Web Worker) ---------- */
+const PYO="https://cdn.jsdelivr.net/pyodide/v0.27.7/full/";
+const WSRC=`importScripts("${PYO}pyodide.js");
+const ready=loadPyodide({indexURL:"${PYO}"});
+ready.then(()=>postMessage({boot:1}),e=>postMessage({bootErr:String(e&&e.message||e)}));
+self.onmessage=async e=>{
+  const {id,parts}=e.data,out=[];let stage="prep";
+  try{
+    const py=await ready;
+    py.setStdout({batched:s=>out.push(s)});py.setStderr({batched:s=>out.push(s)});
+    const src=parts.map(p=>p.code).join("\\n");
+    for(let t=0;;t++){
+      const errs=[];
+      await py.loadPackagesFromImports(src,{messageCallback:()=>{},errorCallback:m=>errs.push(m)});
+      if(!errs.length)break;
+      if(t>=2){stage="boot";throw new Error("Não consegui baixar um pacote do Python (falha de rede). Confira a internet e clique em Rodar de novo.")}
+      await new Promise(r=>setTimeout(r,1500*(t+1)));
+    }
+    postMessage({id,running:1});
+    const ns=py.globals.get("dict")();
+    for(const p of parts){stage=p.k;if(p.k==="check")ns.set("_saida",out.join("\\n"));await py.runPythonAsync(p.code,{globals:ns,filename:"<"+p.k+">"})}
+    ns.destroy();
+    postMessage({id,ok:1,out:out.join("\\n")});
+  }catch(err){postMessage({id,ok:0,stage,out:out.join("\\n"),err:String(err&&err.message||err)})}
+};`;
+let W=null,booted=false,seq=0;const pend={};
+function worker(){
+  if(W)return W;
+  W=new Worker(URL.createObjectURL(new Blob([WSRC],{type:"text/javascript"})));
+  W.onmessage=e=>{
+    const d=e.data;
+    if(d.boot){booted=true;pyStatus("pronto");return}
+    if(d.bootErr){pyStatus("erro");failAll("Não consegui carregar o Python do navegador ("+d.bootErr+"). Confira a internet e recarregue a página.");return}
+    const p=pend[d.id];if(!p)return;
+    if(d.running){p.running();return}
+    delete pend[d.id];p.done(d);
+  };
+  W.onerror=e=>{pyStatus("erro");failAll("Não consegui carregar o Python do navegador. A página precisa de internet na primeira vez (cdn.jsdelivr.net).");e.preventDefault&&e.preventDefault()};
+  pyStatus("carregando");
+  return W;
+}
+function failAll(msg){for(const k in pend){const p=pend[k];delete pend[k];p.done({ok:0,stage:"boot",out:"",err:msg})}W&&W.terminate();W=null;booted=false}
+function runPy(parts,onRunning){
+  return new Promise(res=>{
+    const id=++seq,w=worker();let t=setTimeout(()=>kill("Demorou demais para carregar o Python (mais de 2 min). Confira a internet e tente de novo."),120000);
+    function kill(msg){if(!pend[id])return;delete pend[id];W.terminate();W=null;booted=false;pyStatus("parado");res({ok:0,stage:"user",out:"",err:msg})}
+    pend[id]={running(){clearTimeout(t);onRunning&&onRunning();t=setTimeout(()=>kill("Tempo esgotado: o código rodou por mais de 20 segundos. Tem algum loop que nunca termina (while sem saída)?"),20000)},done(d){clearTimeout(t);res(d)}};
+    w.postMessage({id,parts});
+  });
+}
+function pyStatus(s){
+  const el=$("apy");if(!el)return;
+  el.dataset.s=s;
+  el.textContent={carregando:"Python: carregando…",pronto:"Python: pronto",erro:"Python: sem conexão",parado:"Python: reiniciado"}[s]||"";
+}
+
+const PRELUDE=String.raw`import os as _os, tempfile as _tf, logging as _lg
+_os.chdir(_tf.mkdtemp())
+for _h in _lg.root.handlers[:]:
+    _lg.root.removeHandler(_h)
+_lg.root.setLevel(_lg.WARNING)
+
+def _fmt(v):
+    if v is None:
+        return "NULL"
+    if isinstance(v, float):
+        return str(round(v, 2))
+    return str(v)
+
+def _tabela(cols, rows, lim=40):
+    vis = [[_fmt(v) for v in r] for r in rows[:lim]]
+    larg = [max([len(str(c))] + [len(r[i]) for r in vis]) for i, c in enumerate(cols)]
+    num = [all(isinstance(r[i], (int, float)) and not isinstance(r[i], bool) for r in rows[:lim] if r[i] is not None) and len(rows) > 0 for i in range(len(cols))]
+    cel = lambda t, i: t.rjust(larg[i]) if num[i] else t.ljust(larg[i])
+    linhas = [" | ".join(cel(str(c), i) for i, c in enumerate(cols)), "-+-".join("-" * w for w in larg)]
+    linhas += [" | ".join(cel(t, i) for i, t in enumerate(r)) for r in vis]
+    rodape = f"({len(rows)} linha{'s' if len(rows) != 1 else ''}" + (f", mostrando {lim})" if len(rows) > lim else ")")
+    return "\n".join(linhas + [rodape])
+
+def _sql(s):
+    return s.strip().rstrip(";").strip()
+
+def _mostrar(db, sql):
+    cur = db.execute(_sql(sql))
+    if cur.description is None:
+        db.commit()
+        print(f"ok ({cur.rowcount} linha(s) afetada(s))")
+        return
+    print(_tabela([c[0] for c in cur.description], cur.fetchall()))
+
+def _norm(rows):
+    f = lambda v: round(float(v), 2) if isinstance(v, (int, float)) and not isinstance(v, bool) else v
+    return [tuple(f(v) for v in r) for r in rows]
+
+def _comparar(db, user, sol, ordem):
+    cs = db.execute(_sql(sol))
+    esperado, ncol = _norm(cs.fetchall()), len(cs.description)
+    cu = db.execute(_sql(user))
+    assert cu.description is not None, "A resposta precisa ser um SELECT que devolve linhas."
+    obtido = _norm(cu.fetchall())
+    assert len(cu.description) == ncol, f"Sua consulta devolve {len(cu.description)} coluna(s); o esperado são {ncol}. Confira o SELECT."
+    assert len(obtido) == len(esperado), f"Sua consulta trouxe {len(obtido)} linha(s); o esperado são {len(esperado)}. Confira filtros, JOINs e o GROUP BY."
+    if not ordem:
+        obtido, esperado = sorted(obtido, key=repr), sorted(esperado, key=repr)
+    if obtido != esperado and sorted(obtido, key=repr) == sorted(esperado, key=repr):
+        raise AssertionError("Os valores estão certos, mas a ordem das linhas não. Confira o ORDER BY.")
+    assert obtido == esperado, "Mesma quantidade de linhas, mas os valores não batem. Confira os cálculos e a ordem das colunas."
+`;
+
+function cleanErr(d,sql){
+  const e=d.err||"";
+  if(d.stage==="boot")return e;
+  if(/^Tempo esgotado|^Demorou/.test(e))return e;
+  const lines=e.split("\n");
+  const last=(lines.filter(l=>l.trim()).pop()||e).trim();
+  if(d.stage==="check"){
+    const m=last.match(/^AssertionError: ?([\s\S]*)$/);
+    if(m)return "✗ "+(m[1]||"A verificação não passou.");
+    const n=last.match(/NameError: name '([^']+)' is not defined/);
+    if(n)return `✗ Não encontrei «${n[1]}». Confira se você criou (ou definiu) exatamente com esse nome.`;
+    return "✗ A verificação deu erro ao testar o seu código:\n"+last;
+  }
+  const sq=last.match(/^sqlite3\.\w+: (.*)$/);
+  if(sql&&sq){
+    const m=sq[1];let t="";
+    if(/no such table: (.+)/.test(m))t=`a tabela «${RegExp.$1}» não existe. Confira o nome (as tabelas aparecem nos exemplos da aula).`;
+    else if(/no such column: (.+)/.test(m))t=`a coluna «${RegExp.$1}» não existe (ou falta o alias da tabela na frente dela).`;
+    else if(/near "(.+)": syntax error/.test(m))t=`erro de sintaxe perto de «${RegExp.$1}». Confira vírgulas, parênteses e palavras-chave.`;
+    else if(/incomplete input/.test(m))t="o SQL terminou no meio. Falta fechar parêntese ou completar a cláusula?";
+    else if(/misuse of window function/.test(m))t="window function não pode ir no WHERE nem no GROUP BY: calcule numa CTE e filtre fora.";
+    else if(/aggregate/.test(m))t="uso inválido de agregação. Confira o GROUP BY e o HAVING.";
+    return `Erro no SQL: ${m}${t?"\n\nDica: "+t:""}`;
+  }
+  const k=lines.findIndex(l=>/File "<user>"/.test(l));
+  /* mantém só os quadros do código do aluno (e de bibliotecas como o pandas), sem os internos do Pyodide e das aulas */
+  let body=[];
+  if(k>=0){let skip=false;for(const l of lines.slice(k)){
+    if(/^  File /.test(l))skip=/_pyodide|File "<(prelude|prep)>"/.test(l);
+    else if(!/^    /.test(l))skip=false;
+    if(!skip)body.push(l);
+  }}else body=[last];
+  body=body.map(l=>l.replace('File "<user>"','File "seu código"'));
+  let tip="";
+  if(/ModuleNotFoundError/.test(last))tip="\n\nDica: essa biblioteca não existe no Python do navegador. Ela funciona no seu PC (pip install).";
+  else if(/IndentationError/.test(last))tip="\n\nDica: confira os espaços no começo das linhas (4 espaços por nível).";
+  else if(/SyntaxError/.test(last))tip="\n\nDica: procure parêntese, aspas ou dois-pontos faltando na linha indicada.";
+  else if(/sqlite3\.OperationalError/.test(last))tip="\n\nDica: erro de SQL. Confira nomes de tabela e coluna e a sintaxe perto do trecho indicado.";
+  else if(/You can only execute one statement/.test(last))tip="\n\nDica: mande uma consulta só (um SELECT).";
+  return "Traceback (most recent call last):\n"+body.join("\n")+tip;
+}
+
+/* ---------- estado da tela ---------- */
+let cur=null,mOpen=new Set();
+const isDone=id=>!!S.done[id];
+const nextUndone=()=>ALL.find(a=>!isDone(a.id))||null;
+function setMsg(el,txt,cls){el.className="ares "+(cls||"");el.textContent=txt;el.hidden=!txt}
+
+function renderSide(){
+  const tot=ALL.length,dn=ALL.filter(a=>isDone(a.id)).length;
+  $("aprog").innerHTML=`<b>${dn} de ${tot}</b> aulas concluídas (${Math.round(dn/tot*100)}%)`;
+  $("aprogbar").style.width=`${dn/tot*100}%`;
+  const nx=nextUndone();
+  $("acont").hidden=!nx||(cur&&cur.id===nx.id);
+  if(nx)$("acont").textContent=`▶ Continuar: ${nx.t}`;
+  $("amods").innerHTML=MODS.map((m,mi)=>{
+    const n=m.aulas.filter(a=>isDone(a.id)).length,open=mOpen.has(mi);
+    return `<div class="amod${open?" open":""}" style="--c:${m.c}"><button class="amh" data-m="${mi}" aria-expanded="${open}"><span class="amn">${mi+1}</span><span class="amt"><b>${esc(m.t)}</b><small>${esc(m.fase)} · ${n}/${m.aulas.length}</small></span><span class="amr" style="--p:${n/m.aulas.length*100}%"></span></button>${open?`<ol>${m.aulas.map(a=>`<li><button data-a="${a.id}" class="${isDone(a.id)?"dn":""}${cur&&cur.id===a.id?" on":""}"><i></i><span>${esc(a.t)}</span><small>${a.min} min</small></button></li>`).join("")}</ol>`:""}</div>`;
+  }).join("");
+}
+
+function open(id,scroll){
+  const a=BY[id];if(!a)return;
+  cur=a;S.last=id;saveS();mOpen.add(a.mi);
+  BLK=[];
+  const m=a.m,idx=ALL.indexOf(a),prev=ALL[idx-1],next=ALL[idx+1];
+  const trs=(a.tr||[]).map(c=>M.topicName(c)).filter(Boolean);
+  let h=`<div class="ahead" style="--c:${m.c}"><span class="tag">Módulo ${a.mi+1} · ${esc(m.t)} · aula ${a.ai+1} de ${m.aulas.length}</span><h3>${esc(a.t)}</h3><div class="ameta"><span>⏱ ~${a.min} min</span><span>${esc(m.fase)}</span>${(a.st||[]).length?`<span class="rel" style="margin:0">${a.st.map(s=>M.pill(s)).join("")}</span>`:""}</div>${trs.length?`<p class="atr">Conta para a trilha: ${trs.map(t=>`<b>${esc(t)}</b>`).join(" · ")}</p>`:""}</div>`;
+  h+=`<div class="abody">${md(a.body)}</div>`;
+  if(a.ex){
+    const ex=a.ex,saved=S.code[id];
+    h+=`<div class="aex" id="aex"><h4><span class="abadge">Pratique</span>${S.ok[id]?`<span class="aok">✓ resolvido</span>`:""}</h4><div class="aenun">${md(ex.enun)}</div>
+    <div class="win"><div class="bar"><b></b><b></b><b></b><span>${ex.mode==="sql"?"sua_consulta.sql":"seu_codigo.py"} · Ctrl+Enter roda</span></div>
+    <textarea class="ed" id="aed" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="Editor de código">${esc(saved??ex.start)}</textarea>
+    <div class="aedbar"><button class="btn run" id="arun">▶ Rodar</button><button class="btn" id="achk">✓ Verificar</button><button class="btn" id="adica">Dica</button><button class="btn" id="asol">Ver solução</button><button class="linkbtn" id="areset">restaurar código inicial</button></div>
+    <pre class="term" id="aout" hidden></pre></div>
+    <div class="ares" id="ares" hidden></div><div id="axtra"></div></div>`;
+  }
+  if(a.faca&&a.faca.length){
+    h+=`<div class="aex"><h4><span class="abadge">No seu PC</span></h4><p class="note" style="margin:0 0 8px">Este assunto se aprende com as mãos no terminal. Faça na sua máquina e vá marcando:</p><div class="afaca">${a.faca.map((f,j)=>`<label><input type="checkbox" data-f="${id}-${j}"${S.faca[`${id}-${j}`]?" checked":""}><span>${inl(f)}</span></label>`).join("")}</div></div>`;
+  }
+  if(a.q&&a.q.length){
+    h+=`<div class="aq"><h4><span class="abadge">Fixação</span></h4>${a.q.map((q,qi)=>{
+      const pk=(S.quiz[id]||{})[qi];
+      return `<div class="aqq" data-q="${qi}"><p><b>${qi+1}.</b> ${inl(q[0])}</p><div class="opts">${q[1].map((o,oi)=>`<button class="opt${pk!==undefined?(oi===q[2]?" ok":oi===pk?" bad":""):""}" data-o="${oi}"${pk!==undefined?" disabled":""}>${inl(o)}</button>`).join("")}</div>${pk!==undefined?expl(q,pk):""}</div>`;
+    }).join("")}</div>`;
+  }
+  const dn=isDone(id);
+  h+=`<div class="afoot"><button class="btn" id="aprev"${prev?"":" disabled"}>← ${prev?esc(short(prev.t)):"Início"}</button><button class="btn run" id="adone">${dn?"✓ Aula concluída":"Concluir aula"}</button><button class="btn" id="anext"${next?"":" disabled"}>${next?esc(short(next.t)):"Fim"} →</button></div><div id="adonemsg"></div>`;
+  const box=$("aula");box.innerHTML=h;box.style.setProperty("--c",m.c);
+  box.classList.remove("fresh");void box.offsetWidth;box.classList.add("fresh");
+  if(dn)$("adone").classList.add("on");
+  renderSide();
+  if(location.hash!=="#aula-"+id)history.replaceState(null,"","#aula-"+id);
+  if(scroll){const t=box.getBoundingClientRect().top;if(t<0||t>innerHeight*.6)box.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"})}
+}
+const short=t=>t.length>34?t.slice(0,32)+"…":t;
+const expl=(q,pk)=>`<div class="qexp" style="--c:var(--${pk===q[2]?"green":"red"})"><b>${pk===q[2]?"Certo!":"Não foi dessa vez."}</b> ${inl(q[3])}</div>`;
+
+/* ---------- execução ---------- */
+function partsFor(a,userCode,lang,check){
+  const prep=prepOf(a);
+  const p=[{k:"prelude",code:PRELUDE}];
+  if(prep)p.push({k:"prep",code:prep});
+  if(lang==="sql"){
+    p.push({k:"user",code:`_mostrar(_db, ${JSON.stringify(userCode)})`});
+    if(check)p.push({k:"check",code:`_comparar(_db, ${JSON.stringify(userCode)}, ${JSON.stringify(a.ex.sol)}, ${a.ex.ordem?"True":"False"})`});
+  }else{
+    p.push({k:"user",code:userCode});
+    if(check)p.push({k:"check",code:a.ex.check});
+  }
+  return p;
+}
+const LOADMSG=()=>booted?"rodando…":"Carregando o Python no navegador (só na primeira vez, uns 10 a 20 segundos)…";
+async function runBlock(i,btn){
+  const b=BLK[i],term=btn.closest(".acode").querySelector(".term"),a=cur;
+  term.hidden=false;term.className="term busy";term.textContent=LOADMSG();btn.disabled=true;
+  const d=await runPy(partsFor(a,b.code,b.lang,false),()=>{term.textContent="rodando…"});
+  if(cur!==a)return;
+  btn.disabled=false;term.className="term";
+  term.textContent=(d.out?d.out+"\n":"")+(d.ok?(d.out?"":"(rodou sem imprimir nada)"):"\n"+cleanErr(d,b.lang==="sql"));
+  if(!d.ok)term.classList.add("err");
+}
+async function runEx(check){
+  const a=cur,ed=$("aed"),out=$("aout"),res=$("ares");
+  const code=ed.value;S.code[a.id]=code;saveS();
+  ["arun","achk"].forEach(k=>$(k).disabled=true);
+  out.hidden=false;out.className="term busy";out.textContent=LOADMSG();setMsg(res,"");
+  const d=await runPy(partsFor(a,code,a.ex.mode,check),()=>{out.textContent="rodando…"});
+  if(cur!==a)return;
+  ["arun","achk"].forEach(k=>$(k).disabled=false);
+  out.className="term";
+  if(d.ok){
+    out.textContent=d.out||"(rodou sem imprimir nada)";
+    if(check){
+      const first=!S.ok[a.id];S.ok[a.id]=1;saveS();
+      setMsg(res,"✓ Correto! "+(a.ex.parabens||"Exercício resolvido."),"good");
+      if(first&&!document.querySelector("#aex .aok"))$("aex").querySelector("h4").insertAdjacentHTML("beforeend",`<span class="aok">✓ resolvido</span>`);
+      if(first){topicToast(evalTopics(a));M.refreshLinks()}
+    }
+  }else if(d.stage==="check"){
+    out.textContent=d.out||"(rodou sem imprimir nada)";
+    setMsg(res,cleanErr(d),"bad");
+  }else{
+    out.textContent=(d.out?d.out+"\n\n":"")+cleanErr(d,a.ex.mode==="sql");out.classList.add("err");
+    if(check)setMsg(res,"✗ O código deu erro antes de chegar na verificação. Leia a última linha do erro acima.","bad");
+  }
+}
+
+/* ---------- eventos ---------- */
+const box=$("aula");
+box.addEventListener("click",e=>{
+  const t=e.target.closest("button");if(!t)return;
+  if(t.dataset.runb!==undefined){runBlock(+t.dataset.runb,t);return}
+  if(t.classList.contains("opt")&&!t.disabled){
+    const qd=t.closest(".aqq"),qi=+qd.dataset.q,q=cur.q[qi],pk=+t.dataset.o;
+    (S.quiz[cur.id]=S.quiz[cur.id]||{})[qi]=pk;saveS();
+    qd.querySelectorAll(".opt").forEach((b,i)=>{b.disabled=true;if(i===q[2])b.classList.add("ok");else if(i===pk)b.classList.add("bad")});
+    qd.insertAdjacentHTML("beforeend",expl(q,pk));return;
+  }
+  switch(t.id){
+    case "arun":runEx(false);break;
+    case "achk":runEx(true);break;
+    case "adica":$("axtra").innerHTML=`<div class="sqlnote"><b>Dica:</b> ${inl(cur.ex.dica||"Releia o enunciado e os exemplos da aula.")}</div>`;break;
+    case "asol":
+      if(!S.ok[cur.id]&&!confirm("Ver a solução agora? Tentar mais um pouco fixa melhor. Ok para mostrar."))break;
+      $("axtra").innerHTML=`<div class="asolbox"><div class="bar"><span>solução</span><button class="btn" id="ausesol">Colocar no editor</button></div><pre><code>${hlOf(cur.ex.mode==="sql"?"sql":"py",cur.ex.sol)}</code></pre>${cur.ex.porque?`<p class="note">${inl(cur.ex.porque)}</p>`:""}</div>`;break;
+    case "ausesol":$("aed").value=cur.ex.sol;S.code[cur.id]=cur.ex.sol;saveS();break;
+    case "areset":if(confirm("Voltar o editor para o código inicial?")){$("aed").value=cur.ex.start;delete S.code[cur.id];saveS()}break;
+    case "aprev":{const i=ALL.indexOf(cur);if(i>0)open(ALL[i-1].id,true);break}
+    case "anext":{const i=ALL.indexOf(cur);if(i<ALL.length-1)open(ALL[i+1].id,true);break}
+    case "adone":toggleDone();break;
+    case "areg":M.addMin(cur.min,"Aula: "+cur.t);t.disabled=true;t.textContent=`✓ ${cur.min} min registrados hoje`;break;
+  }
+});
+box.addEventListener("change",e=>{const f=e.target.dataset.f;if(f){if(e.target.checked)S.faca[f]=1;else delete S.faca[f];saveS();topicToast(evalTopics(cur));M.refreshLinks()}});
+box.addEventListener("input",e=>{if(e.target.id==="aed"){S.code[cur.id]=e.target.value;clearTimeout(box._t);box._t=setTimeout(saveS,400)}});
+box.addEventListener("keydown",e=>{
+  const ed=e.target;if(ed.id!=="aed")return;
+  if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();runEx(e.shiftKey);return}
+  const s=ed.selectionStart,en=ed.selectionEnd,v=ed.value;
+  if(e.key==="Tab"){
+    e.preventDefault();
+    const ls=v.lastIndexOf("\n",s-1)+1;
+    if(s===en&&!e.shiftKey){ed.setRangeText("    ",s,en,"end")}
+    else{
+      const le=v.indexOf("\n",en-(en>s&&v[en-1]==="\n"?1:0));const end=le<0?v.length:le;
+      const blk=v.slice(ls,end).split("\n").map(l=>e.shiftKey?l.replace(/^ {1,4}/,""):"    "+l).join("\n");
+      ed.setRangeText(blk,ls,end,"select");
+    }
+    ed.dispatchEvent(new Event("input",{bubbles:true}));
+  }else if(e.key==="Enter"&&!e.shiftKey){
+    const ls=v.lastIndexOf("\n",s-1)+1,line=v.slice(ls,s),ind=line.match(/^ */)[0]+(/:\s*$/.test(line)?"    ":"");
+    e.preventDefault();ed.setRangeText("\n"+ind,s,en,"end");ed.dispatchEvent(new Event("input",{bubbles:true}));
+  }else if(e.key==="Backspace"&&s===en){
+    const ls=v.lastIndexOf("\n",s-1)+1,line=v.slice(ls,s);
+    if(line.length&&/^ +$/.test(line)&&line.length%4===0){e.preventDefault();ed.setRangeText("",s-4,s,"end");ed.dispatchEvent(new Event("input",{bubbles:true}))}
+  }
+});
+
+const fullFaca=a=>(a.faca||[]).every((_,j)=>S.faca[`${a.id}-${j}`]);
+const complete=a=>isDone(a.id)&&(!a.ex||S.ok[a.id])&&fullFaca(a);
+/* um tópico da trilha é marcado quando todas as aulas ligadas a ele estão completas */
+function evalTopics(a){
+  const out=[];
+  for(const c of a.tr||[]){
+    if(ALL.filter(x=>(x.tr||[]).includes(c)).every(complete)&&M.markTopic(c))out.push(M.topicName(c));
+  }
+  return out;
+}
+function topicToast(names){
+  if(!names.length)return;
+  const el=document.createElement("div");el.className="adonebox";
+  el.innerHTML=`<b>Tópico da trilha concluído:</b> ${names.map(t=>esc(t)).join(" · ")}`;
+  $("adonemsg").appendChild(el);
+}
+function toggleDone(){
+  const a=cur,msg=$("adonemsg"),b=$("adone");
+  if(isDone(a.id)){delete S.done[a.id];saveS();b.textContent="Concluir aula";b.classList.remove("on");msg.innerHTML="";renderSide();M.refreshLinks();return}
+  S.done[a.id]=new Date().toISOString().slice(0,10);saveS();
+  b.textContent="✓ Aula concluída";b.classList.add("on");
+  const marked=evalTopics(a);
+  for(const s of a.st||[])M.markStation(s);
+  const falta=[];
+  if(a.ex&&!S.ok[a.id])falta.push("verificar o exercício");
+  if(a.faca&&!fullFaca(a))falta.push("marcar o checklist “No seu PC”");
+  const pend=falta.length&&(a.tr||[]).length?`<p class="note">Para este assunto contar na trilha, falta ${falta.join(" e ")}.</p>`:falta.length?`<p class="note">Ainda falta ${falta.join(" e ")}. Vale voltar nele.</p>`:"";
+  const nx=ALL[ALL.indexOf(a)+1];
+  msg.innerHTML=`<div class="adonebox"><b>Boa! Aula concluída.</b>${marked.length?`<p>Tópico da trilha marcado como feito: ${marked.map(t=>`<b>${esc(t)}</b>`).join(" · ")}</p>`:""}${pend}<div class="acts" style="margin:10px 0 0"><button class="btn" id="areg">+${a.min} min no registro de estudo de hoje</button>${nx?`<button class="btn run" data-goa="${nx.id}">Próxima aula: ${esc(short(nx.t))} →</button>`:""}</div></div>`;
+  renderSide();M.refreshLinks();
+}
+document.addEventListener("click",e=>{
+  const g=e.target.closest("[data-goa]");if(g){e.preventDefault();open(g.dataset.goa,true);return}
+  const al=e.target.closest('a[href^="#aula-"]');if(al){const id=al.getAttribute("href").slice(6);if(BY[id]){e.preventDefault();open(id,false);$("aula").scrollIntoView({block:"start"})}return}
+  const h=e.target.closest(".amh");if(h){const mi=+h.dataset.m;if(mOpen.has(mi))mOpen.delete(mi);else mOpen.add(mi);renderSide();return}
+  const l=e.target.closest("#amods [data-a]");if(l){open(l.dataset.a,true)}
+});
+$("acont").addEventListener("click",()=>{const nx=nextUndone();if(nx)open(nx.id,true)});
+window.addEventListener("hashchange",()=>{const m=location.hash.match(/^#aula-(.+)$/);if(m&&BY[m[1]]&&(!cur||cur.id!==m[1]))open(m[1],true)});
+
+/* links para as aulas a partir do mapa e da trilha */
+window.AULAS_API={
+  forStation:s=>ALL.find(a=>(a.st||[]).includes(s)),
+  forTopic:c=>ALL.filter(a=>(a.tr||[]).includes(c)),
+  isDone,
+  count:ALL.length
+};
+M.refreshLinks();
+if($("naulas"))$("naulas").textContent=ALL.length;
+
+const hm=location.hash.match(/^#aula-(.+)$/);
+const first=(hm&&BY[hm[1]]?hm[1]:null)||(S.last&&BY[S.last]?S.last:null)||ALL[0]&&ALL[0].id;
+if(first){open(first,false);if(hm)setTimeout(()=>$("aula").scrollIntoView(),0)}
+})();
