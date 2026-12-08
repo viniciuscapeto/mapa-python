@@ -218,7 +218,7 @@ function renderSide(){
   }).join("");
 }
 
-function open(id,scroll){
+function open(id,scroll,keepHash){
   const a=BY[id];if(!a)return;
   cur=a;S.last=id;saveS();mOpen.add(a.mi);
   BLK=[];
@@ -250,7 +250,7 @@ function open(id,scroll){
   box.classList.remove("fresh");void box.offsetWidth;box.classList.add("fresh");
   if(dn)$("adone").classList.add("on");
   renderSide();
-  if(location.hash!=="#aula-"+id)history.replaceState(null,"","#aula-"+id);
+  if(!keepHash&&location.hash!=="#aula-"+id)history.replaceState(null,"","#aula-"+id);
   if(scroll){const t=box.getBoundingClientRect().top;if(t<0||t>innerHeight*.6)box.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"})}
 }
 const short=t=>t.length>34?t.slice(0,32)+"…":t;
@@ -414,5 +414,5 @@ if($("naulas"))$("naulas").textContent=ALL.length;
 
 const hm=location.hash.match(/^#aula-(.+)$/);
 const first=(hm&&BY[hm[1]]?hm[1]:null)||(S.last&&BY[S.last]?S.last:null)||ALL[0]&&ALL[0].id;
-if(first){open(first,false);if(hm)setTimeout(()=>$("aula").scrollIntoView(),0)}
+if(first){open(first,false,!hm);if(hm)setTimeout(()=>$("aula").scrollIntoView(),0)}
 })();

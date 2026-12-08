@@ -1,0 +1,74 @@
+# Mapa Python
+
+Plataforma de estudo de **Python para engenharia de dados**, pensada para quem já sabe SQL.
+Site estático, sem build e sem backend. No ar em **https://viniciuscapeto.github.io/mapa-python/**.
+Faz parte da página central de estudos: https://viniciuscapeto.github.io/
+
+## O que tem
+
+| Seção (âncora) | O que é |
+|---|---|
+| `#mapa` | Mapa de metrô das bibliotecas: cada linha é uma área e cada estação uma biblioteca, com explicação e exemplo |
+| `#aulas` | 84 aulas em 9 módulos, com Python de verdade rodando no navegador, exercícios com correção automática, fixação e checklist "No seu PC" |
+| `#qual` | "Qual biblioteca eu uso?": um guia de decisão |
+| `#fundamentos` | Python em 10 conceitos, traduzidos do SQL |
+| `#lab` | A mesma consulta em SQL, pandas e PySpark |
+| `#projeto` | Projeto completo: monitor de backups |
+| `#roteiro` | Roteiro de 4 semanas, ajustável ao seu ritmo |
+| `#carreira` | Trilha em 6 fases, de DBA a engenheiro de dados (com práticas extras opcionais) |
+| `#quiz` / `#glossario` | Teste rápido e glossário |
+| `#estudar` | Como estudar, com timer de foco (25 min, notificação na tela e som opcional) |
+
+## Estrutura
+
+```
+index.html            página inteira: estilos, mapa SVG, seções, roteiro, trilha (const PH), timer
+aulas/motor.js        motor das aulas: leitor, markdown, Pyodide num Web Worker, correção, progresso
+aulas/m0-inicio.js    módulos de aulas, cada um faz window.AULAS.push({...})
+aulas/m1-python.js … m6-ferramentas.js
+dev/projeto-guia/     projeto de referência do módulo Projeto-guia e o gerador da aula m3c
+```
+
+### Formato de uma aula
+
+```js
+{id:"py-1", t:"Título", min:20, st:["pandas"],   // st = estações do mapa ligadas à aula
+ tr:["c1"],                                        // tópicos da trilha (aparece "▶ aula" lá)
+ body:R`markdown simples: ## títulos, **negrito**, ‹código›, tabelas com |, blocos ~~~py`,
+ ex:{mode:"py"|"sql", enun:R`...`, start:R`código inicial`,
+     check:R`asserts em Python (a saída impressa está em _saida)`, sol:R`solução`, dica:R`...`},
+ q:[["pergunta",["opção A","opção B"],índiceCerto,"explicação"]],
+ faca:["passo a fazer no próprio PC", ...]}
+```
+
+`R` é `String.raw`. Por isso, dentro de `R`…`` um `\n` fica literal: para quebra de linha, use uma quebra real.
+
+## Como funciona
+
+- **Python no navegador**: Pyodide 0.27.7 do `cdn.jsdelivr.net`, num Web Worker. Na primeira execução ele baixa o Python, o que leva alguns segundos; depois a execução é imediata. O pandas é carregado sob demanda.
+- **Correção**: o motor roda o código do aluno e depois o `check`. Um `assert` que falha vira a mensagem mostrada ao aluno.
+- **Progresso**: fica no `localStorage` do navegador, não em servidor. Dá para baixar e importar o progresso em JSON.
+
+| Chave | Conteúdo |
+|---|---|
+| `mapa-python-aulas` | `{done, ok, code, quiz, faca}` das aulas |
+| `mapa-python-estudo` | registro de estudo por dia (lido pela página central) |
+| `mapa-python-carreira` | tópicos marcados na trilha |
+| `mapa-python-roteiro`, `-estudadas`, `-quiz` | roteiro, estações estudadas e teste rápido |
+| `mapa-python-timer`, `-timer-som` | estado do timer e som ligado/desligado |
+
+## Rodar localmente
+
+Abra o `index.html` direto no navegador, ou sirva a pasta por HTTP (por exemplo `python -m http.server`). O site precisa de internet para o Pyodide e as fontes.
+
+## Publicar
+
+Basta dar push na `main`. O GitHub Pages serve a raiz do repositório.
+
+## Projeto-guia
+
+Para mudar o projeto de referência, edite `dev/projeto-guia/projeto/` e depois regenere a aula:
+
+```
+node dev/projeto-guia/gerar_projeto.js dev/projeto-guia/modelo.js dev/projeto-guia/projeto aulas/m3c-projeto.js
+```

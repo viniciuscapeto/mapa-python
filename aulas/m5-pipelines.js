@@ -1713,7 +1713,7 @@ df.explain()                                        # mostra o plano (procure Ex
 
 Até algumas dezenas de GB, **polars** ou **DuckDB** numa máquina só costumam ser mais rápidos e muito mais simples. Spark vale quando o volume ou a infraestrutura (Databricks, EMR, Glue) pedem.
 
-> Para praticar sem instalar nada: Google Colab com ‹!pip install pyspark›. O curso da DSA tem os notebooks; troque o ‹findspark› pelo pip.
+> Para praticar sem instalar nada: Google Colab com ‹!pip install pyspark›. Se pegar notebooks antigos que usam ‹findspark›, troque pelo pip.
 `,
 faca:[
 "Abrir um notebook no Google Colab e rodar ‹!pip install pyspark› e ‹SparkSession.builder.getOrCreate()›",
