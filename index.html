@@ -606,7 +606,7 @@ a.alink:hover{background:color-mix(in srgb,var(--green) 18%,transparent)}
       <div id="tmsg"></div>
       <div class="qadd"><button class="btn" data-add="-15">−15</button><button class="btn" data-add="15">+15 min</button><button class="btn" data-add="30">+30 min</button><button class="btn" data-add="60">+1 h</button></div>
       <input class="note-in" id="tnote" placeholder="O que estudou? (ex.: window functions)" maxlength="140" aria-label="Anotação do dia">
-      <div class="timer" id="timer"><small id="tmlab">Sessão de foco (Pomodoro 25 + 5)</small><b id="tmclock">25:00</b><div class="qadd"><button class="btn run" id="tmgo">▶ Começar foco</button><button class="btn" id="tmstop" hidden>■ Parar e registrar</button></div></div>
+      <div class="timer" id="timer"><small id="tmlab">Sessão de foco (Pomodoro 25 + 5)</small><b id="tmclock">25:00</b><div class="qadd"><button class="btn run" id="tmgo">▶ Começar foco</button><button class="btn" id="tmstop" hidden>■ Parar e registrar</button><button class="btn" id="tmsom" title="Ligar/desligar o som do aviso">🔔 Som: ligado</button></div><small id="tmnot"></small></div>
     </div>
     <div>
       <div class="kpis" id="kpis"></div>
@@ -1791,12 +1791,32 @@ $("heat").addEventListener("click",e=>{const b=e.target.closest("button");if(b&&
 /* timer pomodoro: o foco concluído entra no dia de hoje */
 const FOCO=25,PAUSA=5,TITLE=document.title;
 const tm={mode:null,start:0,end:0,iv:0};
+let somOn=load("mapa-python-timer-som",true),actx=null;
+function updSom(){$("tmsom").textContent=somOn?"🔔 Som: ligado":"🔕 Som: desligado"}
 function beep(){
-  try{const a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();
-  o.frequency.value=880;o.connect(g);g.connect(a.destination);
-  g.gain.setValueAtTime(.15,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.7);
-  o.start();o.stop(a.currentTime+.7)}catch(_){}
+  /* 3 sequências de dois tons (~3 s no total) */
+  if(!somOn)return;
+  try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const a=actx;a.resume&&a.resume();
+  for(let r=0;r<3;r++)[880,1175].forEach((f,i)=>{
+    const t=a.currentTime+r*1+i*.25,o=a.createOscillator(),g=a.createGain();
+    o.frequency.value=f;o.connect(g);g.connect(a.destination);
+    g.gain.setValueAtTime(.3,t);g.gain.exponentialRampToValueAtTime(.001,t+.45);
+    o.start(t);o.stop(t+.45)})}catch(_){}
 }
+function updNot(){
+  const el=$("tmnot");if(!("Notification" in window)){el.textContent="Este navegador não mostra notificações.";return}
+  el.textContent=Notification.permission==="granted"?"✔ Aviso na tela ativado":
+    Notification.permission==="denied"?"Notificações bloqueadas: libere no cadeado ao lado do endereço.":
+    "Ao começar, o navegador vai pedir para mostrar notificações: aceite para receber o aviso na tela.";
+}
+function avisar(titulo,corpo){
+  beep();
+  try{if("Notification" in window&&Notification.permission==="granted"){
+    const n=new Notification(titulo,{body:corpo,tag:"mapa-python-timer",requireInteraction:true});
+    n.onclick=()=>{window.focus();n.close()}}}catch(_){}
+}
+$("tmsom").addEventListener("click",()=>{somOn=!somOn;save("mapa-python-timer-som",somOn);updSom();if(somOn)beep()});
+updSom();updNot();
 function tmStart(mode){
   tm.mode=mode;tm.start=Date.now();tm.end=tm.start+(mode==="foco"?FOCO:PAUSA)*60000;
   clearInterval(tm.iv);tm.iv=setInterval(tmTick,500);
@@ -1818,12 +1838,15 @@ function tmTick(){
   const txt=`${String(Math.floor(s/60)).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`;
   $("tmclock").textContent=txt;document.title=`${txt} · ${tm.mode==="foco"?"foco":"pausa"}`;
   if(left<=0){
-    beep();
-    if(tm.mode==="foco"){selDay=dkey(today0());addMin(selDay,FOCO);tmStart("pausa")}
-    else tmIdle();
+    if(tm.mode==="foco"){avisar("⏰ Foco concluído!",`${FOCO} min registrados. Pausa de ${PAUSA} min: levante, beba água.`);selDay=dkey(today0());addMin(selDay,FOCO);tmStart("pausa")}
+    else{avisar("▶ Pausa acabou","Hora de voltar a estudar: clique em Começar foco.");tmIdle()}
   }
 }
-$("tmgo").addEventListener("click",()=>tmStart("foco"));
+$("tmgo").addEventListener("click",()=>{
+  /* o clique libera o áudio e pede a permissão de notificação uma única vez */
+  try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume&&actx.resume()}catch(_){}
+  if("Notification" in window&&Notification.permission==="default")Notification.requestPermission().then(updNot);
+  tmStart("foco")});
 $("tmstop").addEventListener("click",()=>{
   if(tm.mode==="foco"){const el=Math.floor((Date.now()-tm.start)/60000);if(el>=1){selDay=dkey(today0());addMin(selDay,el)}}
   tmIdle();
