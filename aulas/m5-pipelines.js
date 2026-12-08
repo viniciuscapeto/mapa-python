@@ -364,21 +364,21 @@ Um agendador dispara scripts em horários. Um **orquestrador** sabe que "a carga
 - **Task**: uma etapa (rodar uma query, um script, um dbt).
 - **Operator**: o tipo da tarefa (‹PythonOperator›, ‹BashOperator›, ‹SQLExecuteQueryOperator›…).
 - **schedule**: quando roda (‹"@daily"›, ou cron como ‹"0 6 * * *"›).
-- **data_interval**: o período de dados que aquela execução processa. Este é o pulo do gato: a execução das 06:00 do dia 3 processa o **dia 2**.
+- **logical_date**: a data "de referência" de cada execução. Este é o pulo do gato: a carga diária das 06:00 do dia 3 deve processar o **dia 2**, que já fechou. No Airflow 3 (o atual), uma execução agendada por cron tem ‹logical_date› igual ao próprio horário do disparo, então o "dia anterior" é calculado de forma explícita, como no exemplo abaixo. (No Airflow 2 isso vinha embutido no ‹data_interval_start›; você ainda vai ver esse estilo em código antigo.)
 - **retries**: quantas vezes tentar de novo antes de marcar falha.
 - **backfill / catchup**: rodar as execuções de datas passadas, por exemplo para carregar o histórico.
 
 ~~~pyx
 from datetime import datetime, timedelta
-from airflow.decorators import dag, task
+from airflow.sdk import dag, task      # Airflow 3 (no 2 era airflow.decorators)
 
 @dag(schedule="0 6 * * *", start_date=datetime(2026, 12, 1), catchup=False,
      default_args={"retries": 2, "retry_delay": timedelta(minutes=10)})
 def carga_producao():
 
     @task
-    def extrair(data_interval_start=None):
-        dia = data_interval_start.strftime("%Y-%m-%d")
+    def extrair(logical_date=None):
+        dia = (logical_date - timedelta(days=1)).strftime("%Y-%m-%d")   # o dia que fechou
         ...  # lê do Oracle o dia e grava em Parquet na bronze
         return dia
 
@@ -396,8 +396,9 @@ def carga_producao():
 
     d = extrair()
     t = transformar(d)
-    testar(d) >> publicar(d)
-    t >> publicar(d)
+    ok = testar(d)
+    p = publicar(d)
+    t >> ok >> p        # só testa depois de transformar, e só publica se os testes passarem
 
 carga_producao()
 ~~~
@@ -478,7 +479,7 @@ print(ordem_execucao(dag))
 dica:R`Um ‹while len(feitas) < len(dag):›. Dentro: ‹prontas = [t for t, deps in dag.items() if t not in feitas and all(d in feitas for d in deps)]›. Sem prontas, ‹raise ValueError(...)›; com prontas, ‹feitas.append(min(prontas))›.`},
 q:[
 ["O que significa o A de DAG?",["Automático","Acíclico: sem ciclos","Assíncrono","Ativo"],1,"Uma tarefa não pode, direta ou indiretamente, depender de si mesma."],
-["A execução diária das 06:00 do dia 3, com schedule diário, processa:",["O dia 3","O dia 2 (o intervalo que acabou)","A semana","Tudo"],1,"Cada execução processa o data_interval que terminou."],
+["Uma carga diária que roda às 06:00 do dia 3 deve processar:",["O dia 3, que ainda está acontecendo","O dia 2, que já fechou","A semana inteira","Tudo de novo"],1,"O dia corrente ainda está incompleto; a carga processa o período que terminou. No Airflow 3 você calcula esse dia a partir do logical_date."],
 ["O que é backfill?",["Apagar dados","Rodar execuções de datas passadas","Aumentar a memória","Um tipo de operador"],1,"Por isso as tarefas precisam ser idempotentes e parametrizadas pela data."]
 ]},
 
@@ -548,7 +549,7 @@ models:
     description: Produção total por linha e dia.
     columns:
       - name: linha
-        tests:
+        data_tests:          # nas versões antigas do dbt era "tests:"
           - not_null
           - accepted_values:
               values: ['LF1', 'LF2', 'RHF']
@@ -1509,7 +1510,8 @@ SELECT SUM(toneladas) FROM iceberg.prata.producao
 FOR TIMESTAMP AS OF TIMESTAMP '2026-12-01 23:00:00 America/Sao_Paulo';
 
 -- voltar no tempo depois de uma carga errada
-CALL iceberg.system.rollback_to_snapshot('prata', 'producao', 8954597067493422955);
+ALTER TABLE iceberg.prata.producao EXECUTE rollback_to_snapshot(8954597067493422955);
+-- versões antigas do Trino: CALL iceberg.system.rollback_to_snapshot('prata', 'producao', 8954597067493422955);
 
 -- manutenção: juntar arquivos pequenos e limpar snapshots velhos
 ALTER TABLE iceberg.prata.producao EXECUTE optimize;
@@ -1531,7 +1533,7 @@ df = t.scan(row_filter="linha = 'LF1'", selected_fields=("data", "toneladas")).t
 > Snapshots antigos guardam arquivos antigos: sem o ‹expire_snapshots› periódico, o armazenamento só cresce. É a "rotina de DBA" do lakehouse, e você já sabe pensar nisso.
 `,
 faca:[
-"No seu mini-datalake, listar os snapshots de uma tabela com ‹SELECT * FROM \"tabela$snapshots\"›",
+"Num lake com Iceberg (o seu ou um de teste no Docker), listar os snapshots de uma tabela com ‹SELECT * FROM \"tabela$snapshots\"›",
 "Fazer uma consulta com ‹FOR TIMESTAMP AS OF› numa data anterior à última carga e comparar a contagem com a atual",
 "Adicionar uma coluna com ‹ALTER TABLE ... ADD COLUMN› e conferir que os dados antigos continuam legíveis (com a coluna nula)",
 "Rodar ‹EXECUTE optimize› numa tabela com muitos arquivos e comparar ‹SELECT COUNT(*) FROM \"tabela$files\"› antes e depois"

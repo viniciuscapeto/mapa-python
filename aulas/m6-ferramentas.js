@@ -935,7 +935,7 @@ Na nuvem, cada consulta e cada GB têm preço, e a conta chega no fim do mês. E
 
 | Item | Cobra por | Como cortar |
 | armazenamento | GB por mês, conforme a classe | ciclo de vida, Parquet comprimido, apagar o que não usa |
-| consulta (Athena, BigQuery) | dado **lido** (ex.: US$ 5 por TB) | colunas certas, filtro na partição, formato colunar |
+| consulta (Athena, BigQuery) | dado **lido** (ex.: Athena US$ 5 por TB; BigQuery sob demanda US$ 6,25) | colunas certas, filtro na partição, formato colunar |
 | processamento (Spark, Glue) | tempo × tamanho do cluster | desligar quando acaba, dimensionar certo, spot |
 | transferência | GB que **sai** da nuvem ou entre regiões | processar onde o dado está |
 

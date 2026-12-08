@@ -39,8 +39,9 @@ Na sua máquina, só muda a linha do ‹connect›:
 
 ~~~pyx
 import pyodbc        # SQL Server, com o login do Windows (igual ao SSMS)
-cn = pyodbc.connect("DRIVER={ODBC Driver 17 for SQL Server};"
-                    "SERVER=SRVSQL01;DATABASE=master;Trusted_Connection=yes")
+cn = pyodbc.connect("DRIVER={ODBC Driver 18 for SQL Server};"
+                    "SERVER=SRVSQL01;DATABASE=master;Trusted_Connection=yes;"
+                    "TrustServerCertificate=yes")   # o Driver 18 exige criptografia; sem certificado válido no servidor, use isto
 
 import oracledb      # Oracle, modo thin: não precisa do Oracle Client
 cn = oracledb.connect(user="leitura", password=senha, dsn="srvora01:1521/orcl")
@@ -206,7 +207,7 @@ except sqlite3.Error as e:
 print(cn.execute("SELECT gb FROM bancos WHERE banco = 'DW'").fetchone())   # continua 198.3
 ~~~
 
-> Com ‹with cn:› o sqlite3 (e o oracledb) faz commit no fim do bloco ou rollback se houver erro. No pyodbc, ‹with cn:› também commita, mas não fecha a conexão.
+> Com ‹with cn:› o sqlite3 faz commit no fim do bloco ou rollback se houver erro (e não fecha a conexão). O pyodbc faz o mesmo. **O oracledb é diferente**: o ‹with› fecha a conexão, e o que não teve ‹cn.commit()› é desfeito. No Oracle, chame ‹cn.commit()› explicitamente.
 `,
 ex:{mode:"py",
 enun:R`

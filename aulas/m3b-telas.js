@@ -43,7 +43,7 @@ c2.metric("Total (GB)", f"{hoje['gb'].sum():,.1f}")
 c3.metric("Maior", hoje.loc[hoje["gb"].idxmax(), "banco"])
 
 st.line_chart(df.pivot_table(index="data", columns="banco", values="gb"))
-st.dataframe(hoje.sort_values("gb", ascending=False), use_container_width=True)
+st.dataframe(hoje.sort_values("gb", ascending=False), width="stretch")
 ~~~
 
 Para rodar: ‹python -m pip install streamlit› e ‹streamlit run painel.py›. O navegador abre em ‹http://localhost:8501›. Salvou o arquivo, a tela atualiza.

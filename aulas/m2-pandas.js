@@ -52,6 +52,8 @@ print(df.columns.tolist())
 
 Tipos que você vai ver: ‹int64›, ‹float64›, ‹object› (texto), ‹datetime64› (data) e ‹bool›.
 
+> As aulas rodam o pandas 2.x no navegador. Se você instalar hoje no seu PC, vai vir o **pandas 3**, que tem duas diferenças visíveis: texto aparece com o tipo ‹str› em vez de ‹object›, e o *Copy-on-Write* fica sempre ligado. Um filtro nunca altera o DataFrame original, então o aviso ‹SettingWithCopyWarning› deixa de existir. O resto das aulas vale igual.
+
 ## Colunas: Series e seleção
 
 Uma coluna sozinha é uma **Series**. Com duas chaves (lista de nomes) você seleciona várias colunas e recebe outro DataFrame.
@@ -194,7 +196,7 @@ limite = 100
 print(df.query("sgbd == 'SQL Server' and gb > @limite"))
 ~~~
 
-> Filtrar devolve um pedaço do DataFrame. Se for alterar esse pedaço depois, use ‹.copy()› (‹grandes = df[df["gb"] > 100].copy()›) para não levar o aviso ‹SettingWithCopyWarning›.
+> Filtrar devolve um pedaço do DataFrame. Se for alterar esse pedaço depois, use ‹.copy()› (‹grandes = df[df["gb"] > 100].copy()›) para não levar o aviso ‹SettingWithCopyWarning› (no pandas 3 o aviso some, mas o ‹.copy()› continua deixando a intenção clara).
 `,
 ex:{mode:"py",
 enun:R`

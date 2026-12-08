@@ -25,7 +25,7 @@ Aperte **▶ Rodar** em qualquer exemplo: é Python de verdade, rodando no seu n
 
 | SQL | Python | Observação |
 | ‹a + b›, ‹a * b› | ‹a + b›, ‹a * b› | igual |
-| ‹7 / 2› entre INT dá 3 | ‹7 / 2› dá 3.5 | ‹/› sempre devolve decimal |
+| ‹7 / 2› entre INT dá 3 (SQL Server, PostgreSQL; no Oracle dá 3.5) | ‹7 / 2› dá 3.5 | ‹/› sempre devolve decimal |
 | ‹7 / 2› inteiro | ‹7 // 2› dá 3 | divisão inteira |
 | ‹7 % 2› | ‹7 % 2› | resto |
 | ‹POWER(2, 10)› | ‹2 ** 10› | potência |
@@ -849,9 +849,9 @@ Com o ambiente ativo, o terminal mostra ‹(.venv)› no começo da linha, e ‹
 ## requirements.txt: a receita do ambiente
 
 ~~~txt
-pandas==2.2.3
+pandas==3.0.0
 SQLAlchemy==2.0.36
-oracledb==2.5.1
+oracledb==3.0.0
 ~~~
 
 Em outra máquina (ou no servidor, ou no Docker), o ambiente é recriado igualzinho com ‹python -m pip install -r requirements.txt›. A pasta ‹.venv› **não** vai para o Git (está no ‹.gitignore›); o ‹requirements.txt› vai.
