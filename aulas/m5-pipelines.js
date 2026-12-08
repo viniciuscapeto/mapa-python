@@ -1531,7 +1531,146 @@ df = t.scan(row_filter="linha = 'LF1'", selected_fields=("data", "toneladas")).t
 ~~~
 
 > Snapshots antigos guardam arquivos antigos: sem o ‹expire_snapshots› periódico, o armazenamento só cresce. É a "rotina de DBA" do lakehouse, e você já sabe pensar nisso.
+
+## Um Iceberg de brinquedo
+
+Por baixo, não há mágica: os arquivos de dados nunca mudam, e cada snapshot é só uma **lista de arquivos**. Rode e repare que o snapshot 2 continua lendo exatamente o que lia antes da carga ruim:
+
+~~~py
+arquivos = {                                   # os Parquet: imutáveis
+    "f1.parquet": [("LF1", 812.5), ("LF2", 775.2)],
+    "f2.parquet": [("LF1", 813.9)],
+    "f3.parquet": [("LF1", -999.0)],           # carga com erro
+}
+snapshots = [
+    {"id": 1, "arquivos": ["f1.parquet"]},
+    {"id": 2, "arquivos": ["f1.parquet", "f2.parquet"]},
+    {"id": 3, "arquivos": ["f1.parquet", "f2.parquet", "f3.parquet"]},
+]
+atual = 3                                      # o ponteiro do catálogo
+
+def ler(snap_id):
+    snap = next(s for s in snapshots if s["id"] == snap_id)
+    return [linha for f in snap["arquivos"] for linha in arquivos[f]]
+
+print("atual:      ", sum(t for _, t in ler(atual)))
+print("time travel:", sum(t for _, t in ler(2)))
+atual = 2                                      # rollback = mover o ponteiro, sem copiar nada
+print("depois do rollback:", sum(t for _, t in ler(atual)))
+~~~
 `,
+ex:{mode:"py",
+enun:R`
+Construa as quatro operações de um Iceberg de brinquedo. A tabela é um dicionário ‹{"snapshots": [...], "atual": id ou None}›; cada snapshot é ‹{"id": n, "pai": id ou None, "arquivos": [nomes]}›. ‹arquivos› (o "disco") é um dicionário ‹nome → lista de linhas›.
+
+- ‹commit(tabela, adicionar=(), remover=())›: cria um snapshot novo com os arquivos do atual **sem** os removidos e **com** os adicionados (nessa ordem), ‹id› = maior id já usado + 1 (o primeiro é 1), ‹pai› = o atual; move ‹"atual"› para ele e devolve o id. **Não altere** a lista dos snapshots antigos;
+- ‹ler(tabela, arquivos, snapshot_id=None)›: as linhas de todos os arquivos do snapshot pedido (do atual, se ‹None›), na ordem da lista;
+- ‹rollback(tabela, snapshot_id)›: só move o ponteiro; se o id não existir, ‹raise ValueError›;
+- ‹expirar(tabela, manter)›: mantém os ‹manter› snapshots de **maior id** (e sempre o atual), tira os outros da lista e devolve a lista **ordenada** dos arquivos que nenhum snapshot restante usa (os que podem ser apagados do disco).
+`,
+start:R`def commit(tabela, adicionar=(), remover=()):
+    pass
+
+def ler(tabela, arquivos, snapshot_id=None):
+    pass
+
+def rollback(tabela, snapshot_id):
+    pass
+
+def expirar(tabela, manter):
+    pass
+
+
+arquivos = {"f1": [("LF1", 800.0)], "f2": [("LF2", 700.0)], "f3": [("LF1", -999.0)]}
+t = {"snapshots": [], "atual": None}
+commit(t, ["f1"])
+commit(t, ["f2"])
+commit(t, ["f3"])
+print(t)
+print(ler(t, arquivos), ler(t, arquivos, 2))
+`,
+check:R`arqs = {"f1": [("LF1", 800.0)], "f2": [("LF2", 700.0)], "f3": [("LF1", -999.0)],
+        "f4": [("LF1", 800.0), ("LF2", 700.0)]}
+t = {"snapshots": [], "atual": None}
+s1 = commit(t, ["f1"])
+assert s1 == 1, f"O primeiro commit deve devolver o id 1; devolveu {s1!r}."
+assert t["atual"] == 1, "Depois do commit, t['atual'] deve apontar para o snapshot novo."
+s2 = commit(t, ["f2"])
+s3 = commit(t, ["f3"])
+assert (s2, s3) == (2, 3), f"Os ids devem crescer de 1 em 1; vieram {s2!r} e {s3!r}."
+snap = {s["id"]: s for s in t["snapshots"]}
+assert snap[1]["arquivos"] == ["f1"], f"O snapshot 1 deve continuar com ['f1'], mas virou {snap[1]['arquivos']}. Cada commit precisa de uma lista NOVA (copie com list(...)), sem mexer nas antigas."
+assert snap[3]["arquivos"] == ["f1", "f2", "f3"] and snap[3]["pai"] == 2, "O snapshot 3 deve ter ['f1', 'f2', 'f3'] e pai 2."
+r = ler(t, arqs)
+assert r == [("LF1", 800.0), ("LF2", 700.0), ("LF1", -999.0)], f"ler(t, arquivos) deveria trazer as 3 linhas do snapshot atual; veio {r!r}."
+assert ler(t, arqs, 2) == [("LF1", 800.0), ("LF2", 700.0)], "Time travel: ler(t, arquivos, 2) deve trazer só o que existia no snapshot 2."
+rollback(t, 2)
+assert t["atual"] == 2 and len(t["snapshots"]) == 3, "rollback só move o ponteiro: atual = 2 e nenhum snapshot apagado."
+assert ler(t, arqs) == [("LF1", 800.0), ("LF2", 700.0)], "Depois do rollback, a leitura padrão deve ser a do snapshot 2."
+try:
+    rollback(t, 99)
+    raise AssertionError("rollback para um snapshot que não existe deve dar ValueError.")
+except ValueError:
+    pass
+assert t["atual"] == 2, "Um rollback inválido não pode mexer no ponteiro."
+s4 = commit(t, ["f4"], ["f1", "f2"])
+snap = {s["id"]: s for s in t["snapshots"]}
+assert s4 == 4, f"Depois do rollback, o próximo id continua sendo maior id + 1 = 4; veio {s4!r}."
+assert snap[4]["arquivos"] == ["f4"] and snap[4]["pai"] == 2, f"Compactação: o snapshot 4 deve ter só ['f4'] e pai 2 (o atual na hora); veio {snap[4]}."
+assert ler(t, arqs) == [("LF1", 800.0), ("LF2", 700.0)], "Depois da compactação, os dados lidos são os mesmos, agora de um arquivo só."
+lixo = expirar(t, 2)
+assert [s["id"] for s in t["snapshots"]] == [3, 4], f"expirar(t, 2) deve manter os snapshots 3 e 4; ficaram {[s['id'] for s in t['snapshots']]}."
+assert lixo == [], f"O snapshot 3 ainda usa f1, f2 e f3: nada pode ser apagado do disco ainda; veio {lixo!r}."
+lixo = expirar(t, 1)
+assert [s["id"] for s in t["snapshots"]] == [4], "expirar(t, 1) deve manter só o snapshot 4."
+assert lixo == ["f1", "f2", "f3"], f"Agora f1, f2 e f3 não são usados por ninguém e podem sair do disco; veio {lixo!r}."
+t2 = {"snapshots": [], "atual": None}
+for f in ("f1", "f2", "f3"):
+    commit(t2, [f])
+rollback(t2, 1)
+expirar(t2, 1)
+assert [s["id"] for s in t2["snapshots"]] == [1, 3], "expirar nunca remove o snapshot atual, mesmo que ele seja antigo (aqui, 1 depois de um rollback)."
+`,
+sol:R`def commit(tabela, adicionar=(), remover=()):
+    base = []
+    for s in tabela["snapshots"]:
+        if s["id"] == tabela["atual"]:
+            base = s["arquivos"]
+    novos = [f for f in base if f not in remover] + list(adicionar)
+    novo_id = max((s["id"] for s in tabela["snapshots"]), default=0) + 1
+    tabela["snapshots"].append({"id": novo_id, "pai": tabela["atual"], "arquivos": novos})
+    tabela["atual"] = novo_id                  # a troca atômica do ponteiro
+    return novo_id
+
+def ler(tabela, arquivos, snapshot_id=None):
+    alvo = tabela["atual"] if snapshot_id is None else snapshot_id
+    snap = next(s for s in tabela["snapshots"] if s["id"] == alvo)
+    return [linha for f in snap["arquivos"] for linha in arquivos[f]]
+
+def rollback(tabela, snapshot_id):
+    if not any(s["id"] == snapshot_id for s in tabela["snapshots"]):
+        raise ValueError(f"snapshot {snapshot_id} não existe")
+    tabela["atual"] = snapshot_id
+
+def expirar(tabela, manter):
+    ids = sorted((s["id"] for s in tabela["snapshots"]), reverse=True)[:manter]
+    fica = [s for s in tabela["snapshots"] if s["id"] in ids or s["id"] == tabela["atual"]]
+    sai = [s for s in tabela["snapshots"] if s not in fica]
+    usados = {f for s in fica for f in s["arquivos"]}
+    tabela["snapshots"] = fica
+    return sorted({f for s in sai for f in s["arquivos"]} - usados)
+
+
+arquivos = {"f1": [("LF1", 800.0)], "f2": [("LF2", 700.0)], "f3": [("LF1", -999.0)]}
+t = {"snapshots": [], "atual": None}
+commit(t, ["f1"])
+commit(t, ["f2"])
+commit(t, ["f3"])
+print(t)
+print(ler(t, arquivos), ler(t, arquivos, 2))
+`,
+dica:R`No ‹commit›, ache o snapshot atual (ou use ‹[]› se não houver), monte a lista nova com uma list comprehension (assim ela é outra lista) e calcule o id com ‹max(..., default=0) + 1›. No ‹expirar›, separe os que ficam dos que saem e faça a diferença de conjuntos: arquivos dos que saem menos arquivos dos que ficam.`,
+porque:R`É exatamente o que o Iceberg faz com os manifests: gravar é acrescentar uma lista nova e trocar um ponteiro; apagar arquivo só é seguro quando nenhum snapshot restante o referencia.`},
 faca:[
 "Num lake com Iceberg (o seu ou um de teste no Docker), listar os snapshots de uma tabela com ‹SELECT * FROM \"tabela$snapshots\"›",
 "Fazer uma consulta com ‹FOR TIMESTAMP AS OF› numa data anterior à última carga e comparar a contagem com a atual",
@@ -1588,6 +1727,35 @@ ALTER TABLE iceberg.prata.pedidos EXECUTE remove_orphan_files(retention_threshol
 ~~~
 
 > Na prática: agende a compactação como uma tarefa da própria DAG (depois da carga, uma vez por dia ou por semana). É o "rebuild de índice" do lakehouse.
+
+## O que o optimize faz com os arquivos pequenos
+
+Cada carga de hora em hora deixa arquivos pequenos. A compactação junta os menores que um limite em grupos perto do **tamanho-alvo** e reescreve cada grupo como um arquivo só. Os arquivos grandes ficam onde estão:
+
+~~~py
+import random
+
+random.seed(7)
+arquivos_mb = [round(random.uniform(1, 40), 1) for _ in range(60)] + [512.0, 480.0]
+alvo, pequeno = 256, 100                      # tamanho-alvo e o que conta como pequeno
+
+grupos, atual = [], []
+for mb in sorted(m for m in arquivos_mb if m < pequeno):
+    if sum(atual) + mb > alvo:
+        grupos.append(atual)
+        atual = []
+    atual.append(mb)
+if atual:
+    grupos.append(atual)
+
+grandes = [m for m in arquivos_mb if m >= pequeno]
+depois = [round(sum(g), 1) for g in grupos] + grandes
+print(f"antes:  {len(arquivos_mb)} arquivos, {sum(arquivos_mb):.0f} MB")
+print(f"depois: {len(depois)} arquivos, {sum(depois):.0f} MB  -> {sorted(depois)}")
+print("cada consulta passa a abrir", len(arquivos_mb) - len(depois), "arquivos a menos")
+~~~
+
+Mesmo volume, muito menos arquivos para abrir. Os arquivos antigos só saem do disco depois do ‹expire_snapshots›, porque os snapshots anteriores ainda apontam para eles.
 
 ## A lógica do MERGE, em pandas
 
@@ -1716,7 +1884,176 @@ df.explain()                                        # mostra o plano (procure Ex
 Até algumas dezenas de GB, **polars** ou **DuckDB** numa máquina só costumam ser mais rápidos e muito mais simples. Spark vale quando o volume ou a infraestrutura (Databricks, EMR, Glue) pedem.
 
 > Para praticar sem instalar nada: Google Colab com ‹!pip install pyspark›. Se pegar notebooks antigos que usam ‹findspark›, troque pelo pip.
+
+## O Spark por dentro, em Python puro
+
+O PySpark não roda no navegador, mas as ideias rodam. Primeiro, a **preguiça**: transformações só anotam; a ação executa, e o otimizador pode reordenar o plano. Aqui ele empurra para antes do cálculo caro o filtro que **não usa** a coluna calculada (é o predicate pushdown):
+
+~~~py
+class DataFrame:
+    def __init__(self, linhas, plano=()):
+        self.linhas, self.plano = linhas, list(plano)
+    def filter(self, coluna, valor):                 # transformação: só anota
+        return DataFrame(self.linhas, self.plano + [("filter", coluna, valor)])
+    def with_column(self, nome, f):                  # transformação: só anota
+        return DataFrame(self.linhas, self.plano + [("calc", nome, f)])
+    def count(self):                                 # AÇÃO: agora roda
+        calculadas = {p[1] for p in self.plano if p[0] == "calc"}
+        cedo = [p for p in self.plano if p[0] == "filter" and p[1] not in calculadas]
+        plano = cedo + [p for p in self.plano if p not in cedo]          # "otimizador"
+        print("plano executado:", [f"{p[0]}({p[1]})" for p in plano])
+        dados, calculos = self.linhas, 0
+        for tipo, coluna, x in plano:
+            if tipo == "filter":
+                dados = [d for d in dados if d[coluna] == x]
+            else:
+                calculos += len(dados)
+                dados = [{**d, coluna: x(d)} for d in dados]
+        print("cálculos caros feitos:", calculos)
+        return len(dados)
+
+df = DataFrame([{"id": i, "linha": ["LF1", "LF2", "RHF", "LF3"][i % 4]} for i in range(1_000)])
+r = (df.with_column("custo", lambda d: d["id"] ** 2)      # caro, escrito primeiro
+       .filter("linha", "RHF"))
+print("nada rodou ainda; o plano tem", len(r.plano), "passos")
+print("count =", r.count())
+~~~
+
+Sem o otimizador, seriam 1000 cálculos caros; com o filtro empurrado, 250. Um filtro sobre ‹custo›, por outro lado, teria de ficar depois do cálculo.
+
+Agora o **shuffle** e o **skew**. Um ‹groupBy› manda cada linha para a partição ‹hash(chave) % n›; se uma chave domina, uma partição fica com quase tudo. O **salting** acrescenta um sufixo aleatório à chave quente, espalha a carga e depois soma de novo:
+
+~~~py
+import random, zlib
+from collections import Counter
+
+random.seed(1)
+eventos = ["LF1"] * 9000 + ["LF2"] * 500 + ["RHF"] * 500       # LF1 é a chave quente
+n = 4
+part = lambda chave: zlib.crc32(chave.encode()) % n
+
+print("sem salting:", sorted(Counter(part(k) for k in eventos).values(), reverse=True))
+
+salgadas = [f"{k}#{random.randrange(8)}" if k == "LF1" else k for k in eventos]
+print("com salting:", sorted(Counter(part(k) for k in salgadas).values(), reverse=True))
+
+parcial = Counter(salgadas)                                    # 1ª agregação, na chave salgada
+final = Counter()
+for k, v in parcial.items():
+    final[k.split("#")[0]] += v                                # 2ª agregação, tira o sal
+print(dict(final))
+~~~
+
+E por que o **broadcast** ganha quando uma das tabelas é pequena: a conta do que trafega pela rede.
+
+~~~py
+fato_gb, dim_gb, executores = 500, 0.05, 50
+
+shuffle = fato_gb + dim_gb                  # as duas tabelas reembaralhadas pela chave
+broadcast = dim_gb * executores             # só a pequena, copiada para cada executor
+print(f"shuffle join:   {shuffle:8.1f} GB pela rede")
+print(f"broadcast join: {broadcast:8.1f} GB pela rede")
+
+dim_grande = 40
+print(f"com dimensão de {dim_grande} GB, o broadcast mandaria {dim_grande * executores} GB: aí o shuffle volta a ganhar")
+~~~
 `,
+ex:{mode:"py",
+enun:R`
+Faça à mão o que um ‹groupBy("linha").agg(sum("toneladas"))› faz num cluster. A função ‹particao(chave, n)› já está pronta (usa ‹crc32›, que dá o mesmo número em qualquer máquina; o ‹hash()› do Python muda a cada execução e não serve).
+
+- ‹mapear(registros)›: recebe textos ‹"data;linha;toneladas"› e devolve a lista de pares ‹(linha, toneladas)› com toneladas como ‹float›, **descartando** as linhas com toneladas ‹0›;
+- ‹embaralhar(pares, n)›: o shuffle. Devolve uma lista com ‹n› listas; cada par vai para a lista ‹particao(chave, n)›, mantendo a ordem de chegada;
+- ‹reduzir(particoes)›: soma as toneladas por chave **dentro de cada partição** e junta tudo num dicionário ‹chave → total› (arredonde a 1 casa);
+- ‹desbalanceamento(particoes)›: tamanho da maior partição dividido pela média dos tamanhos, arredondado a 2 casas (1.0 = perfeito; acima de 2 é skew).
+`,
+start:R`import zlib
+
+def particao(chave, n):
+    return zlib.crc32(chave.encode()) % n
+
+def mapear(registros):
+    pass
+
+def embaralhar(pares, n):
+    pass
+
+def reduzir(particoes):
+    pass
+
+def desbalanceamento(particoes):
+    pass
+
+
+registros = ["2026-12-01;LF1;812.5", "2026-12-01;LF2;775.2", "2026-12-01;RHF;0",
+             "2026-12-02;LF1;813.9", "2026-12-02;RHF;640.0", "2026-12-02;LF2;780.1"]
+pares = mapear(registros)
+parts = embaralhar(pares, 2)
+print(parts)
+print(reduzir(parts), desbalanceamento(parts))
+`,
+check:R`regs = ["2026-12-01;LF1;812.5", "2026-12-01;LF2;775.2", "2026-12-01;RHF;0",
+        "2026-12-02;LF1;813.9", "2026-12-02;RHF;640.0", "2026-12-02;LF2;780.1", "2026-12-03;LF1;800"]
+p = mapear(regs)
+assert isinstance(p, list), "mapear deve devolver uma lista de pares."
+assert p == [("LF1", 812.5), ("LF2", 775.2), ("LF1", 813.9), ("RHF", 640.0), ("LF2", 780.1), ("LF1", 800.0)], f"mapear deveria devolver os pares (linha, float) sem a linha com 0 toneladas; veio {p!r}."
+for n in (1, 2, 3, 4):
+    ps = embaralhar(p, n)
+    assert isinstance(ps, list) and len(ps) == n, f"embaralhar(pares, {n}) deve devolver {n} listas (inclusive as vazias); veio {ps!r}."
+    for i, lista in enumerate(ps):
+        for k, _ in lista:
+            assert particao(k, n) == i, f"Com n={n}, o par de {k} deveria estar na partição {particao(k, n)}, mas está na {i}. Use particao(chave, n) como índice."
+    assert sum(len(x) for x in ps) == len(p), "Nenhum par pode sumir nem duplicar no shuffle."
+    assert reduzir(ps) == {"LF1": 2426.4, "LF2": 1555.3, "RHF": 640.0}, f"reduzir deveria dar LF1 2426.4, LF2 1555.3, RHF 640.0 (n={n}); veio {reduzir(ps)!r}."
+ps3 = embaralhar(p, 3)
+assert [x for x in ps3[particao("LF1", 3)] if x[0] == "LF1"] == [("LF1", 812.5), ("LF1", 813.9), ("LF1", 800.0)], "Dentro da partição, mantenha a ordem de chegada dos pares."
+assert desbalanceamento([[1, 2], [3, 4]]) == 1.0, "Duas partições do mesmo tamanho: desbalanceamento 1.0."
+assert desbalanceamento([[1] * 9, [], [1]]) == 2.7, f"Partições de 9, 0 e 1 itens: maior 9 / média 3.33 = 2.7; veio {desbalanceamento([[1] * 9, [], [1]])!r}."
+quente = [("LF1", 1.0)] * 90 + [("LF2", 1.0)] * 5 + [("RHF", 1.0)] * 5
+assert desbalanceamento(embaralhar(quente, 4)) > 2, "Com uma chave tendo 90% das linhas, o desbalanceamento deve passar de 2 (skew)."
+`,
+sol:R`import zlib
+
+def particao(chave, n):
+    return zlib.crc32(chave.encode()) % n
+
+def mapear(registros):
+    pares = []
+    for r in registros:
+        _data, linha, ton = r.split(";")
+        if float(ton) != 0:
+            pares.append((linha, float(ton)))
+    return pares
+
+def embaralhar(pares, n):
+    particoes = [[] for _ in range(n)]
+    for chave, valor in pares:
+        particoes[particao(chave, n)].append((chave, valor))
+    return particoes
+
+def reduzir(particoes):
+    total = {}
+    for lista in particoes:                      # cada executor cuida da sua partição
+        parcial = {}
+        for chave, valor in lista:
+            parcial[chave] = parcial.get(chave, 0) + valor
+        total.update(parcial)                    # a chave só existe numa partição
+    return {k: round(v, 1) for k, v in total.items()}
+
+def desbalanceamento(particoes):
+    tamanhos = [len(x) for x in particoes]
+    return round(max(tamanhos) / (sum(tamanhos) / len(tamanhos)), 2)
+
+
+registros = ["2026-12-01;LF1;812.5", "2026-12-01;LF2;775.2", "2026-12-01;RHF;0",
+             "2026-12-02;LF1;813.9", "2026-12-02;RHF;640.0", "2026-12-02;LF2;780.1"]
+pares = mapear(registros)
+parts = embaralhar(pares, 2)
+print(parts)
+print(reduzir(parts), desbalanceamento(parts))
+`,
+dica:R`‹particoes = [[] for _ in range(n)]› (não use ‹[[]] * n›: seriam n nomes para a mesma lista!). Depois, ‹particoes[particao(chave, n)].append(par)›. No ‹reduzir›, um dicionário com ‹.get(chave, 0) + valor›.`,
+porque:R`Repare que o ‹reduzir› nunca precisa juntar a mesma chave vinda de partições diferentes: o shuffle garantiu que cada chave mora numa partição só. É por isso que o groupBy precisa do shuffle, e por isso uma chave quente sobrecarrega um executor.`},
 faca:[
 "Abrir um notebook no Google Colab e rodar ‹!pip install pyspark› e ‹SparkSession.builder.getOrCreate()›",
 "Ler um CSV ou Parquet de exemplo, fazer um ‹groupBy().agg()› e ver o resultado com ‹show()›",
@@ -1772,7 +2109,108 @@ Até aqui, tudo foi **lote**: roda de hora em hora ou de noite. **Streaming** pr
 Com at-least-once, o consumidor precisa ser **idempotente** (upsert por chave do evento). Viu como tudo volta para a mesma ideia?
 
 > Antes de propor streaming, pergunte: "alguém age em menos de 1 minuto com esse dado?". Se a resposta for não, lote a cada 15 minutos resolve, com uma fração da complexidade.
+
+## Janelas e watermark
+
+Em streaming, "soma por minuto" é uma **janela**. O problema: eventos chegam **atrasados** (rede, sensor que reconecta). O **watermark** diz até quando esperar: "aceito atraso de até X; depois disso, fecho a janela e publico". Rode e veja o evento das 08:00:50 que chegou tarde demais:
+
+~~~py
+from datetime import datetime, timedelta
+
+def ts(hms):
+    return datetime.fromisoformat("2026-12-08T" + hms)
+
+# (hora do evento, valor), na ORDEM EM QUE CHEGARAM
+chegadas = [("08:00:05", 10), ("08:00:40", 5), ("08:01:10", 7), ("08:00:55", 3),
+            ("08:02:20", 4), ("08:00:50", 9), ("08:02:59", 1), ("08:03:30", 2)]
+atraso_aceito = timedelta(seconds=30)
+
+janelas, fechadas, maior_visto = {}, {}, None
+for hora, valor in chegadas:
+    t = ts(hora)
+    maior_visto = t if maior_visto is None else max(maior_visto, t)
+    watermark = maior_visto - atraso_aceito
+    inicio = t.replace(second=0)
+    if inicio + timedelta(minutes=1) <= watermark and inicio not in janelas:
+        print(f"{hora} chegou depois do watermark ({watermark:%H:%M:%S}): descartado")
+        continue
+    janelas[inicio] = janelas.get(inicio, 0) + valor
+    for ini in sorted(janelas):
+        if ini + timedelta(minutes=1) <= watermark:
+            fechadas[ini] = janelas.pop(ini)
+            print(f"janela {ini:%H:%M} fechada e publicada: {fechadas[ini]}")
+
+print("ainda abertas:", {f"{k:%H:%M}": v for k, v in janelas.items()})
+~~~
+
+Aumentar o atraso aceito perde menos eventos, mas o resultado demora mais a sair (e ocupa mais memória). É a troca que todo pipeline de streaming faz.
 `,
+ex:{mode:"py",
+enun:R`
+Simule um consumidor Kafka com entrega **at-least-once**. A partição é uma lista de mensagens ‹(offset, id_evento, sensor, valor)›; o produtor às vezes reenvia (o mesmo ‹id_evento› em outro offset), e o consumidor pode cair depois de processar e **antes** de gravar o offset.
+
+- ‹processar(msg, estado)›: ‹estado› é ‹{"totais": {}, "vistos": set()}›. Se o ‹id_evento› já foi visto, ignora e devolve ‹False›; senão soma ‹valor› em ‹estado["totais"][sensor]›, marca como visto e devolve ‹True› (é o consumidor **idempotente**);
+- ‹consumir(particao, offset, estado, max_msgs)›: lê até ‹max_msgs› mensagens a partir do ‹offset› (as de offset ‹>= offset›, em ordem), processa cada uma e devolve o **próximo offset a commitar** (o último lido + 1; se não leu nada, o próprio ‹offset›).
+
+A verificação vai derrubar o seu consumidor no meio do caminho e religar a partir do último offset commitado: os totais têm de sair certos mesmo assim.
+`,
+start:R`def processar(msg, estado):
+    pass
+
+def consumir(particao, offset, estado, max_msgs):
+    pass
+
+
+particao = [(0, "e1", "T1", 10), (1, "e2", "T2", 5), (2, "e3", "T1", 7),
+            (3, "e2", "T2", 5), (4, "e4", "T1", 1), (5, "e5", "T2", 2)]
+estado = {"totais": {}, "vistos": set()}
+commit = consumir(particao, 0, estado, 4)
+print("offset commitado:", commit, estado["totais"])
+`,
+check:R`P = [(0, "e1", "T1", 10), (1, "e2", "T2", 5), (2, "e3", "T1", 7), (3, "e2", "T2", 5),
+     (4, "e4", "T1", 1), (5, "e5", "T2", 2), (6, "e6", "T1", 4)]
+e = {"totais": {}, "vistos": set()}
+assert processar(P[0], e) is True, "processar de uma mensagem nova deve devolver True."
+assert e["totais"] == {"T1": 10}, f"Depois de processar e1, os totais deveriam ser {{'T1': 10}}; ficaram {e['totais']!r}."
+assert processar(P[0], e) is False and e["totais"] == {"T1": 10}, "Processar a MESMA mensagem de novo deve devolver False e não somar de novo (idempotência)."
+e = {"totais": {}, "vistos": set()}
+c = consumir(P, 0, e, 3)
+assert c == 3, f"Lendo 3 mensagens a partir do offset 0, o próximo offset a commitar é 3; veio {c!r}."
+assert e["totais"] == {"T1": 17, "T2": 5}, f"Depois dos offsets 0 a 2, totais esperados T1=17, T2=5; vieram {e['totais']!r}."
+c = consumir(P, c, e, 2)
+assert c == 5, f"Do offset 3, lendo 2, o próximo commit é 5; veio {c!r}."
+assert e["totais"] == {"T1": 18, "T2": 5}, f"O offset 3 é o e2 reenviado pelo produtor: não pode somar de novo. Esperado T1=18, T2=5; veio {e['totais']!r}."
+_perdido = consumir(P, c, e, 1)        # processou o offset 5 e CAIU antes do commit
+c = consumir(P, c, e, 10)              # religou do último commit (5): o offset 5 chega de novo
+assert c == 7, f"Depois de ler tudo, o próximo offset é 7; veio {c!r}."
+assert e["totais"] == {"T1": 22, "T2": 7}, f"Com a queda, o offset 5 foi entregue duas vezes (at-least-once). Totais certos: T1=22, T2=7; vieram {e['totais']!r}."
+assert consumir(P, 7, e, 5) == 7, "Sem mensagens novas, consumir devolve o mesmo offset."
+e2 = {"totais": {}, "vistos": set()}
+assert consumir(P, 4, e2, 2) == 6 and e2["totais"] == {"T1": 1, "T2": 2}, "consumir deve começar no offset pedido (aqui, 4), não no começo da partição."
+`,
+sol:R`def processar(msg, estado):
+    _offset, id_evento, sensor, valor = msg
+    if id_evento in estado["vistos"]:
+        return False                                  # repetida: efeito zero
+    estado["totais"][sensor] = estado["totais"].get(sensor, 0) + valor
+    estado["vistos"].add(id_evento)
+    return True
+
+def consumir(particao, offset, estado, max_msgs):
+    lote = [m for m in particao if m[0] >= offset][:max_msgs]
+    for msg in lote:
+        processar(msg, estado)
+    return lote[-1][0] + 1 if lote else offset
+
+
+particao = [(0, "e1", "T1", 10), (1, "e2", "T2", 5), (2, "e3", "T1", 7),
+            (3, "e2", "T2", 5), (4, "e4", "T1", 1), (5, "e5", "T2", 2)]
+estado = {"totais": {}, "vistos": set()}
+commit = consumir(particao, 0, estado, 4)
+print("offset commitado:", commit, estado["totais"])
+`,
+dica:R`Desempacote a mensagem: ‹_offset, id_evento, sensor, valor = msg›. No ‹consumir›, ‹[m for m in particao if m[0] >= offset][:max_msgs]› pega o lote; o retorno é ‹lote[-1][0] + 1›, ou ‹offset› se o lote vier vazio.`,
+porque:R`Em produção, "vistos" é a chave primária da tabela de destino (um upsert/MERGE por id_evento) e o commit do offset vem depois da gravação. Assim, cair no meio só causa reprocessamento, nunca perda nem duplicidade.`},
 faca:[
 "No Trino do seu lake, rodar ‹EXPLAIN ANALYZE› numa consulta com e sem filtro de partição e comparar os dados lidos",
 "Instalar o DuckDB (‹pip install duckdb›) e consultar um arquivo Parquet direto: ‹duckdb.sql(\"SELECT ... FROM 'arquivo.parquet'\")›",

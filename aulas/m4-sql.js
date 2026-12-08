@@ -129,7 +129,7 @@ dica:R`Na CTE: ‹SELECT linha, data, SUM(toneladas) AS total FROM producao GROU
 porque:R`A média dos totais diários é diferente da média das linhas de turno: por isso o passo intermediário. A RHF fica de fora por causa do dia 03, com um turno parado.`},
 q:[
 ["Qual a principal vantagem da CTE?",["Sempre é mais rápida","Deixa a consulta em etapas legíveis","Cria um índice","Grava os dados em disco"],1,"É uma questão de clareza; o desempenho costuma ser igual ao da subconsulta."],
-["Como declarar duas CTEs?",["Dois WITH","‹WITH a AS (...), b AS (...)›","‹WITH a AS (...) AND b AS (...)›","Não é possível"],1,"Um WITH só, CTEs separadas por vírgula."],
+["Como declarar duas CTEs?",["‹WITH a AS (...) WITH b AS (...)›","‹WITH a AS (...) AND b AS (...)›","‹WITH a AS (...); WITH b AS (...)›","‹WITH a AS (...), b AS (...)›"],3,"Um WITH só, CTEs separadas por vírgula. Repetir WITH dá erro de sintaxe, e o ponto e vírgula encerra o comando, então a segunda nem enxerga a primeira."],
 ["Uma CTE pode usar outra declarada antes dela?",["Sim","Não","Só no Oracle","Só se for recursiva"],0,"Cada CTE enxerga as anteriores."]
 ]},
 
@@ -205,9 +205,9 @@ WHERE rn = 1
 `,
 dica:R`‹ROW_NUMBER() OVER (PARTITION BY linha ORDER BY toneladas DESC) AS rn› dentro da CTE; fora, ‹WHERE rn = 1›. Não traga a coluna rn no SELECT final.`},
 q:[
-["Qual a diferença entre GROUP BY e window function?",["Nenhuma","A window function mantém todas as linhas","GROUP BY é mais nova","Window function não aceita SUM"],1,"A janela calcula sem colapsar as linhas."],
+["Qual a diferença entre GROUP BY e window function?",["A window function exige GROUP BY junto","PARTITION BY também agrupa e reduz as linhas","A window function mantém todas as linhas","Window function só aceita ROW_NUMBER e RANK"],2,"PARTITION BY divide em grupos mas não colapsa: cada linha continua lá com o resultado ao lado. Não precisa de GROUP BY e aceita SUM, AVG, COUNT etc."],
 ["Com empate em 1º, o ‹RANK()› do próximo valor é:",["1","2","3","Nulo"],2,"O RANK pula posições depois do empate; o DENSE_RANK não."],
-["Por que filtrar ‹rn = 1› fora, numa CTE?",["Por estilo","Window function não pode ser usada no WHERE da mesma consulta","Para ficar mais rápido","Não precisa"],1,"O WHERE é avaliado antes das window functions."]
+["Por que filtrar ‹rn = 1› fora, numa CTE?",["O WHERE roda antes da window function existir","Porque a CTE materializa e fica mais rápido","O alias ‹rn› só não vale no WHERE; o ‹ROW_NUMBER()› direto vale","Para o ORDER BY da janela ser respeitado"],0,"Não é só o alias: nem o ‹ROW_NUMBER()› escrito por extenso pode ir no WHERE, que é avaliado antes das window functions. Por isso calcula dentro e filtra fora."]
 ]},
 
 {id:"sq-3",t:"LAG, LEAD e acumulados",min:25,tr:["c13"],
@@ -361,9 +361,9 @@ GROUP BY setor
 dica:R`Uma CTE com ‹ROW_NUMBER() OVER (PARTITION BY id ORDER BY atualizado_em DESC) AS rn›, outra (ou o WHERE) com ‹rn = 1›, e no fim ‹GROUP BY setor›.`,
 porque:R`O esperado é Aciaria 1 (Carla S.), Laminação 1 (Ana mudou), Utilidades 1 e Logística 1. Contar sobre a tabela crua daria Aciaria 4.`},
 q:[
-["Qual o padrão para pegar a versão mais recente de cada chave?",["‹MAX(*)›","‹ROW_NUMBER() OVER (PARTITION BY chave ORDER BY data DESC) = 1›","‹DISTINCT›","‹TOP 1›"],1,"Numere por chave, da mais nova para a mais velha, e fique com a 1."],
-["‹DISTINCT› resolve quando:",["As versões têm datas diferentes","As linhas são idênticas em todas as colunas","Sempre","Nunca"],1,"DISTINCT só remove linhas exatamente iguais."],
-["‹QUALIFY› serve para:",["Filtrar pelo resultado de uma window function sem CTE","Criar índice","Validar dados","Juntar tabelas"],0,"Existe no Trino, Spark, Snowflake e BigQuery."]
+["Qual o padrão para pegar a versão mais recente de cada chave?",["‹MAX(data)› com GROUP BY em todas as colunas","‹TOP 1 ... ORDER BY data DESC›","‹ROW_NUMBER()› por chave, data DESC, e ficar com 1","‹DISTINCT› nas colunas da chave e da data"],2,"Agrupar por todas as colunas devolve uma linha por versão diferente; TOP 1 traz uma linha da tabela inteira, não por chave. Numere por chave, da mais nova para a mais velha, e fique com a 1."],
+["‹DISTINCT› resolve quando:",["As versões têm datas de carga diferentes","Só a chave se repete, com valores diferentes","As linhas são idênticas em todas as colunas","Aplicado só na coluna da chave, como ‹DISTINCT(chave)›"],2,"DISTINCT só remove linhas iguais em todas as colunas do SELECT; uma data de carga diferente já torna a linha distinta. E ‹DISTINCT(chave)› não é por coluna: os parênteses são ignorados."],
+["‹QUALIFY› serve para:",["Filtrar agregados, como um HAVING sem GROUP BY","Filtrar pelo resultado de uma window function sem CTE","Definir a partição da janela no lugar de PARTITION BY","Filtrar linhas antes da window function calcular"],1,"Ele roda depois das window functions (agregado é com HAVING, e filtrar antes é o WHERE). Existe no Trino, Spark, Snowflake e BigQuery."]
 ]},
 
 {id:"sq-5",t:"CTE recursiva: hierarquias e árvores",min:25,tr:["c13"],
@@ -441,8 +441,8 @@ SELECT nome, nivel FROM abaixo
 dica:R`Âncora: ‹SELECT id, nome, 1 AS nivel FROM equipe WHERE gestor_id = 2›. Recursão: ‹SELECT e.id, e.nome, a.nivel + 1 FROM equipe e JOIN abaixo a ON e.gestor_id = a.id›. A CTE precisa levar o ‹id› para a recursão funcionar.`,
 porque:R`Esperado: Rita e Igor no nível 1, Caio e Bia no nível 2. A Duda fica de fora: ela está na árvore do Paulo.`},
 q:[
-["Quais as duas partes de uma CTE recursiva?",["SELECT e WHERE","Âncora e parte recursiva, unidas por UNION ALL","Duas CTEs separadas","JOIN e GROUP BY"],1,"A âncora começa; a recursiva repete até não achar mais linhas."],
-["Quando a recursão para?",["Depois de 10 níveis","Quando a parte recursiva não devolve nenhuma linha nova","Nunca","Quando dá erro"],1,"Por isso um ciclo nos dados faz a consulta não terminar."],
+["Quais as duas partes de uma CTE recursiva?",["Âncora e parte recursiva, unidas por JOIN","Duas CTEs, uma chamando a outra","Âncora e parte recursiva, unidas por UNION ALL","Uma parte só, que se chama com WHERE de parada"],2,"Não há JOIN entre as partes nem CTE separada: a âncora gera as linhas iniciais e, via UNION ALL, a recursiva (que faz JOIN com a própria CTE) repete até não achar mais linhas."],
+["Quando a recursão para?",["Quando a parte recursiva não devolve linha nova","Quando encontra uma linha já vista antes","Ao chegar a 100 níveis, devolvendo o que achou","Quando a âncora termina de ser lida"],0,"UNION ALL não detecta repetição, por isso um ciclo nos dados não termina. O limite de 100 do SQL Server (MAXRECURSION) aborta com erro, não devolve resultado parcial."],
 ["No Oracle, o jeito clássico de percorrer hierarquia é:",["‹CONNECT BY›","‹PIVOT›","‹MERGE›","‹ROLLUP›"],0,"‹START WITH ... CONNECT BY PRIOR id = gestor_id›."]
 ]},
 
@@ -524,7 +524,7 @@ HAVING COUNT(*) >= 2
 dica:R`Na CTE: ‹julianday(data) - ROW_NUMBER() OVER (PARTITION BY job ORDER BY data) AS grupo›. Fora: ‹GROUP BY job, grupo› com ‹MIN(data)›, ‹MAX(data)›, ‹COUNT(*)› e ‹HAVING COUNT(*) >= 2›.`,
 porque:R`Esperado: dump_erp de 01 a 03, de 05 a 07 e de 09 a 10; carga_mes de 01 a 05 e de 07 a 08. O dia 10 da carga_mes é uma ilha de um dia só e fica de fora.`},
 q:[
-["Por que ‹data - ROW_NUMBER()› identifica a sequência?",["Porque é único por linha","Dentro de dias seguidos, os dois sobem juntos e a diferença fica constante","Porque ordena as datas","Não identifica"],1,"Um buraco faz a data pular e a diferença mudar."],
+["Por que ‹data - ROW_NUMBER()› identifica a sequência?",["Porque o resultado é único para cada linha","Porque a diferença dá o tamanho da sequência","Em dias seguidos os dois sobem juntos e a diferença não muda","Porque ROW_NUMBER reinicia a cada buraco"],2,"O resultado se repete dentro da sequência (é isso que agrupa) e não é o tamanho, que sai de um COUNT por grupo. O ROW_NUMBER não reinicia: é a data que pula no buraco."],
 ["Um dia sem registro na tabela quebra a sequência?",["Não","Sim, a data pula e o grupo muda","Só se ok = 0","Depende do banco"],1,"O truque olha para a data, não só para as falhas registradas."],
 ["Para achar os buracos (gaps), a função útil é:",["RANK","LEAD ou LAG","NTILE","COUNT"],1,"Compare cada data com a próxima: diferença maior que 1 é buraco."]
 ]}
@@ -604,9 +604,9 @@ GROUP BY d.data, l.area
 dica:R`Depois da CTE, junte com ‹dim_data› e ‹dim_linha›, agrupe por ‹d.data, l.area› e use ‹SUM(l.capacidade_dia)› no denominador. Como agora há uma linha por linha de produção e dia, a capacidade não é contada em dobro.`,
 porque:R`Esse é o problema de grão: misturar números de grãos diferentes (turno x dia) sem cuidado infla os totais. A próxima aula é sobre isso.`},
 q:[
-["Por que não rodar relatório pesado direto no banco do sistema?",["É proibido","Compete com a operação e o modelo normalizado exige muitos JOINs","Banco OLTP não aceita SELECT","Fica sem índice"],1,"O ambiente analítico separa a carga e remodela os dados."],
+["Por que não rodar relatório pesado direto no banco do sistema?",["Basta usar NOLOCK que não atrapalha ninguém","Compete com a operação e o modelo normalizado pede muitos JOINs","Basta criar mais índices para o relatório","Só é problema se o relatório fizer UPDATE"],1,"NOLOCK evita bloqueio mas lê dado sujo e ainda consome CPU e disco; índice extra pesa em cada INSERT da operação. SELECT pesado já compete; o ambiente analítico separa a carga e remodela os dados."],
 ["No modelo estrela, onde ficam as medidas (toneladas, valores)?",["Nas dimensões","Na fato","Em views","No staging"],1,"A fato guarda os números; as dimensões, o contexto."],
-["Que tipo de armazenamento favorece consultas analíticas?",["Por linha","Por coluna","Em XML","Em memória sempre"],1,"Ler poucas colunas de muitas linhas é o ponto forte do colunar."]
+["Que tipo de armazenamento favorece consultas analíticas?",["Por linha, com índice em cada coluna filtrada","Por linha, porque cada registro vem inteiro de uma vez","Por coluna, lendo só as colunas usadas","Tanto faz, se a tabela tiver partição"],2,"Analítico lê poucas colunas de muitas linhas: o colunar pula o resto e comprime bem. Trazer a linha inteira é bom para OLTP; partição ajuda, mas não substitui o formato."]
 ]},
 
 {id:"mo-2",t:"Fato, dimensão, grão e chave substituta",min:25,tr:["c11"],
@@ -674,7 +674,7 @@ dica:R`‹LEFT JOIN dim_linha› (para não perder a LF3) e ‹COALESCE(l.sk_lin
 q:[
 ["O que é o grão de uma fato?",["O tamanho da tabela","O que representa uma linha da fato","O índice principal","A dimensão de data"],1,"Declarar o grão vem antes de escolher dimensões e medidas."],
 ["Percentual é uma medida:",["Aditiva","Semiaditiva","Não aditiva","Dimensional"],2,"Somar percentuais não faz sentido; guarde as partes e calcule."],
-["Para que serve o membro ‹-1› numa dimensão?",["Apagar registros","Receber fatos sem correspondência, sem perdê-los","Marcar o registro mais novo","Nada"],1,"O dado entra, fica visível como desconhecido e pode ser corrigido depois."]
+["Para que serve o membro ‹-1› numa dimensão?",["Marcar versões encerradas da dimensão","Deixar a chave nula na fato quando não acha","Receber fatos sem correspondência, sem perdê-los","Descartar na carga os fatos sem dimensão"],2,"Chave nula some num INNER JOIN e descartar perde o dado. Apontando para ‹-1› o fato entra, aparece como desconhecido e pode ser corrigido depois; versão encerrada é assunto de SCD2."]
 ]},
 
 {id:"mo-3",t:"SCD tipo 2: guardar o histórico",min:30,tr:["c12"],
@@ -810,9 +810,9 @@ for r in aplicar_scd2(dim, novos, "2026-12-02"):
 dica:R`Calcule ‹proximo_sk = max(r["sk"] for r in dim) + 1› uma vez no começo e some 1 a cada inserção. Para achar a versão atual, percorra ‹dim› procurando ‹r["cod"] == n["cod"] and r["atual"]›.`,
 porque:R`O último teste roda a função duas vezes com os mesmos dados: uma carga SCD2 tem de ser idempotente, senão cada reprocessamento cria versões falsas.`},
 q:[
-["Qual SCD sobrescreve o valor antigo?",["Tipo 1","Tipo 2","Tipo 3","Nenhum"],0,"Tipo 1 não guarda histórico."],
-["No tipo 2, o que acontece com a versão anterior?",["É apagada","É fechada (fim preenchido, atual = falso)","É copiada para outra tabela","Nada"],1,"Ela continua lá para os fatos do passado."],
-["Por que o SCD2 precisa de chave substituta?",["Para ocupar menos espaço","Porque o mesmo código terá várias linhas, uma por versão","Por exigência do SQL","Não precisa"],1,"O código do sistema se repete; o sk identifica cada versão."]
+["Qual SCD sobrescreve o valor antigo?",["Tipo 0","Tipo 1","Tipo 2","Tipo 3"],1,"Tipo 1 sobrescreve e não guarda histórico. O tipo 0 nunca muda o valor original, o 2 cria nova linha e o 3 guarda o anterior numa coluna extra."],
+["No tipo 2, o que acontece com a versão anterior?",["É atualizada com o valor novo, mantendo o sk","Vai para uma tabela de histórico separada","Ganha uma coluna ‹valor_anterior›","É fechada (fim preenchido, atual = falso)"],3,"Atualizar no lugar é tipo 1 e coluna de valor anterior é tipo 3. No tipo 2 a versão antiga fica na mesma tabela, fechada, para os fatos do passado."],
+["Por que o SCD2 precisa de chave substituta?",["O mesmo código terá várias linhas, uma por versão","Porque o código do sistema pode ser texto","Para o JOIN usar o código e a data juntos","Para ocupar menos espaço que o código"],0,"Mesmo código numérico se repete a cada versão, então não serve de chave única. O sk identifica cada versão e a fato aponta para a versão vigente na data, sem JOIN por intervalo."]
 ]},
 
 {id:"mo-4",t:"Arquitetura medallion: bronze, prata e ouro",min:25,st:["trino"],tr:["c14"],
@@ -918,7 +918,7 @@ print(ouro)
 `,
 dica:R`‹.str.strip().str.upper()› na linha; ‹pd.to_numeric(col.str.replace(",", "."), errors="coerce")› nas toneladas; depois ‹.dropna(subset=["toneladas"]).drop_duplicates()›. Para o ouro: ‹groupby("linha", as_index=False).agg(toneladas=("toneladas", "sum"))›.`},
 q:[
-["Qual camada guarda o dado exatamente como veio da origem?",["Bronze","Prata","Ouro","Nenhuma"],0,"A bronze permite reprocessar tudo sem voltar na origem."],
+["Qual camada guarda o dado exatamente como veio da origem?",["Prata","Staging, truncada a cada carga","Bronze","Ouro"],2,"A bronze guarda o bruto de forma permanente e permite reprocessar tudo sem voltar na origem; uma staging truncada perde esse histórico. Prata já é limpa e ouro já é agregada."],
 ["Onde ficam deduplicação e tipagem?",["Bronze","Prata","Ouro","No relatório"],1,"A prata é o dado limpo e confiável."],
 ["O que ‹errors=\"coerce\"› faz no ‹to_numeric›?",["Para com erro","Transforma o que não converte em nulo","Ignora a coluna","Arredonda"],1,"Assim um valor ruim não derruba a carga inteira."]
 ]}

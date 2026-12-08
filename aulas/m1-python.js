@@ -333,7 +333,7 @@ print(classif, n_problemas)
 dica:R`Dentro do for: um ‹if / elif / else› gravando ‹classif[nome] = ...›. Depois, ‹if classif[nome] != "OK": n_problemas += 1›. Troque o ‹pass›.`},
 q:[
 ["O que define o que está dentro de um ‹if› em Python?",["As chaves { }","BEGIN e END","A indentação","O ponto e vírgula"],2,"O bloco é tudo o que está indentado abaixo da linha com dois-pontos."],
-["Qual operador testa igualdade?",["‹=›","‹==›","‹===›","‹is equal›"],1,"‹=› atribui valor; ‹==› compara."],
+["Qual operador testa igualdade?",["‹is›","‹=›","‹==›","‹===›"],2,"‹=› atribui valor; ‹==› compara. ‹is› testa se é o mesmo objeto (use só com None) e ‹===› não existe em Python."],
 ["‹for i in range(3)› passa por quais valores?",["1, 2, 3","0, 1, 2","0, 1, 2, 3","3"],1,"O range começa em 0 e para antes do número final."]
 ]},
 
@@ -571,9 +571,9 @@ print(valores, total)
 dica:R`‹texto.strip().replace(",", ".")› limpa o texto; ‹float(...)› converte. Pegue dois erros de uma vez: ‹except (ValueError, AttributeError):›. O ‹AttributeError› acontece com ‹None.strip()›.`,
 porque:R`Pegar só ValueError e AttributeError é intencional: qualquer outro erro inesperado continua aparecendo, em vez de sumir em silêncio.`},
 q:[
-["Num traceback, onde está o motivo do erro?",["Na primeira linha","Na última linha","No meio","Não aparece"],1,"A última linha traz o tipo e a mensagem. As de cima mostram o caminho."],
+["Num traceback, onde está o motivo do erro?",["Na última linha","Na primeira linha, onde tudo começou","Na linha do seu arquivo mais acima","Na linha marcada com ^"],0,"A última linha traz o tipo e a mensagem. As de cima mostram o caminho até o erro, e o ^ só aponta o trecho."],
 ["Para que serve o ‹finally›?",["Roda só se deu erro","Roda só se não deu erro","Roda sempre","Encerra o programa"],2,"É o lugar de fechar conexão e arquivo, com ou sem erro."],
-["Por que evitar ‹except Exception: pass›?",["É mais lento","Esconde qualquer erro em silêncio","Não funciona no Windows","Não existe"],1,"O erro some e o problema aparece muito depois, longe da causa."]
+["Por que evitar ‹except Exception: pass›?",["O ‹pass› relança o erro no fim do bloco","Só captura erros de sintaxe","Esconde qualquer erro em silêncio","Deixa o programa bem mais lento"],2,"O ‹pass› não faz nada: o erro some e o problema aparece muito depois, longe da causa. Erro de sintaxe nem chega a rodar."]
 ]},
 
 {id:"py-6",t:"Arquivos e módulos: pathlib, CSV e JSON",min:25,st:["pathlib"],tr:["c03"],
@@ -702,7 +702,7 @@ print(por_servidor)
 `,
 dica:R`Dentro do laço do ‹csv.DictReader›: ‹por_servidor[s] = por_servidor.get(s, 0.0) + float(linha["gb"])›. O ‹.get(s, 0.0)› começa do zero quando o servidor ainda não está no dicionário.`},
 q:[
-["Por que abrir arquivos com ‹with open(...) as f:›?",["É mais rápido","Fecha o arquivo sozinho, mesmo com erro","É obrigatório para CSV","Permite abrir dois arquivos"],1,"O with garante o fechamento, como um finally automático."],
+["Por que abrir arquivos com ‹with open(...) as f:›?",["Fecha o arquivo sozinho, mesmo com erro","Sem ele o arquivo não abre para escrita","Lê o arquivo todo para a memória de uma vez","Trava o arquivo para outros programas"],0,"O with garante o fechamento, como um finally automático. Ele não muda o modo de abertura, não lê tudo de uma vez nem trava o arquivo."],
 ["O ‹csv.DictReader› devolve os números como:",["int","float","texto (str)","Decimal"],2,"CSV é texto. Converta com int() ou float() antes de fazer conta."],
 ["Como achar todos os .log, incluindo subpastas?",["‹Path(p).glob(\"*.log\")›","‹Path(p).rglob(\"*.log\")›","‹os.find(\"*.log\")›","‹open(\"*.log\")›"],1,"‹rglob› é o glob recursivo."]
 ]},
@@ -825,9 +825,9 @@ print(criticas)
 `,
 dica:R`Declare os três campos com tipo dentro de ‹@dataclass class Tablespace:›. Os métodos recebem ‹self› e usam ‹self.usado_mb›. Para montar a lista: ‹[Tablespace(n, u, t) for n, u, t in dados]›.`},
 q:[
-["O que o ‹@dataclass› gera sozinho?",["Uma tabela no banco","O construtor, a comparação e o print legível","Um arquivo","Testes"],1,"Você só declara os campos."],
+["O que o ‹@dataclass› gera sozinho?",["A validação dos tipos ao criar o objeto","Uma tabela no banco com os mesmos campos","Getters e setters para cada campo","O construtor, a comparação e o print legível"],3,"Você só declara os campos. Tipo errado passa sem erro (validar é papel do pydantic), e em Python o campo é acessado direto, sem getter."],
 ["Dentro de um método, o que é ‹self›?",["A classe","O próprio objeto","O módulo","Um parâmetro opcional"],1,"É por ele que o método enxerga os campos: ‹self.gb›."],
-["Os tipos declarados (‹gb: float›) são verificados ao rodar?",["Sim, sempre","Não; servem para o editor e para ferramentas","Só no Windows","Só em dataclass"],1,"São anotações. O FastAPI e o pydantic usam para validar, mas o Python puro não."]
+["Os tipos declarados (‹gb: float›) são verificados ao rodar?",["Sim: passar texto em ‹gb› dá TypeError","Sim, e o valor é convertido para float","Não; servem para o editor e para ferramentas","Só em dataclass"],2,"São anotações. O FastAPI e o pydantic usam para validar, mas o Python puro não."]
 ]},
 
 {id:"py-8",t:"venv, pip e requirements: o ambiente do projeto",min:15,st:["python"],
@@ -877,9 +877,9 @@ faca:[
 "Selecionar o interpretador do venv no VS Code e rodar um script pelo botão ▶"
 ],
 q:[
-["Para que serve o venv?",["Deixar o Python mais rápido","Isolar as bibliotecas e versões de cada projeto","Rodar sem internet","Criar executáveis"],1,"Cada projeto com o seu ambiente: um não quebra o outro."],
-["O que vai para o Git?",["A pasta .venv","O requirements.txt","Os dois","Nenhum"],1,"O ambiente é recriado a partir da receita."],
-["Por que preferir ‹python -m pip›?",["É mais curto","Garante que instala no Python que você está usando","É obrigatório no Linux","Instala mais rápido"],1,"Evita instalar num Python e rodar em outro."]
+["Para que serve o venv?",["Isolar as bibliotecas e versões de cada projeto","Instalar o Python na máquina","Guardar o código-fonte do projeto","Atualizar as bibliotecas sozinho"],0,"Cada projeto com o seu ambiente: um não quebra o outro. O venv usa um Python já instalado e não guarda o seu código."],
+["O que vai para o Git?",["A pasta .venv, para ninguém reinstalar","Os dois, para garantir as versões","Só o requirements.txt","Nenhum: cada um instala o que precisar"],2,"O ambiente é recriado a partir da receita. A .venv é pesada, depende do sistema e quebra em outra máquina."],
+["Por que preferir ‹python -m pip›?",["Instala para todos os usuários da máquina","Garante que instala no Python que você está usando","Baixa sempre a versão mais nova","Dispensa o uso do venv"],1,"Evita instalar num Python e rodar em outro. Com o venv ativo, ‹python› é o do venv."]
 ]}
 ]});
 }
