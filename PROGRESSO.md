@@ -197,4 +197,12 @@ A `wip-melhorias` foi recriada a partir da `main`. Fazer um item por vez, com co
 6. [x] **Mapa Python: "Telas e APIs" com mais aulas** (hoje são 2), com algo rodando de verdade no navegador (por exemplo, pydantic no Pyodide). *Feito:* tl-3 (pydantic de verdade: modelo, `Field`, `field_validator`, quarentena) e tl-4 (API paginada por cursor, 429 com `Retry-After`, validação e tabela), com a API simulada no `prep` da aula. `pydantic` entrou em `dev/requirements-exercicios.txt`.
 7. [x] **Mapa Python: "Comece aqui" com mais 1 ou 2 aulas** (hoje são 2). *Feito:* in-3 (ler o erro do Python: tipos de erro e um roteiro; o exercício corrige 3 bugs lendo as mensagens) e in-4 (montar o ambiente: Python, VS Code, terminal, venv e caminhos com `pathlib`). Agora são 112 aulas e 93 exercícios.
 
-Depois: rodar todos os validadores, fazer uma nova avaliação e o merge na `main`.
+Depois dos 7:
+- [x] Validadores (09/12): Planta Web com `validar.mjs` módulo por módulo, tudo certo (111 labs). Mapa Python: 93/93 exercícios no Python (pandas 3), e no navegador nos dois modos (HTTP e `file://`). CI verde nos dois repositórios, inclusive os jobs novos `codespaces` e `airflow-docker`.
+- [x] Nova avaliação (09/12, depois da rodada 3): **Planta Web 9,2** (era 9,0) e **Mapa Python 9,2** (era 8,9).
+  - O que subiu na Planta Web: os 7 labs de TypeScript checam tipos de verdade, inclusive o React em `.tsx`. Só 2 de 113 aulas ficam sem lab. Testes ganhou o lab de mutação e o de Playwright, e o Projeto-guia ganhou 3 labs.
+  - O que subiu no Mapa Python: 112 aulas e 93 exercícios. "Comece aqui" ensina a ler erro e a montar o ambiente. "Telas e APIs" roda pydantic de verdade e ensina a consumir uma API paginada. O Codespaces do projeto-guia 2 agora é testado de ponta a ponta, e o teste achou 3 defeitos que todo aluno encontraria (MinIO fora do ar, venv exigido no container, DAG manual sem `logical_date`).
+  - Pontos fracos que ficam (candidatos a uma próxima rodada):
+    - Mapa Python: Streamlit e FastAPI (tl-1, tl-2) ainda são só lógica, sem rodar a tela. O RustFS é um projeto novo, e se sumir como o MinIO, o CI avisa. O teste usa o `@devcontainers/cli`, não o Codespaces do GitHub em si. Quatro aulas conceituais seguem sem exercício: in-2, py-8, au-4 e pp-1. Os projetos-guia (pg, p2) não têm exercício no site de propósito: o `conferir.py` cobre esse papel no PC do aluno.
+    - Planta Web: comece-5 e producao-1 seguem sem lab. O lab de Playwright usa um mini-Playwright no navegador, não o de verdade. O conferidor do Projeto-guia depende do PC do aluno.
+- [ ] Juntar a `wip-melhorias` na `main` nos dois repositórios, com o CI verde.
