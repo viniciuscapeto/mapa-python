@@ -9,7 +9,7 @@ Faz parte da página central de estudos: https://viniciuscapeto.github.io/
 | Seção (âncora) | O que é |
 |---|---|
 | `#mapa` | Mapa de metrô das bibliotecas: cada linha é uma área e cada estação uma biblioteca, com explicação e exemplo |
-| `#aulas` | 108 aulas em 17 módulos (de lógica do zero a nuvem, carreira e dois projetos-guia), com Python de verdade rodando no navegador, exercícios com correção automática, fixação e checklist "No seu PC" |
+| `#aulas` | 112 aulas em 17 módulos (de lógica do zero a nuvem, carreira e dois projetos-guia), com Python de verdade rodando no navegador, exercícios com correção automática, fixação e checklist "No seu PC" |
 | `#revisar` | Revisão espaçada: perguntas e exercícios que você errou voltam em 1, 3, 7 e 14 dias |
 | `#qual` | "Qual biblioteca eu uso?": um guia de decisão |
 | `#fundamentos` | Python em 10 conceitos, traduzidos do SQL |

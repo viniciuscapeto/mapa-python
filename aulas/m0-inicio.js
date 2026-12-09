@@ -130,6 +130,251 @@ q:[
 ["O que é uma linha numa tabela?",["Um campo, como o status do pedido","O nome de uma informação, como 'valor'","Um registro, como um pedido","A chave que identifica a tabela"],2,"Cada linha é um registro; cada coluna (campo), uma informação dele."],
 ["Por que não rodar análises pesadas direto no banco do sistema?",["Os dados do sistema estão sempre desatualizados","Banco transacional não aceita JOIN entre muitas tabelas","Só o DBA tem permissão de fazer SELECT lá","Deixa o sistema lento e os dados estão espalhados"],3,"O dado do sistema é o mais atual; o problema é concorrer com a operação do dia a dia e juntar fontes diferentes. Por isso os dados são copiados e organizados para análise."],
 ["Quais são as duas ferramentas mais usadas no dia a dia de dados?",["Python e Spark","Spark e Airflow","SQL e Python","Docker e Kafka"],2,"O resto da trilha se apoia nas duas. Spark, Airflow, Docker e Kafka vêm depois e dependem delas."]
+]},
+
+{id:"in-3",t:"Ler o erro: o seu melhor professor",min:20,st:["python"],
+body:R`
+Todo programador passa o dia vendo erros. A diferença entre quem trava e quem resolve é **ler o erro com calma**: o Python diz o que aconteceu, onde, e muitas vezes como corrigir.
+
+## A anatomia de um erro
+
+~~~py
+precos = [10.0, 25.5, 8.0]
+total = 0
+for p in precos:
+    totl = total + p
+print(total / len(precoss))
+~~~
+
+Leia **de baixo para cima**:
+
+1. **a última linha** diz o tipo e a mensagem: ‹NameError: name 'precoss' is not defined. Did you mean: 'precos'?› (o Python até sugere a correção);
+2. **logo acima**, a linha do seu código onde o erro aconteceu;
+3. o resto (quando há) é o caminho até ali: funções que chamaram funções.
+
+Repare que o código tem **outro** bug que não deu erro nenhum: ‹totl› no lugar de ‹total›. O programa roda, mas a soma fica 0. Esses são os piores, e é por isso que os exercícios têm o **✓ Verificar**: ele confere o resultado, não só se rodou.
+
+## Os erros que você mais vai ver
+
+| Erro | O que quer dizer | Exemplo |
+| ‹NameError› | nome que não existe (quase sempre, erro de digitação) | ‹totl›, ‹Print› |
+| ‹SyntaxError› | o Python nem conseguiu ler: falta ‹:›, parêntese ou aspas | ‹if x > 1› sem ‹:› |
+| ‹IndentationError› | recuo (espaços no começo) errado | corpo do ‹for› sem recuo |
+| ‹TypeError› | operação com o tipo errado | ‹"Total: " + 10› |
+| ‹IndexError› | posição que não existe numa lista | ‹lista[3]› numa lista de 3 itens |
+| ‹KeyError› | chave que não existe num dicionário | ‹d["Nome"]› quando a chave é ‹"nome"› |
+| ‹ValueError› | o tipo certo, mas um valor que não serve | ‹int("abc")› |
+| ‹FileNotFoundError› | arquivo não achado (caminho errado, ou rodou da pasta errada) | ‹open("dados.csv")› |
+
+~~~py
+nomes = ["Ana", "Bia", "Caio"]
+print(len(nomes))
+print(nomes[0], nomes[2])
+print(nomes[3])
+~~~
+
+As posições começam em **0**: numa lista de 3 itens, a última é a ‹2›. O "um a mais" é um dos bugs mais comuns da programação.
+
+## Um roteiro para qualquer erro
+
+1. Leia a **última linha**. Qual o tipo? O que a mensagem diz?
+2. Vá até a **linha indicada**. O problema costuma estar nela ou na de cima.
+3. Se não entender a mensagem, **copie e pesquise** (ou pergunte ao Claude), colando o erro inteiro e o trecho do código.
+4. Corrija **uma coisa por vez** e rode de novo.
+
+>💡 Use ‹print› para ver o que está acontecendo: ‹print("total agora:", total)› dentro do laço mostra se a conta está andando.
+`,
+ex:{mode:"py",
+enun:R`
+Três funções pequenas, cada uma com **um bug**. A função ‹tenta› (já escrita) roda cada uma e, se der erro, mostra o tipo e a mensagem, sem parar o programa. Aperte **▶ Rodar**, leia os três erros e corrija as funções:
+
+- ‹soma_precos(precos)›: devolve a soma dos preços;
+- ‹frase_total(total)›: devolve ‹"Total: 43.5"› para ‹43.5›;
+- ‹ultimo_nome(nomes)›: devolve o último nome da lista.
+
+Não mexa na ‹tenta›.
+`,
+start:R`def tenta(funcao, *args):
+    try:
+        resultado = funcao(*args)
+        print("ok:", funcao.__name__, "->", resultado)
+        return resultado
+    except Exception as erro:
+        print("ERRO em", funcao.__name__ + ":", type(erro).__name__ + ":", erro)
+
+def soma_precos(precos):
+    total = 0
+    for p in precos:
+        total = total + p
+    return totl
+
+def frase_total(total):
+    return "Total: " + total
+
+def ultimo_nome(nomes):
+    return nomes[len(nomes)]
+
+tenta(soma_precos, [10.0, 25.5, 8.0])
+tenta(frase_total, 43.5)
+tenta(ultimo_nome, ["Ana", "Bia", "Caio"])
+`,
+check:R`def _roda(funcao, *args):
+    try:
+        return funcao(*args)
+    except Exception as erro:
+        raise AssertionError(f"{funcao.__name__} ainda dá erro: {type(erro).__name__}: {erro}. Leia a mensagem e corrija.") from None
+
+assert _roda(soma_precos, [10.0, 25.5, 8.0]) == 43.5, "soma_precos deveria dar 43.5."
+assert _roda(soma_precos, []) == 0, "Lista vazia soma 0."
+assert _roda(frase_total, 43.5) == "Total: 43.5", "frase_total(43.5) deveria ser 'Total: 43.5'. Junte o texto com str(total) ou use uma f-string."
+assert _roda(ultimo_nome, ["Ana", "Bia", "Caio"]) == "Caio", "ultimo_nome deveria devolver 'Caio'. A última posição é len(nomes) - 1 (ou nomes[-1])."
+assert _roda(ultimo_nome, ["Zé"]) == "Zé", "Com um nome só, ele é o último."
+`,
+sol:R`def tenta(funcao, *args):
+    try:
+        resultado = funcao(*args)
+        print("ok:", funcao.__name__, "->", resultado)
+        return resultado
+    except Exception as erro:
+        print("ERRO em", funcao.__name__ + ":", type(erro).__name__ + ":", erro)
+
+def soma_precos(precos):
+    total = 0
+    for p in precos:
+        total = total + p
+    return total
+
+def frase_total(total):
+    return "Total: " + str(total)
+
+def ultimo_nome(nomes):
+    return nomes[len(nomes) - 1]
+
+tenta(soma_precos, [10.0, 25.5, 8.0])
+tenta(frase_total, 43.5)
+tenta(ultimo_nome, ["Ana", "Bia", "Caio"])
+`,
+dica:R`Leia a mensagem de cada ERRO: ‹NameError: name 'totl'...› (o nome certo é ‹total›); ‹TypeError: can only concatenate str (not "float") to str› (converta com ‹str(total)›); ‹IndexError: list index out of range› (a última posição é ‹len(nomes) - 1›).`},
+q:[
+["Onde começar a ler um erro do Python?",["Pela primeira linha","Pela última linha, com o tipo e a mensagem","Pelo meio, onde aparece o arquivo","Tanto faz, é tudo igual"],1,"A última linha diz o tipo e a mensagem; logo acima vem a linha do seu código."],
+["‹print(\"Total: \" + 10)› dá qual erro?",["NameError","ValueError","TypeError","SyntaxError"],2,"Juntar texto com número é operação com o tipo errado. Use ‹str(10)› ou f-string."],
+["O programa rodou sem erro, mas o resultado está errado. E agora?",["Está certo: se não deu erro, funciona","Use ‹print› para ver os valores no caminho e compare com o esperado","Rode de novo até mudar","Apague e escreva tudo de novo"],1,"Bug sem erro é o mais traiçoeiro: só aparece conferindo o resultado."]
+]},
+
+{id:"in-4",t:"Montar o seu ambiente: Python, VS Code e terminal",min:25,st:["python"],
+prep:R`from pathlib import Path
+Path("projeto/dados").mkdir(parents=True, exist_ok=True)
+Path("projeto/dados/vendas_2026-12-01.csv").write_text("produto,valor\nCaneta,3.5\nCaderno,22.0\n", encoding="utf-8")
+Path("projeto/dados/vendas_2026-12-02.csv").write_text("produto,valor\nLápis,2.0\nMochila,149.9\nRégua,4.5\n", encoding="utf-8")
+Path("projeto/dados/leia-me.txt").write_text("arquivos de vendas, um por dia\n", encoding="utf-8")
+`,
+body:R`
+Aqui no navegador tudo já vem pronto. Para trabalhar de verdade, e para os projetos-guia, você vai precisar do Python no seu computador. É uma tarde de preparo, uma vez só.
+
+## 1. Instalar o Python
+
+- **Windows**: baixe em python.org (versão 3.13 ou mais nova) e, na primeira tela do instalador, marque **"Add python.exe to PATH"**. Ou, no terminal: ‹winget install Python.Python.3.13›. No Windows, o comando costuma ser ‹py›.
+- **Mac**: ‹brew install python› (com o Homebrew) ou o instalador do python.org.
+- **Linux**: o Python já vem; instale o ‹python3-venv› pelo gerenciador de pacotes.
+
+Confira no terminal:
+
+~~~bash
+python --version      # ou: py --version (Windows) / python3 --version (Mac e Linux)
+~~~
+
+## 2. O editor: VS Code
+
+Instale o **VS Code** e a extensão **Python** (da Microsoft). Ela mostra os erros enquanto você digita, completa nomes e roda o arquivo com um botão. Abra sempre a **pasta do projeto** (‹File → Open Folder›), não um arquivo solto.
+
+## 3. O terminal, em cinco comandos
+
+| Comando | O que faz |
+| ‹cd pasta› | entra na pasta (‹cd ..› volta uma) |
+| ‹ls› (Mac, Linux, PowerShell) ou ‹dir› (cmd) | lista o que tem na pasta |
+| ‹python script.py› | roda um arquivo Python |
+| ‹python -m pip install pandas› | instala uma biblioteca |
+| seta para cima | repete o comando anterior |
+
+No VS Code, o terminal abre com ‹Ctrl+'›, já na pasta do projeto.
+
+## 4. Um ambiente virtual por projeto
+
+Cada projeto guarda as **suas** bibliotecas numa pasta ‹.venv›. Assim, o pandas de um projeto não briga com o de outro:
+
+~~~bash
+python -m venv .venv
+.venv\Scripts\activate          # Windows
+source .venv/bin/activate       # Mac e Linux
+python -m pip install pandas
+python -m pip freeze > requirements.txt   # anota as versões, para outra pessoa (ou o CI) instalar igual
+~~~
+
+Com o ambiente ativo, o terminal mostra ‹(.venv)› no começo da linha. O VS Code pergunta se quer usá-lo: diga que sim.
+
+## 5. Caminhos de arquivo: o erro número 1 no PC
+
+Um caminho como ‹"dados/vendas.csv"› é **relativo**: ele parte da pasta de onde você **rodou** o comando, e não da pasta onde o script está. Rodar ‹python projeto/relatorio.py› de fora da pasta ‹projeto› dá ‹FileNotFoundError›. O ‹pathlib› ajuda a montar e conferir caminhos:
+
+~~~py
+from pathlib import Path
+
+print("estou em:", Path.cwd())
+pasta = Path("projeto") / "dados"          # o / junta pedaços de caminho, em qualquer sistema
+print(pasta.exists())
+for arq in sorted(pasta.glob("*.csv")):    # só os .csv
+    print(arq.name, len(arq.read_text(encoding="utf-8").splitlines()), "linhas")
+~~~
+
+>💡 No script, ‹Path(__file__).parent› é a pasta do próprio script. ‹Path(__file__).parent / "dados"› funciona de onde quer que você rode.
+`,
+ex:{mode:"py",
+enun:R`
+A pasta ‹projeto/dados› já existe aqui, com dois CSVs de vendas (um por dia) e um ‹leia-me.txt›. Usando ‹pathlib›:
+
+1. ‹pasta›: o caminho ‹projeto/dados›, montado com ‹/›;
+2. ‹arquivos›: a lista dos **nomes** (só o nome, como ‹"vendas_2026-12-01.csv"›) dos ‹.csv› da pasta, em ordem alfabética;
+3. ‹linhas_de_venda›: o total de linhas de venda somando todos os CSVs, **sem contar o cabeçalho** de cada um.
+`,
+start:R`from pathlib import Path
+
+pasta = Path("dados")          # TODO: o caminho está errado
+arquivos = []                  # TODO: nomes dos .csv, em ordem
+linhas_de_venda = 0            # TODO: some as linhas sem o cabeçalho
+
+print(pasta, pasta.exists())
+print(arquivos, linhas_de_venda)
+`,
+check:R`from pathlib import Path
+assert isinstance(pasta, Path) and pasta.as_posix() == "projeto/dados", f"pasta deveria ser Path('projeto') / 'dados'; veio {pasta!r}."
+assert pasta.exists(), "pasta não existe: confira o caminho."
+assert arquivos == ["vendas_2026-12-01.csv", "vendas_2026-12-02.csv"], f"arquivos deveria ter os nomes dos 2 CSVs, em ordem (sem o leia-me.txt); veio {arquivos}."
+assert linhas_de_venda == 5, f"São 2 + 3 linhas de venda (sem os cabeçalhos); veio {linhas_de_venda}."
+`,
+sol:R`from pathlib import Path
+
+pasta = Path("projeto") / "dados"
+arquivos = sorted(arq.name for arq in pasta.glob("*.csv"))
+linhas_de_venda = 0
+for nome in arquivos:
+    linhas = (pasta / nome).read_text(encoding="utf-8").splitlines()
+    linhas_de_venda += len(linhas) - 1
+
+print(pasta, pasta.exists())
+print(arquivos, linhas_de_venda)
+`,
+dica:R`‹Path("projeto") / "dados"›; os nomes: ‹sorted(arq.name for arq in pasta.glob("*.csv"))›; para cada arquivo, ‹len((pasta / nome).read_text(encoding="utf-8").splitlines()) - 1›.`},
+faca:[
+"Instalar o Python e conferir com ‹python --version› (ou ‹py --version›)",
+"Instalar o VS Code e a extensão Python, e abrir uma pasta ‹estudos›",
+"Criar um ‹.venv›, ativar e instalar o pandas",
+"Criar ‹ola.py› com um ‹print›, rodar pelo terminal e pelo botão ▶ do VS Code",
+"Rodar o script de fora da pasta, ver o FileNotFoundError e corrigir com ‹Path(__file__).parent›"
+],
+q:[
+["Para que serve o ‹.venv›?",["Para o Python rodar mais rápido","Para cada projeto ter as próprias bibliotecas, sem brigar com as de outro","Para guardar senhas do projeto","É obrigatório para o VS Code abrir arquivos .py"],1,"E o ‹requirements.txt› anota as versões, para instalar igual em outra máquina."],
+["‹open(\"dados/vendas.csv\")› dá FileNotFoundError, mas o arquivo existe. Causa provável?",["O arquivo está corrompido","Falta instalar o pandas","O script foi rodado de outra pasta: o caminho relativo parte da pasta atual","O Python não lê CSV sem o pandas"],2,"Confira com ‹Path.cwd()›, ou monte o caminho a partir de ‹Path(__file__).parent›."],
+["No Windows, o que marcar no instalador do Python?",["Install for all users","Add python.exe to PATH","Disable path length limit","Nada: o padrão já serve"],1,"Sem isso, o terminal não acha o comando ‹python›."]
 ]}
 ]});
 
