@@ -1,4 +1,5 @@
-# Dois containers: "dev" (onde você trabalha e roda o Airflow) e "minio" (o bucket S3 do desafio 1).
+# Dois containers: "dev" (onde você trabalha e roda o Airflow) e "rustfs" (o bucket S3 do desafio 1).
+# O RustFS fala S3 como o MinIO (que parou de publicar imagens gratuitas no Docker Hub em 2025).
 services:
   dev:
     image: mcr.microsoft.com/devcontainers/python:3.12
@@ -7,18 +8,18 @@ services:
       - ..:/workspaces/projeto:cached
     environment:
       # só valem quando você usar BRONZE_URI=s3://loja/bronze e dbt build --target s3
-      S3_ENDPOINT_URL: http://minio:9000
-      AWS_ACCESS_KEY_ID: minioadmin
-      AWS_SECRET_ACCESS_KEY: minioadmin
+      S3_ENDPOINT_URL: http://rustfs:9000
+      AWS_ACCESS_KEY_ID: rustfsadmin
+      AWS_SECRET_ACCESS_KEY: rustfsadmin
 
-  minio:
-    image: minio/minio:RELEASE.2025-04-22T22-12-26Z
-    command: server /data --console-address ":9001"
+  rustfs:
+    image: rustfs/rustfs:1.0.7
     environment:
-      MINIO_ROOT_USER: minioadmin
-      MINIO_ROOT_PASSWORD: minioadmin
+      RUSTFS_ACCESS_KEY: rustfsadmin     # login do console (porta 9001)
+      RUSTFS_SECRET_KEY: rustfsadmin
+      RUSTFS_CONSOLE_ENABLE: "true"
     volumes:
-      - minio-dados:/data
+      - rustfs-dados:/data
 
 volumes:
-  minio-dados:
+  rustfs-dados:

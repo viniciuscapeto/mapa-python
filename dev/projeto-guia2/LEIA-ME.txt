@@ -11,4 +11,4 @@ Para atualizar as aulas depois de mudar algum arquivo em projeto/:
     node dev/total.mjs
 
 Airflow (passo 6): o CI (.github/workflows/validar.yml, job airflow) roda o .devcontainer/preparar.sh e um airflow dags test de verdade.
-Ainda nao testados: o Codespaces em si (devcontainer + MinIO) e o caminho do compose oficial com Docker.
+O CI tambem sobe o .devcontainer (job codespaces, com o RustFS no lugar do MinIO) e o compose oficial do Airflow (job airflow-docker).

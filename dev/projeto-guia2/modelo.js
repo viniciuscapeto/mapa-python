@@ -492,7 +492,7 @@ O que o Codespaces monta vem de uma pasta ‹.devcontainer› no repositório, c
 @@ARQ:.devcontainer/devcontainer.json@@
 ~~~
 
-‹.devcontainer/compose.yml›: o container onde você trabalha e o MinIO ao lado.
+‹.devcontainer/compose.yml›: o container onde você trabalha e um RustFS ao lado (um servidor S3 local, compatível com o MinIO).
 
 ~~~yml
 @@ARQ:.devcontainer/compose.yml@@
@@ -578,7 +578,7 @@ Escreva com as suas palavras. O conferidor só verifica se o arquivo existe; que
 
 ## Desafios (sem guia)
 
-1. **Bucket S3.** No Codespaces, o MinIO já está rodando ao lado (veja o ‹compose.yml›), com ‹S3_ENDPOINT_URL› e as chaves definidas. Abra o console do MinIO pela porta 9001 da aba PORTS, crie o bucket ‹loja› e rode com ‹BRONZE_URI=s3://loja/bronze› e o ‹dbt build --target s3›. Fora do Codespaces, suba um MinIO (ou RustFS) no Docker. O código já está pronto: o desafio é a infraestrutura, e entender por que nada no ‹ingerir.py› precisou mudar.
+1. **Bucket S3.** No Codespaces, o RustFS já está rodando ao lado (veja o ‹compose.yml›), com ‹S3_ENDPOINT_URL› e as chaves definidas. Abra o console dele pela porta 9001 da aba PORTS (usuário e senha ‹rustfsadmin›), crie o bucket ‹loja› e rode com ‹BRONZE_URI=s3://loja/bronze› e o ‹dbt build --target s3›. Fora do Codespaces, suba um RustFS (ou MinIO) no Docker. O RustFS entrou no lugar do MinIO porque a MinIO parou de publicar imagens gratuitas no Docker Hub em 2025: em infraestrutura, uma dependência pode sumir, e é por isso que o código fala **S3**, e não com um produto. O código já está pronto: o desafio é a infraestrutura, e entender por que nada no ‹ingerir.py› precisou mudar.
 2. **Alerta.** Quando um teste do dbt falhar, mande uma mensagem no Teams ou no Slack (webhook), usando o ‹on_failure_callback› do Airflow.
 3. **Iceberg.** Grave a prata como tabela Iceberg (pyiceberg) e consulte pelo Trino ou pelo próprio DuckDB.
 4. **Terraform.** Crie o bucket e uma política de acesso só de leitura ao ouro, como no exercício de IAM.

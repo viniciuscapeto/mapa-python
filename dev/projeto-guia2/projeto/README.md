@@ -31,7 +31,7 @@ python -m pytest -q                    # testes da ingestão
 python conferir.py                     # confere cada etapa do projeto
 ```
 
-Sem instalar nada: abra o repositório no **GitHub Codespaces**. A pasta `.devcontainer` prepara o Python, o dbt, um Airflow 3 e um MinIO. Para subir o Airflow, rode `bash .devcontainer/airflow.sh standalone` e abra a porta 8080.
+Sem instalar nada: abra o repositório no **GitHub Codespaces**. A pasta `.devcontainer` prepara o Python, o dbt, um Airflow 3 e um RustFS (um S3 local). Para subir o Airflow, rode `bash .devcontainer/airflow.sh standalone` e abra a porta 8080.
 
 O resultado fica em `dados/loja.duckdb` (schemas `prata`, `ouro` e `historico`).
 

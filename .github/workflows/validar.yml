@@ -105,8 +105,8 @@ jobs:
         run: node dev/testar_navegador.mjs ${{ matrix.modo }}
 
   codespaces:
-    # o .devcontainer de verdade (o mesmo que o Codespaces usa): container "dev" + MinIO, com o preparar.sh
-    name: Codespaces (.devcontainer com MinIO) e o DAG dentro dele
+    # o .devcontainer de verdade (o mesmo que o Codespaces usa): container "dev" + RustFS (S3), com o preparar.sh
+    name: Codespaces (.devcontainer com S3) e o DAG dentro dele
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
@@ -127,8 +127,28 @@ jobs:
             exit 1
           fi
           tail -5 up.log
-      - name: O MinIO responde de dentro do container
-        run: npx -y "$CLI" exec --workspace-folder "$PASTA" python -c "import urllib.request as u; print('MinIO:', u.urlopen('http://minio:9000/minio/health/live').status)"
+      - name: O S3 (RustFS) aceita bucket, escrita e leitura, pelo mesmo pyarrow.fs do ingerir.py
+        run: |
+          cat > s3teste.py <<'PY'
+          import os, time
+          from urllib.parse import urlparse
+          from pyarrow import fs
+          e = urlparse(os.environ["S3_ENDPOINT_URL"])
+          s3 = fs.S3FileSystem(endpoint_override=e.netloc, scheme=e.scheme,
+                               access_key=os.environ["AWS_ACCESS_KEY_ID"], secret_key=os.environ["AWS_SECRET_ACCESS_KEY"])
+          for i in range(30):
+              try:
+                  s3.create_dir("loja"); break
+              except OSError as erro:
+                  print("esperando o S3:", erro); time.sleep(2)
+          with s3.open_output_stream("loja/teste/ola.txt") as f:
+              f.write(b"ola")
+          with s3.open_input_stream("loja/teste/ola.txt") as f:
+              assert f.read() == b"ola"
+          print("S3 ok:", [i.path for i in s3.get_file_info(fs.FileSelector("loja", recursive=True))])
+          PY
+          mv s3teste.py "$PASTA/"
+          npx -y "$CLI" exec --workspace-folder "$PASTA" python s3teste.py
       - name: Pipeline e conferidor (passos 1 a 7) dentro do container
         run: npx -y "$CLI" exec --workspace-folder "$PASTA" bash -c "python pipeline.py --desde 2026-11-01 && python conferir.py"
       - name: O DAG no Airflow do venv separado (airflow dags test)

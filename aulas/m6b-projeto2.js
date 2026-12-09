@@ -1023,7 +1023,7 @@ loja:
       path: "{{ env_var('DUCKDB_PATH', '../dados/loja.duckdb') }}"
       threads: 4
 
-    # Com a bronze num bucket (MinIO no docker compose, ou S3 de verdade):
+    # Com a bronze num bucket (RustFS ou MinIO no docker compose, ou S3 de verdade):
     #   BRONZE_URI=s3://loja/bronze  e  dbt build --target s3
     s3:
       type: duckdb
@@ -1566,17 +1566,17 @@ O que o Codespaces monta vem de uma pasta ‹.devcontainer› no repositório, c
 
 ~~~json
 // Ambiente pronto no GitHub Codespaces (ou no VS Code com Dev Containers):
-// Python 3.12, os pacotes do projeto, um Airflow 3 num venv separado e um MinIO ao lado.
+// Python 3.12, os pacotes do projeto, um Airflow 3 num venv separado e um RustFS (S3) ao lado.
 {
-  "name": "Pipeline da loja (dbt, Airflow e MinIO)",
+  "name": "Pipeline da loja (dbt, Airflow e S3)",
   "dockerComposeFile": "compose.yml",
   "service": "dev",
   "workspaceFolder": "/workspaces/projeto",
   "postCreateCommand": "bash .devcontainer/preparar.sh",
-  "forwardPorts": [8080, "minio:9001"],
+  "forwardPorts": [8080, "rustfs:9001"],
   "portsAttributes": {
     "8080": { "label": "Airflow" },
-    "minio:9001": { "label": "Console do MinIO" }
+    "rustfs:9001": { "label": "Console do RustFS (S3)" }
   },
   "customizations": {
     "vscode": { "extensions": ["ms-python.python"] }
@@ -1584,10 +1584,11 @@ O que o Codespaces monta vem de uma pasta ‹.devcontainer› no repositório, c
 }
 ~~~
 
-‹.devcontainer/compose.yml›: o container onde você trabalha e o MinIO ao lado.
+‹.devcontainer/compose.yml›: o container onde você trabalha e um RustFS ao lado (um servidor S3 local, compatível com o MinIO).
 
 ~~~yml
-# Dois containers: "dev" (onde você trabalha e roda o Airflow) e "minio" (o bucket S3 do desafio 1).
+# Dois containers: "dev" (onde você trabalha e roda o Airflow) e "rustfs" (o bucket S3 do desafio 1).
+# O RustFS fala S3 como o MinIO (que parou de publicar imagens gratuitas no Docker Hub em 2025).
 services:
   dev:
     image: mcr.microsoft.com/devcontainers/python:3.12
@@ -1596,21 +1597,21 @@ services:
       - ..:/workspaces/projeto:cached
     environment:
       # só valem quando você usar BRONZE_URI=s3://loja/bronze e dbt build --target s3
-      S3_ENDPOINT_URL: http://minio:9000
-      AWS_ACCESS_KEY_ID: minioadmin
-      AWS_SECRET_ACCESS_KEY: minioadmin
+      S3_ENDPOINT_URL: http://rustfs:9000
+      AWS_ACCESS_KEY_ID: rustfsadmin
+      AWS_SECRET_ACCESS_KEY: rustfsadmin
 
-  minio:
-    image: minio/minio:RELEASE.2025-04-22T22-12-26Z
-    command: server /data --console-address ":9001"
+  rustfs:
+    image: rustfs/rustfs:1.0.7
     environment:
-      MINIO_ROOT_USER: minioadmin
-      MINIO_ROOT_PASSWORD: minioadmin
+      RUSTFS_ACCESS_KEY: rustfsadmin     # login do console (porta 9001)
+      RUSTFS_SECRET_KEY: rustfsadmin
+      RUSTFS_CONSOLE_ENABLE: "true"
     volumes:
-      - minio-dados:/data
+      - rustfs-dados:/data
 
 volumes:
-  minio-dados:
+  rustfs-dados:
 ~~~
 
 ‹.devcontainer/preparar.sh›: instala os pacotes do projeto e o Airflow.
@@ -1751,7 +1752,7 @@ Escreva com as suas palavras. O conferidor só verifica se o arquivo existe; que
 
 ## Desafios (sem guia)
 
-1. **Bucket S3.** No Codespaces, o MinIO já está rodando ao lado (veja o ‹compose.yml›), com ‹S3_ENDPOINT_URL› e as chaves definidas. Abra o console do MinIO pela porta 9001 da aba PORTS, crie o bucket ‹loja› e rode com ‹BRONZE_URI=s3://loja/bronze› e o ‹dbt build --target s3›. Fora do Codespaces, suba um MinIO (ou RustFS) no Docker. O código já está pronto: o desafio é a infraestrutura, e entender por que nada no ‹ingerir.py› precisou mudar.
+1. **Bucket S3.** No Codespaces, o RustFS já está rodando ao lado (veja o ‹compose.yml›), com ‹S3_ENDPOINT_URL› e as chaves definidas. Abra o console dele pela porta 9001 da aba PORTS (usuário e senha ‹rustfsadmin›), crie o bucket ‹loja› e rode com ‹BRONZE_URI=s3://loja/bronze› e o ‹dbt build --target s3›. Fora do Codespaces, suba um RustFS (ou MinIO) no Docker. O RustFS entrou no lugar do MinIO porque a MinIO parou de publicar imagens gratuitas no Docker Hub em 2025: em infraestrutura, uma dependência pode sumir, e é por isso que o código fala **S3**, e não com um produto. O código já está pronto: o desafio é a infraestrutura, e entender por que nada no ‹ingerir.py› precisou mudar.
 2. **Alerta.** Quando um teste do dbt falhar, mande uma mensagem no Teams ou no Slack (webhook), usando o ‹on_failure_callback› do Airflow.
 3. **Iceberg.** Grave a prata como tabela Iceberg (pyiceberg) e consulte pelo Trino ou pelo próprio DuckDB.
 4. **Terraform.** Crie o bucket e uma política de acesso só de leitura ao ouro, como no exercício de IAM.

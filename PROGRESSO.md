@@ -189,11 +189,11 @@ Ferramentas úteis:
 
 A `wip-melhorias` foi recriada a partir da `main`. Fazer um item por vez, com commit e push na `wip-melhorias` ao fim de cada um, e marcar aqui. O merge na `main` vai no fim, com o CI verde.
 
-1. [ ] **Planta Web: checagem de tipos nos labs ts-4, ts-5 e ts-6** (hoje só ts-1 a ts-3 têm `tipos`). Validar com `node dev/validar.mjs m04-ts`.
+1. [x] **Planta Web: checagem de tipos nos labs ts-4, ts-5 e ts-6** (hoje só ts-1 a ts-3 têm `tipos`). Validar com `node dev/validar.mjs m04-ts`. *Feito:* o lab ts-6 é React em `.tsx`, então a checagem agora aceita labs `react` com `arquivos.tsx` (JSX e `@types/react` 19 de verdade, carregados do jsdelivr). ts-4 10/10, ts-5 11/11, ts-6 10/10.
 2. [ ] **Mapa Python: exercícios nas 2 aulas de "Nuvem" que não têm** (fe-5, "o que aprender primeiro", e fe-7, "Portfólio"). Conferir com `node dev/testar_exercicios.mjs fe-5 fe-7` e `node dev/testar_navegador.mjs fe-5 fe-7`.
 3. [ ] **Mapa Python: CI testa o Codespaces e o Airflow com Docker** (os runners do GitHub têm Docker). Subir o `.devcontainer` com o `@devcontainers/cli` e rodar o compose oficial do Airflow 3 do jeito que a aula p2-6 ensina.
-4. [ ] **Planta Web: labs nas aulas de Testes que não têm** (testes-1 e testes-5, Playwright).
-5. [ ] **Planta Web: labs nas 3 aulas do Projeto-guia que não têm.**
+4. [x] **Planta Web: labs nas aulas de Testes que não têm** (testes-1 e testes-5, Playwright). *Feito:* testes-1 escreve testes para `precoComCupom` e confere se pegam 3 bugs (mutação). testes-5 usa um mini Playwright (`page.getByRole/getByLabel/getByText`, `expect` com espera automática, modo estrito): proíbe CSS e `setTimeout`, e os testes têm de pegar 2 bugs e sobreviver a uma mudança só visual. As esperas usam `MessageChannel`, porque o Chrome atrasa cada `setTimeout` para cerca de 1 s no iframe escondido.
+5. [x] **Planta Web: labs nas 3 aulas do Projeto-guia que não têm.** *Feito:* projeto-1 (modelo de dados em TS, com checagem de tipos), projeto-2 (o que vai para o commit, segundo o `.gitignore`) e projeto-9 (conferir as variáveis de produção).
 6. [ ] **Mapa Python: "Telas e APIs" com mais aulas** (hoje são 2), com algo rodando de verdade no navegador (por exemplo, pydantic no Pyodide).
 7. [ ] **Mapa Python: "Comece aqui" com mais 1 ou 2 aulas** (hoje são 2).
 
