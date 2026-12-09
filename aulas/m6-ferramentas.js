@@ -76,6 +76,67 @@ faca:[
 "Provocar um conflito de propósito (mesma linha em duas branches) e resolver",
 "Ver o histórico com ‹git log --oneline --graph› e voltar um arquivo com ‹git restore›"
 ],
+ex:{mode:"py",
+enun:R`
+O ‹git status --porcelain› é a versão "para máquinas" do status: uma linha por arquivo, com **duas letras** na frente. A 1ª letra é o **staging** (o que vai no próximo commit) e a 2ª é a **pasta de trabalho** (mudou e ainda não foi para o staging). ‹??› é arquivo que o Git ainda não conhece.
+
+~~~txt
+M  extrair.py        mudou e já está no staging
+ M transformar.py    mudou, mas ainda não deu git add
+MM painel.py         tem uma parte no staging e outra mudança depois do add
+A  config.py         arquivo novo, já adicionado
+?? notas.txt         o Git não conhece (untracked)
+~~~
+
+Escreva ‹resumo(saida)› que recebe esse texto e devolve um dicionário com três listas: ‹"vai_no_commit"› (1ª letra diferente de espaço e de ‹?›), ‹"falta_add"› (2ª letra é ‹M› ou ‹D›) e ‹"novos"› (‹??›). Um arquivo pode estar em duas listas (como o ‹painel.py›). O nome do arquivo começa na 4ª posição da linha.
+`,
+start:R`def resumo(saida):
+    r = {"vai_no_commit": [], "falta_add": [], "novos": []}
+    for linha in saida.splitlines():
+        if not linha.strip():
+            continue
+        x, y, nome = linha[0], linha[1], linha[3:]
+        # complete: decida em qual (ou quais) listas o arquivo entra
+    return r
+
+
+exemplo = """M  extrair.py
+ M transformar.py
+MM painel.py
+A  config.py
+?? notas.txt"""
+print(resumo(exemplo))
+`,
+check:R`r = resumo("M  a.py\n M b.py\nMM c.py\nA  d.py\n?? e.txt\nD  f.py\n D g.py")
+assert sorted(r["vai_no_commit"]) == ["a.py", "c.py", "d.py", "f.py"], f"vai_no_commit deveria ter a.py, c.py, d.py e f.py (1ª letra M, A ou D); veio {sorted(r['vai_no_commit'])}"
+assert sorted(r["falta_add"]) == ["b.py", "c.py", "g.py"], f"falta_add deveria ter b.py, c.py e g.py (2ª letra M ou D); veio {sorted(r['falta_add'])}"
+assert r["novos"] == ["e.txt"], f"novos deveria ter só e.txt (linhas com ??); veio {r['novos']}"
+assert resumo("") == {"vai_no_commit": [], "falta_add": [], "novos": []}, "Com a saída vazia (nada mudou), as três listas ficam vazias."
+`,
+sol:R`def resumo(saida):
+    r = {"vai_no_commit": [], "falta_add": [], "novos": []}
+    for linha in saida.splitlines():
+        if not linha.strip():
+            continue
+        x, y, nome = linha[0], linha[1], linha[3:]
+        if x == "?" and y == "?":
+            r["novos"].append(nome)
+            continue
+        if x != " ":
+            r["vai_no_commit"].append(nome)
+        if y in ("M", "D"):
+            r["falta_add"].append(nome)
+    return r
+
+
+exemplo = """M  extrair.py
+ M transformar.py
+MM painel.py
+A  config.py
+?? notas.txt"""
+print(resumo(exemplo))
+`,
+dica:R`Trate primeiro o caso ‹??› (e use ‹continue›). Depois, dois ‹if› independentes (não ‹elif›): um para a 1ª letra e outro para a 2ª, porque o ‹MM› entra nas duas listas.`},
 q:[
 ["O que o ‹git add› faz?",["Coloca a mudança no staging para o próximo commit","Grava a mudança no histórico do repositório","Envia a mudança para o GitHub","Marca o arquivo para o Git ignorar"],0,"O commit leva o que está no staging; quem grava no histórico é o ‹git commit› e quem envia é o ‹git push›."],
 ["Commitou uma senha. Qual o primeiro passo?",["Trocar a senha","Apagar o arquivo e fazer outro commit","Fazer ‹git commit --amend› para tirar a senha","Tornar o repositório privado"],0,"Ela já está no histórico (e talvez em clones e forks): considere-a vazada. Limpar o histórico vem depois, se for o caso."],
@@ -140,6 +201,52 @@ faca:[
 "Fazer ‹git reset --hard HEAD~1›, achar o commit perdido com ‹git reflog› e recuperar com ‹git reset --hard <hash>›",
 "Desfazer um commit já enviado com ‹git revert› e ver o novo commit no GitHub"
 ],
+ex:{mode:"py",
+enun:R`
+Você rodou ‹git reset --hard HEAD~2› no lugar errado e "perdeu" dois commits. Eles não sumiram: o **reflog** lembra cada posição do HEAD, da mais nova (‹HEAD@{0}›) para a mais antiga.
+
+Escreva ‹antes_do_reset(reflog)› que recebe a saída do ‹git reflog› e devolve o **hash** da posição do HEAD **imediatamente antes** do reset mais recente, ou seja, a linha logo abaixo da primeira linha que tem ‹reset:›. Com esse hash, ‹git reset --hard <hash>› desfaz o estrago. Se não houver nenhum reset, devolva ‹None›.
+`,
+start:R`def antes_do_reset(reflog):
+    linhas = [l for l in reflog.splitlines() if l.strip()]
+    # complete: ache a primeira linha com "reset:" e devolva o hash da linha seguinte
+    return None
+
+
+reflog = """3f2a9c1 HEAD@{0}: reset: moving to HEAD~2
+b81e0d4 HEAD@{1}: commit: corrige filtro de datas
+77c3a10 HEAD@{2}: commit: adiciona testes
+3f2a9c1 HEAD@{3}: commit: primeira versão do pipeline"""
+print(antes_do_reset(reflog))
+`,
+check:R`r1 = """3f2a9c1 HEAD@{0}: reset: moving to HEAD~2
+b81e0d4 HEAD@{1}: commit: corrige filtro de datas
+77c3a10 HEAD@{2}: commit: adiciona testes"""
+assert antes_do_reset(r1) == "b81e0d4", f"No primeiro exemplo, antes do reset o HEAD estava em b81e0d4; veio {antes_do_reset(r1)!r}"
+r2 = """aa11bb2 HEAD@{0}: commit: novo trabalho
+cc33dd4 HEAD@{1}: checkout: moving from main to ajuste
+ee55ff6 HEAD@{2}: reset: moving to HEAD~1
+1234abc HEAD@{3}: commit: commit perdido
+9999999 HEAD@{4}: reset: moving to HEAD~3
+0000aaa HEAD@{5}: commit: bem antigo"""
+assert antes_do_reset(r2) == "1234abc", "Use o reset MAIS RECENTE (o primeiro de cima para baixo) e devolva o hash da linha logo abaixo dele."
+assert antes_do_reset("aa11bb2 HEAD@{0}: commit: x\ncc33dd4 HEAD@{1}: commit: y") is None, "Sem nenhum reset no reflog, devolva None."
+`,
+sol:R`def antes_do_reset(reflog):
+    linhas = [l for l in reflog.splitlines() if l.strip()]
+    for i, linha in enumerate(linhas):
+        if "reset:" in linha and i + 1 < len(linhas):
+            return linhas[i + 1].split()[0]
+    return None
+
+
+reflog = """3f2a9c1 HEAD@{0}: reset: moving to HEAD~2
+b81e0d4 HEAD@{1}: commit: corrige filtro de datas
+77c3a10 HEAD@{2}: commit: adiciona testes
+3f2a9c1 HEAD@{3}: commit: primeira versão do pipeline"""
+print(antes_do_reset(reflog))
+`,
+dica:R`‹for i, linha in enumerate(linhas)›; quando achar ‹"reset:"›, a resposta é ‹linhas[i + 1].split()[0]› (o primeiro "pedaço" da linha é o hash).`},
 q:[
 ["Como desfazer um commit que já está no GitHub sem reescrever o histórico?",["git revert <commit>","git reset --hard HEAD~1","git commit --amend","git checkout <commit>"],0,"O revert cria um commit novo que desfaz o anterior. Reset e amend reescrevem o histórico e exigem push forçado."],
 ["Para que serve o ‹git stash›?",["Desfazer o último commit mantendo os arquivos","Apagar de vez as mudanças não commitadas","Criar uma branch nova com as mudanças","Guardar mudanças temporariamente e limpar a pasta"],3,"Depois, ‹git stash pop› devolve. Apagar de vez é ‹git restore .›."],
@@ -212,6 +319,62 @@ faca:[
 "Criar um script ‹.sh›, dar permissão com ‹chmod +x› e executar",
 "Agendar o script no cron para rodar a cada minuto, conferir a saída e depois remover o agendamento"
 ],
+ex:{mode:"py",
+enun:R`
+No Linux, para contar os erros por hora de um log você faria:
+
+~~~bash
+grep ERROR app.log | cut -c1-13 | sort | uniq -c
+~~~
+
+Cada comando faz uma coisa só, e o pipe liga um ao outro. Reproduza o mesmo encadeamento em Python, uma etapa por linha: escreva ‹erros_por_hora(log)› que devolve um dicionário ‹{"2026-12-08 03": 2, ...}›, só com as linhas que têm ‹ERROR›, usando os 13 primeiros caracteres (data e hora) como chave. Depois mostre o resultado em ordem de hora, como o ‹sort›.
+`,
+start:R`def erros_por_hora(log):
+    linhas = log.splitlines()
+    erros = linhas          # grep ERROR  (complete: só as linhas com ERROR)
+    horas = erros           # cut -c1-13  (complete: só os 13 primeiros caracteres)
+    contagem = {}           # uniq -c     (complete: conte cada hora)
+    return contagem
+
+
+log = """2026-12-08 03:00:01 INFO backup iniciado
+2026-12-08 03:12:44 ERROR timeout no banco
+2026-12-08 03:40:02 ERROR disco cheio
+2026-12-08 04:00:00 INFO backup ok
+2026-12-08 05:05:05 ERROR timeout no banco"""
+for hora, n in sorted(erros_por_hora(log).items()):
+    print(n, hora)
+`,
+check:R`log = """2026-12-08 03:00:01 INFO backup iniciado
+2026-12-08 03:12:44 ERROR timeout no banco
+2026-12-08 03:40:02 ERROR disco cheio
+2026-12-08 04:00:00 INFO backup ok
+2026-12-08 05:05:05 ERROR timeout no banco
+2026-12-09 05:00:00 WARN quase cheio"""
+r = erros_por_hora(log)
+assert r == {"2026-12-08 03": 2, "2026-12-08 05": 1}, f"Esperado {{'2026-12-08 03': 2, '2026-12-08 05': 1}}; veio {r}"
+assert erros_por_hora("2026-12-08 01:00:00 INFO ok") == {}, "Sem nenhuma linha ERROR, o resultado é um dicionário vazio."
+assert "2 2026-12-08 03" in _saida, "Mostre o resultado como o uniq -c: a contagem, um espaço e a hora (ex.: 2 2026-12-08 03)."
+`,
+sol:R`def erros_por_hora(log):
+    linhas = log.splitlines()
+    erros = [l for l in linhas if "ERROR" in l]
+    horas = [l[:13] for l in erros]
+    contagem = {}
+    for h in horas:
+        contagem[h] = contagem.get(h, 0) + 1
+    return contagem
+
+
+log = """2026-12-08 03:00:01 INFO backup iniciado
+2026-12-08 03:12:44 ERROR timeout no banco
+2026-12-08 03:40:02 ERROR disco cheio
+2026-12-08 04:00:00 INFO backup ok
+2026-12-08 05:05:05 ERROR timeout no banco"""
+for hora, n in sorted(erros_por_hora(log).items()):
+    print(n, hora)
+`,
+dica:R`‹[l for l in linhas if "ERROR" in l]› é o grep; ‹[l[:13] for l in erros]› é o cut; para o uniq -c, ‹contagem[h] = contagem.get(h, 0) + 1›.`},
 q:[
 ["Qual comando acompanha um log em tempo real?",["tail -n 50","tail -f","less","grep -c"],1,"‹tail -f› fica mostrando as linhas novas; ‹tail -n 50› mostra as últimas 50 e termina."],
 ["O que o ‹|› (pipe) faz?",["Manda a saída de um comando para a entrada do outro","Grava a saída de um comando num arquivo","Roda os dois comandos ao mesmo tempo, sem ligação","Roda o segundo só se o primeiro der certo"],0,"É o encadeamento de comandos. Gravar em arquivo é ‹>›; rodar só se der certo é ‹&&›."],
@@ -271,6 +434,49 @@ faca:[
 "Fazer o script devolver ‹exit 1› quando a pasta não existir e conferir com ‹echo $?›",
 "Agendar o script no cron e conferir o log no dia seguinte"
 ],
+ex:{mode:"py",
+enun:R`
+Num script bash **sem** ‹set -e›, um comando que falha não para nada: o script segue, e o código de saída final é o do **último** comando. **Com** ‹set -e›, o script para no primeiro comando que sair com código diferente de 0, e sai com esse código.
+
+Simule isso. Escreva ‹executar(passos, set_e)›: ‹passos› é uma lista de pares ‹(nome, codigo_de_saida)›. Devolva ‹(rodados, codigo_final)›: a lista dos nomes que **chegaram a rodar** e o código de saída do script. Uma lista vazia de passos sai com 0.
+`,
+start:R`def executar(passos, set_e):
+    rodados = []
+    codigo = 0
+    for nome, cod in passos:
+        rodados.append(nome)
+        codigo = cod
+        # complete: com set -e, pare no primeiro erro
+    return rodados, codigo
+
+
+passos = [("baixar", 0), ("descompactar", 2), ("carregar no banco", 0)]
+print("sem set -e:", executar(passos, False))
+print("com set -e:", executar(passos, True))
+`,
+check:R`p = [("baixar", 0), ("descompactar", 2), ("carregar no banco", 0)]
+assert executar(p, False) == (["baixar", "descompactar", "carregar no banco"], 0), "Sem set -e: todos rodam e o código final é o do ÚLTIMO comando (0). É assim que um erro passa despercebido."
+assert executar(p, True) == (["baixar", "descompactar"], 2), "Com set -e: para depois do 'descompactar' (que falhou) e sai com o código dele, 2."
+assert executar([("a", 0), ("b", 0)], True) == (["a", "b"], 0), "Sem erro nenhum, com set -e roda tudo e sai com 0."
+assert executar([], True) == ([], 0), "Sem passos, sai com 0."
+assert executar([("a", 0), ("b", 1)], False) == (["a", "b"], 1), "Sem set -e, se o último falhar, o código final é o dele."
+`,
+sol:R`def executar(passos, set_e):
+    rodados = []
+    codigo = 0
+    for nome, cod in passos:
+        rodados.append(nome)
+        codigo = cod
+        if set_e and cod != 0:
+            break
+    return rodados, codigo
+
+
+passos = [("baixar", 0), ("descompactar", 2), ("carregar no banco", 0)]
+print("sem set -e:", executar(passos, False))
+print("com set -e:", executar(passos, True))
+`,
+dica:R`Depois de guardar o código, ‹if set_e and cod != 0: break›. Repare no primeiro caso: sem ‹set -e›, o "descompactar" falhou e mesmo assim o script terminou com 0.`},
 q:[
 ["O que ‹set -e› faz num script bash?",["Mostra cada comando antes de rodar","Exige que toda variável esteja definida","Exporta as variáveis para os comandos filhos","Para o script no primeiro erro"],3,"Sem ele, o script segue depois de uma falha. Mostrar comandos é ‹set -x›; variável indefinida é ‹set -u›."],
 ["Por que usar aspas em ‹\"$PASTA\"›?",["Para o bash tratar o valor como texto e não como número","Para não quebrar com nomes que têm espaço","Para a variável valer também nos comandos filhos","Para o bash não expandir o ‹$›"],1,"Sem aspas, o espaço separa em dois argumentos. Aspas simples é que impedem a expansão do ‹$›."],
@@ -346,6 +552,56 @@ faca:[
 "Subir um PostgreSQL com docker compose e conectar nele pelo Python (‹psycopg› ou SQLAlchemy)",
 "Subir o Airflow com o docker-compose oficial e abrir a interface no navegador"
 ],
+ex:{mode:"py",
+enun:R`
+O ‹docker compose› abaixo (já lido como dicionário Python) tem um banco e o script. Dentro da rede do compose, o script acha o banco **pelo nome do serviço**, na porta **interna** do container. O ‹ports: "5433:5432"› só serve para você acessar do **seu PC** (porta 5433 do PC → 5432 do container).
+
+Escreva ‹url_banco(compose)› que monte a URL de conexão que o serviço ‹pipeline› deve usar, no formato ‹postgresql://usuario:senha@host:porta/banco›, pegando usuário, senha e banco das variáveis ‹POSTGRES_*› do serviço ‹banco›.
+`,
+start:R`compose = {
+    "services": {
+        "banco": {
+            "image": "postgres:17",
+            "environment": {"POSTGRES_USER": "dados", "POSTGRES_PASSWORD": "segredo", "POSTGRES_DB": "loja"},
+            "ports": ["5433:5432"],
+        },
+        "pipeline": {"build": ".", "depends_on": ["banco"]},
+    }
+}
+
+
+def url_banco(compose):
+    env = compose["services"]["banco"]["environment"]
+    return "postgresql://dados:segredo@localhost:5433/loja"   # complete: monte a URL certa
+
+
+print(url_banco(compose))
+`,
+check:R`assert url_banco(compose) == "postgresql://dados:segredo@banco:5432/loja", f"Esperado postgresql://dados:segredo@banco:5432/loja; veio {url_banco(compose)}. Dentro do compose: host = nome do serviço, porta = a do container (a da direita no ports)."
+outro = {"services": {"banco": {"environment": {"POSTGRES_USER": "u", "POSTGRES_PASSWORD": "p", "POSTGRES_DB": "dw"}, "ports": ["15432:5432"]}, "pipeline": {}}}
+assert url_banco(outro) == "postgresql://u:p@banco:5432/dw", "Leia usuário, senha e banco do environment, não escreva fixo."
+`,
+sol:R`compose = {
+    "services": {
+        "banco": {
+            "image": "postgres:17",
+            "environment": {"POSTGRES_USER": "dados", "POSTGRES_PASSWORD": "segredo", "POSTGRES_DB": "loja"},
+            "ports": ["5433:5432"],
+        },
+        "pipeline": {"build": ".", "depends_on": ["banco"]},
+    }
+}
+
+
+def url_banco(compose):
+    env = compose["services"]["banco"]["environment"]
+    porta_container = compose["services"]["banco"]["ports"][0].split(":")[1]
+    return f"postgresql://{env['POSTGRES_USER']}:{env['POSTGRES_PASSWORD']}@banco:{porta_container}/{env['POSTGRES_DB']}"
+
+
+print(url_banco(compose))
+`,
+dica:R`O host é ‹banco› (o nome do serviço), não ‹localhost›: dentro de um container, localhost é o próprio container. A porta é a da direita em ‹"5433:5432"›: ‹.split(":")[1]›.`},
 q:[
 ["Qual a diferença entre imagem e container?",["Imagem é o container parado; container é a imagem rodando, e um vira o outro ao parar","Imagem é para Linux e container para Windows","Container é a receita (Dockerfile) e imagem é o resultado rodando","Imagem é a receita empacotada; container é ela rodando"],3,"De uma imagem saem vários containers, e parar um container não muda a imagem."],
 ["Dentro do compose, como o script acessa o serviço ‹banco›?",["Por ‹localhost›, porque estão na mesma máquina","Pelo IP do PC na rede","Pela porta publicada no ‹ports›, em localhost","Pelo nome do serviço: banco"],3,"O compose cria uma rede onde os serviços se acham pelo nome. Dentro do container, ‹localhost› é o próprio container."],
@@ -428,6 +684,51 @@ faca:[
 "Derrubar o banco de propósito e ver o estado com ‹docker compose ps›",
 "Passar a senha do banco por ‹secrets› em vez de variável no arquivo"
 ],
+ex:{mode:"py",
+enun:R`
+O Docker reaproveita (cache) cada linha do Dockerfile até a primeira que **mudou**: dali para baixo, refaz tudo. Uma linha ‹COPY› muda quando algum dos arquivos que ela copia mudou (‹COPY . .› copia todos). As outras linhas só mudam se uma linha de cima já foi refeita.
+
+Escreva ‹primeira_refeita(dockerfile, mudou)›: recebe a lista de linhas e o conjunto de arquivos alterados e devolve o **índice** da primeira linha que será refeita (ou ‹None› se tudo vier do cache). Depois, compare as duas ordens abaixo quando só o ‹pipeline.py› muda: a "ruim" refaz o ‹pip install› a cada mudança de código.
+`,
+start:R`def primeira_refeita(dockerfile, mudou):
+    for i, linha in enumerate(dockerfile):
+        partes = linha.split()
+        if partes[0] == "COPY":
+            origens = partes[1:-1]          # tudo menos o destino
+            # complete: "." copia tudo; senão, veja se algum arquivo copiado está em mudou
+    return None
+
+
+ruim = ["FROM python:3.13-slim", "WORKDIR /app", "COPY . .", "RUN pip install -r requirements.txt", "CMD python pipeline.py"]
+boa = ["FROM python:3.13-slim", "WORKDIR /app", "COPY requirements.txt .", "RUN pip install -r requirements.txt", "COPY . .", "CMD python pipeline.py"]
+print("ruim refaz a partir da linha", primeira_refeita(ruim, {"pipeline.py"}))
+print("boa refaz a partir da linha", primeira_refeita(boa, {"pipeline.py"}))
+`,
+check:R`ruim = ["FROM python:3.13-slim", "WORKDIR /app", "COPY . .", "RUN pip install -r requirements.txt", "CMD python pipeline.py"]
+boa = ["FROM python:3.13-slim", "WORKDIR /app", "COPY requirements.txt .", "RUN pip install -r requirements.txt", "COPY . .", "CMD python pipeline.py"]
+assert primeira_refeita(ruim, {"pipeline.py"}) == 2, "Na ordem ruim, o COPY . . (linha 2) já pega a mudança do pipeline.py, e o pip install (linha 3) é refeito junto."
+assert primeira_refeita(boa, {"pipeline.py"}) == 4, "Na ordem boa, requirements.txt não mudou: o cache vale até o pip install, e só o COPY . . (linha 4) é refeito."
+assert primeira_refeita(boa, {"requirements.txt"}) == 2, "Se o requirements.txt mudou, a linha 2 (COPY requirements.txt .) é a primeira refeita."
+assert primeira_refeita(boa, set()) is None, "Se nada mudou, tudo vem do cache: None."
+`,
+sol:R`def primeira_refeita(dockerfile, mudou):
+    for i, linha in enumerate(dockerfile):
+        partes = linha.split()
+        if partes[0] == "COPY":
+            origens = partes[1:-1]
+            if "." in origens and mudou:
+                return i
+            if any(o in mudou for o in origens):
+                return i
+    return None
+
+
+ruim = ["FROM python:3.13-slim", "WORKDIR /app", "COPY . .", "RUN pip install -r requirements.txt", "CMD python pipeline.py"]
+boa = ["FROM python:3.13-slim", "WORKDIR /app", "COPY requirements.txt .", "RUN pip install -r requirements.txt", "COPY . .", "CMD python pipeline.py"]
+print("ruim refaz a partir da linha", primeira_refeita(ruim, {"pipeline.py"}))
+print("boa refaz a partir da linha", primeira_refeita(boa, {"pipeline.py"}))
+`,
+dica:R`Dois casos dentro do ‹if partes[0] == "COPY"›: se ‹"." in origens› e algo mudou, é esta linha; senão, ‹any(o in mudou for o in origens)›. Como as linhas de baixo de uma linha refeita são sempre refeitas, basta devolver a primeira.`},
 q:[
 ["Por que copiar o requirements.txt antes do resto do código?",["Porque o pip só acha o arquivo se ele vier primeiro","Para a imagem final ficar menor","Aproveitar o cache: mudar código não reinstala as dependências","Para o código rodar antes da instalação"],2,"Cada linha do Dockerfile vira uma camada em cache; a camada do ‹pip install› só refaz quando o requirements muda."],
 ["O que o ‹condition: service_healthy› garante?",["Que o serviço só sobe depois que a dependência passar no healthcheck","Que o container reinicia sozinho se cair","Que o serviço só sobe depois que o container da dependência for criado","Que o compose para tudo se um serviço ficar doente"],0,"Sem isso, a aplicação pode subir antes do banco aceitar conexões. O ‹depends_on› simples só espera o container iniciar."],
@@ -646,6 +947,72 @@ faca:[
 "Quebrar um teste de propósito, abrir um PR e ver o CI barrar",
 "Cadastrar um segredo no repositório e usá-lo num passo do workflow"
 ],
+ex:{mode:"py",
+enun:R`
+Monte o workflow do GitHub Actions como um dicionário Python (é o mesmo conteúdo do YAML, lido pelo ‹yaml.safe_load›). Ele deve:
+
+- rodar em ‹push› na branch ‹main› **e** em todo ‹pull_request›;
+- ter um job ‹testes› com ‹runs-on: ubuntu-latest›;
+- nos ‹steps›: ‹actions/checkout@v5›, ‹actions/setup-python@v6› com ‹python-version: "3.13"›, um ‹run› com ‹pip install -r requirements.txt› e um ‹run› com ‹pytest›, **nesta ordem**;
+- passar a senha do banco para os testes na variável ‹DB_SENHA› do job (‹env›), vinda dos **Secrets** (‹secrets.DB_SENHA›), nunca escrita no arquivo.
+`,
+start:R`import json
+
+workflow = {
+    "name": "CI",
+    "on": {"push": {"branches": ["main"]}},
+    "jobs": {
+        "testes": {
+            "runs-on": "ubuntu-latest",
+            "env": {"DB_SENHA": "123456"},
+            "steps": [
+                {"uses": "actions/checkout@v5"},
+                {"run": "pytest"},
+            ],
+        }
+    },
+}
+print(json.dumps(workflow, indent=2))
+`,
+check:R`on = workflow.get("on", {})
+assert "main" in on.get("push", {}).get("branches", []), "Faltou rodar no push da main."
+assert "pull_request" in on, "Faltou rodar em pull_request: é ali que o CI barra o erro ANTES de entrar na main."
+job = workflow.get("jobs", {}).get("testes")
+assert job, "Crie o job testes."
+assert job.get("runs-on") == "ubuntu-latest", "Use runs-on: ubuntu-latest."
+senha = str(job.get("env", {}).get("DB_SENHA", ""))
+assert "secrets.DB_SENHA" in senha, "DB_SENHA deve vir de secrets.DB_SENHA (com a sintaxe de expressão do Actions), não de um valor escrito no arquivo."
+passos = [s.get("uses") or s.get("run", "") for s in job.get("steps", [])]
+def pos(trecho):
+    for i, p in enumerate(passos):
+        if trecho in p:
+            return i
+    raise AssertionError(f"Faltou o passo com {trecho!r}.")
+assert pos("actions/checkout") < pos("actions/setup-python") < pos("pip install -r requirements.txt") < pos("pytest"), "A ordem dos passos é: checkout, setup-python, pip install, pytest."
+sp = [s for s in job["steps"] if "setup-python" in (s.get("uses") or "")][0]
+assert str(sp.get("with", {}).get("python-version")) == "3.13", "No setup-python, use with: {python-version: '3.13'} (como texto: 3.10 vira 3.1 se for número!)."
+`,
+sol:R`import json
+
+workflow = {
+    "name": "CI",
+    "on": {"push": {"branches": ["main"]}, "pull_request": {}},
+    "jobs": {
+        "testes": {
+            "runs-on": "ubuntu-latest",
+            "env": {"DB_SENHA": "${"${"}{ secrets.DB_SENHA }}"},
+            "steps": [
+                {"uses": "actions/checkout@v5"},
+                {"uses": "actions/setup-python@v6", "with": {"python-version": "3.13"}},
+                {"run": "python -m pip install -r requirements.txt"},
+                {"run": "python -m pytest -q"},
+            ],
+        }
+    },
+}
+print(json.dumps(workflow, indent=2))
+`,
+dica:R`Para o pull_request basta a chave existir: ‹"pull_request": {}›. A senha fica ‹"DB_SENHA": "$"› seguido de ‹"{{ secrets.DB_SENHA }}"› (tudo junto, num texto só), e o valor real é cadastrado em Settings → Secrets do repositório.`},
 q:[
 ["O que a CI faz a cada push?",["Roda os testes numa máquina limpa","Publica em produção","Junta a branch na main se compilar","Roda os testes na sua máquina antes do push"],0,"Integração contínua é testar automaticamente cada mudança. Publicar é a parte de CD, e costuma ter regras próprias."],
 ["Onde guardar a senha usada no workflow?",["Nos Secrets do repositório","No YAML do workflow, num repositório privado","Num arquivo .env commitado","Numa variável de ambiente escrita no ‹env:› do job"],0,"E referenciar com ‹secrets.NOME›. Repositório privado ainda deixa a senha no histórico."],
@@ -1056,6 +1423,73 @@ faca:[
 "Rodar ‹terraform destroy› e confirmar que o bucket sumiu",
 "Colocar o projeto no Git com ‹.terraform/› e ‹*.tfstate› no ‹.gitignore›"
 ],
+ex:{mode:"py",
+enun:R`
+O ‹terraform plan› compara o que o **código** pede com o que o **state** diz que existe, e mostra três tipos de mudança: criar (‹+›), alterar (‹~›) e destruir (‹-›).
+
+Escreva ‹plano(codigo, state)›: os dois são dicionários ‹{nome_do_recurso: {atributos}}›. Devolva ‹{"criar": [...], "alterar": [...], "destruir": [...]}›, cada lista com os nomes **em ordem alfabética**. Um recurso é alterado quando existe nos dois lados com atributos diferentes.
+`,
+start:R`def plano(codigo, state):
+    p = {"criar": [], "alterar": [], "destruir": []}
+    # complete
+    return p
+
+
+codigo = {
+    "aws_s3_bucket.lake": {"bucket": "lake-empresa", "versionamento": True},
+    "aws_s3_bucket.logs": {"bucket": "logs-empresa"},
+    "aws_glue_catalog_database.ouro": {"name": "ouro"},
+}
+state = {
+    "aws_s3_bucket.lake": {"bucket": "lake-empresa", "versionamento": False},
+    "aws_s3_bucket.logs": {"bucket": "logs-empresa"},
+    "aws_instance.teste_antigo": {"tipo": "t3.micro"},
+}
+p = plano(codigo, state)
+for sinal, chave in (("+", "criar"), ("~", "alterar"), ("-", "destruir")):
+    for nome in p[chave]:
+        print(sinal, nome)
+print(f"Plan: {len(p['criar'])} to add, {len(p['alterar'])} to change, {len(p['destruir'])} to destroy.")
+`,
+check:R`p = plano(codigo, state)
+assert p["criar"] == ["aws_glue_catalog_database.ouro"], f"criar: o que está no código e não está no state; veio {p['criar']}"
+assert p["alterar"] == ["aws_s3_bucket.lake"], f"alterar: está nos dois, com atributos diferentes (versionamento mudou); veio {p['alterar']}"
+assert p["destruir"] == ["aws_instance.teste_antigo"], f"destruir: está no state e saiu do código; veio {p['destruir']}"
+assert plano(codigo, codigo) == {"criar": [], "alterar": [], "destruir": []}, "Código igual ao state: plano vazio (No changes)."
+p2 = plano({"b": {}, "a": {}}, {})
+assert p2["criar"] == ["a", "b"], "Devolva as listas em ordem alfabética."
+assert "Plan: 1 to add, 1 to change, 1 to destroy." in _saida, "Mostre a linha final no formato do Terraform: Plan: 1 to add, 1 to change, 1 to destroy."
+`,
+sol:R`def plano(codigo, state):
+    p = {"criar": [], "alterar": [], "destruir": []}
+    for nome in sorted(codigo):
+        if nome not in state:
+            p["criar"].append(nome)
+        elif codigo[nome] != state[nome]:
+            p["alterar"].append(nome)
+    for nome in sorted(state):
+        if nome not in codigo:
+            p["destruir"].append(nome)
+    return p
+
+
+codigo = {
+    "aws_s3_bucket.lake": {"bucket": "lake-empresa", "versionamento": True},
+    "aws_s3_bucket.logs": {"bucket": "logs-empresa"},
+    "aws_glue_catalog_database.ouro": {"name": "ouro"},
+}
+state = {
+    "aws_s3_bucket.lake": {"bucket": "lake-empresa", "versionamento": False},
+    "aws_s3_bucket.logs": {"bucket": "logs-empresa"},
+    "aws_instance.teste_antigo": {"tipo": "t3.micro"},
+}
+p = plano(codigo, state)
+for sinal, chave in (("+", "criar"), ("~", "alterar"), ("-", "destruir")):
+    for nome in p[chave]:
+        print(sinal, nome)
+print(f"Plan: {len(p['criar'])} to add, {len(p['alterar'])} to change, {len(p['destruir'])} to destroy.")
+`,
+dica:R`Percorra ‹sorted(codigo)›: não está no state → criar; está, mas ‹codigo[nome] != state[nome]› → alterar. Depois percorra ‹sorted(state)›: não está no código → destruir.`},
 q:[
 ["O que o ‹terraform plan› faz?",["Aplica as mudanças pedindo confirmação","Baixa os providers e prepara a pasta","Mostra o que vai mudar, sem mudar nada","Confere só a sintaxe dos arquivos"],2,"É a revisão antes do apply. Baixar providers é ‹init›; sintaxe é ‹validate›."],
 ["Onde fica o state em equipe?",["No Git, junto com o código","Na máquina de quem rodou o último apply","Num backend remoto com trava","Dentro de cada recurso, na própria nuvem"],2,"Assim todos usam o mesmo state, sem conflito. No Git ele vaza segredos e não tem trava."],
@@ -1138,6 +1572,63 @@ faca:[
 "Configurar o state remoto num bucket com trava e rodar ‹plan› de duas máquinas (ou terminais)",
 "Mudar uma tag pelo console e ver o drift aparecer no ‹terraform plan›"
 ],
+ex:{mode:"py",
+enun:R`
+Alguns atributos não podem ser alterados no lugar: trocar o **nome** de um bucket, por exemplo, obriga o Terraform a destruir e criar de novo (o plan mostra ‹-/+ ... forces replacement›). Num bucket com dados, isso é um desastre, e é para isso que existe o ‹prevent_destroy›.
+
+Escreva ‹revisar(mudancas, imutaveis, protegidos)›. ‹mudancas› é um dicionário ‹{recurso: {atributo: (antes, depois)}}›. Devolva ‹{recurso: "alterar" | "recriar"}›: é ‹"recriar"› se algum atributo mudado estiver em ‹imutaveis›. Se um recurso a recriar estiver em ‹protegidos›, levante ‹ValueError› com o nome do recurso na mensagem (como o Terraform faz: o plan falha).
+`,
+start:R`def revisar(mudancas, imutaveis, protegidos):
+    acoes = {}
+    for recurso, attrs in mudancas.items():
+        acoes[recurso] = "alterar"     # complete: recriar? protegido?
+    return acoes
+
+
+mudancas = {
+    "aws_s3_bucket.lake": {"tags": ({"time": "dados"}, {"time": "dados", "custo": "lake"})},
+    "aws_s3_bucket.bruto": {"bucket": ("bruto-empresa", "bronze-empresa")},
+}
+print(revisar(mudancas, imutaveis={"bucket", "region"}, protegidos=set()))
+try:
+    revisar(mudancas, imutaveis={"bucket", "region"}, protegidos={"aws_s3_bucket.bruto"})
+except ValueError as e:
+    print("plan falhou:", e)
+`,
+check:R`m = {
+    "aws_s3_bucket.lake": {"tags": ({"t": 1}, {"t": 2})},
+    "aws_s3_bucket.bruto": {"bucket": ("bruto", "bronze"), "tags": ({}, {"a": 1})},
+}
+assert revisar(m, {"bucket", "region"}, set()) == {"aws_s3_bucket.lake": "alterar", "aws_s3_bucket.bruto": "recriar"}, "Mudar só tags é alterar no lugar; mudar o bucket (imutável) obriga a recriar."
+try:
+    revisar(m, {"bucket"}, {"aws_s3_bucket.bruto"})
+except ValueError as e:
+    assert "aws_s3_bucket.bruto" in str(e), "A mensagem do ValueError deve dizer qual recurso está protegido."
+else:
+    raise AssertionError("Recurso protegido (prevent_destroy) que precisaria ser recriado: levante ValueError.")
+assert revisar(m, {"bucket"}, {"aws_s3_bucket.lake"})["aws_s3_bucket.lake"] == "alterar", "prevent_destroy não impede alteração no lugar, só destruição."
+`,
+sol:R`def revisar(mudancas, imutaveis, protegidos):
+    acoes = {}
+    for recurso, attrs in mudancas.items():
+        recriar = any(a in imutaveis for a in attrs)
+        if recriar and recurso in protegidos:
+            raise ValueError(f"{recurso} tem prevent_destroy e a mudança exige recriar o recurso")
+        acoes[recurso] = "recriar" if recriar else "alterar"
+    return acoes
+
+
+mudancas = {
+    "aws_s3_bucket.lake": {"tags": ({"time": "dados"}, {"time": "dados", "custo": "lake"})},
+    "aws_s3_bucket.bruto": {"bucket": ("bruto-empresa", "bronze-empresa")},
+}
+print(revisar(mudancas, imutaveis={"bucket", "region"}, protegidos=set()))
+try:
+    revisar(mudancas, imutaveis={"bucket", "region"}, protegidos={"aws_s3_bucket.bruto"})
+except ValueError as e:
+    print("plan falhou:", e)
+`,
+dica:R`‹recriar = any(a in imutaveis for a in attrs)›. Se ‹recriar and recurso in protegidos›, ‹raise ValueError(f"{recurso} ...")›.`},
 q:[
 ["Como usar o mesmo código para dev e produção?",["Copiar a pasta e mudar os valores","Editar os valores antes de cada apply","Um workspace para cada ambiente com código diferente","Um arquivo .tfvars por ambiente para as variáveis"],3,"O código é o mesmo; os valores mudam."],
 ["O que é drift?",["Diferença entre a infraestrutura real e o código, por mudança manual","State travado por outro apply","Diferença de versão entre providers","Um recurso que o Terraform não sabe criar"],0,"O plan mostra e permite corrigir."],
