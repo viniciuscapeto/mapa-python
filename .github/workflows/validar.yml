@@ -122,7 +122,7 @@ jobs:
         run: |
           anota() { echo "::error title=$1::$(sed -e 's/%/%25/g' | tr -d '\r' | sed -e ':a;N;$!ba;s/\n/%0A/g')"; }
           if ! npx -y "$CLI" up --workspace-folder "$PASTA" > up.log 2>&1; then
-            grep -v '^\s*$' up.log | cut -c1-250 | tail -45 | anota "devcontainer up"
+            grep -v '^\s*$' up.log | cut -c1-400 | tail -45 | anota "devcontainer up"
             docker ps -a --format '{{.Names}} {{.Image}} {{.Status}}' | anota containers || true
             exit 1
           fi
@@ -130,17 +130,20 @@ jobs:
       - name: O S3 (RustFS) aceita bucket, escrita e leitura, pelo mesmo pyarrow.fs do ingerir.py
         run: |
           cat > s3teste.py <<'PY'
-          import os, time
+          import os, time, urllib.request
           from urllib.parse import urlparse
           from pyarrow import fs
-          e = urlparse(os.environ["S3_ENDPOINT_URL"])
-          s3 = fs.S3FileSystem(endpoint_override=e.netloc, scheme=e.scheme,
-                               access_key=os.environ["AWS_ACCESS_KEY_ID"], secret_key=os.environ["AWS_SECRET_ACCESS_KEY"])
+          url = os.environ["S3_ENDPOINT_URL"]
           for i in range(30):
               try:
-                  s3.create_dir("loja"); break
-              except OSError as erro:
+                  print("health:", urllib.request.urlopen(url + "/health", timeout=5).status); break
+              except Exception as erro:
                   print("esperando o S3:", erro); time.sleep(2)
+          e = urlparse(url)
+          # o console cria o bucket na aula; aqui o próprio teste cria (o pyarrow só deixa com allow_bucket_creation)
+          s3 = fs.S3FileSystem(endpoint_override=e.netloc, scheme=e.scheme, region="us-east-1", allow_bucket_creation=True,
+                               access_key=os.environ["AWS_ACCESS_KEY_ID"], secret_key=os.environ["AWS_SECRET_ACCESS_KEY"])
+          s3.create_dir("loja")
           with s3.open_output_stream("loja/teste/ola.txt") as f:
               f.write(b"ola")
           with s3.open_input_stream("loja/teste/ola.txt") as f:
@@ -148,7 +151,14 @@ jobs:
           print("S3 ok:", [i.path for i in s3.get_file_info(fs.FileSelector("loja", recursive=True))])
           PY
           mv s3teste.py "$PASTA/"
-          npx -y "$CLI" exec --workspace-folder "$PASTA" python s3teste.py
+          anota() { echo "::error title=$1::$(sed -e 's/%/%25/g' | tr -d '\r' | sed -e ':a;N;$!ba;s/\n/%0A/g')"; }
+          if ! npx -y "$CLI" exec --workspace-folder "$PASTA" python s3teste.py > s3.log 2>&1; then
+            grep -v '^\s*$' s3.log | cut -c1-400 | tail -40 | anota "teste do S3"
+            docker ps -a --format '{{.Names}} {{.Image}} {{.Status}}' | anota containers || true
+            docker logs $(docker ps -aq --filter name=rustfs | head -1) 2>&1 | cut -c1-300 | tail -30 | anota rustfs || true
+            exit 1
+          fi
+          cat s3.log
       - name: Pipeline e conferidor (passos 1 a 7) dentro do container
         run: npx -y "$CLI" exec --workspace-folder "$PASTA" bash -c "python pipeline.py --desde 2026-11-01 && python conferir.py"
       - name: O DAG no Airflow do venv separado (airflow dags test)
