@@ -184,3 +184,17 @@ Ferramentas úteis:
 - O venv com dbt e pandas 3 ficou em `%TEMP%\claude\...\scratchpad\venv-pg2`. Pode sumir: se sumir, recriar com o `requirements.txt` do projeto-guia2.
 - Python neste PC: `py -3.14`.
 - Git Bash: `MSYS_NO_PATHCONV=1` para argumentos com `#/`.
+
+## Rodada 3: os pontos fracos da avaliação de 09/12 (pedida em 09/12)
+
+A `wip-melhorias` foi recriada a partir da `main`. Fazer um item por vez, com commit e push na `wip-melhorias` ao fim de cada um, e marcar aqui. O merge na `main` vai no fim, com o CI verde.
+
+1. [ ] **Planta Web: checagem de tipos nos labs ts-4, ts-5 e ts-6** (hoje só ts-1 a ts-3 têm `tipos`). Validar com `node dev/validar.mjs m04-ts`.
+2. [ ] **Mapa Python: exercícios nas 2 aulas de "Nuvem" que não têm** (fe-5, "o que aprender primeiro", e fe-7, "Portfólio"). Conferir com `node dev/testar_exercicios.mjs fe-5 fe-7` e `node dev/testar_navegador.mjs fe-5 fe-7`.
+3. [ ] **Mapa Python: CI testa o Codespaces e o Airflow com Docker** (os runners do GitHub têm Docker). Subir o `.devcontainer` com o `@devcontainers/cli` e rodar o compose oficial do Airflow 3 do jeito que a aula p2-6 ensina.
+4. [ ] **Planta Web: labs nas aulas de Testes que não têm** (testes-1 e testes-5, Playwright).
+5. [ ] **Planta Web: labs nas 3 aulas do Projeto-guia que não têm.**
+6. [ ] **Mapa Python: "Telas e APIs" com mais aulas** (hoje são 2), com algo rodando de verdade no navegador (por exemplo, pydantic no Pyodide).
+7. [ ] **Mapa Python: "Comece aqui" com mais 1 ou 2 aulas** (hoje são 2).
+
+Depois: rodar todos os validadores, fazer uma nova avaliação e o merge na `main`.
