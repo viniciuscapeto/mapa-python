@@ -102,3 +102,46 @@ Eles estavam na pasta temporária do PC do trabalho. Se não estiverem disponív
 - O Git deste PC não tem identidade global. Os três repositórios têm `user.name` e `user.email` locais.
 - Python neste PC: use `py -3.14` (o comando `python` abre a Microsoft Store).
 - No Git Bash, rode `dev/foto.mjs` com `MSYS_NO_PATHCONV=1`. Sem isso, "#/planta" vira um caminho do Windows.
+
+## Próxima rodada: as 6 correções (pedidas em 09/12, "o mais perfeito possível")
+
+Ordem combinada. Fazer uma de cada vez, com commit e push na `wip-melhorias` ao fim de cada uma, e marcar aqui.
+
+1. [ ] **Validadores no repositório e no CI.**
+   - Mapa Python: transformar `dev/rascunho-ferramentas/testar_ex.py` num `dev/testar_exercicios.mjs` (ou `.py`) oficial. Ele exporta todos os `ex` de `aulas/*.js` (com PRELUDE do `aulas/motor.js` + `prep`) e roda sol (deve passar) e start (deve falhar com AssertionError). Hoje o export é um `node -e` solto: ver o comando no histórico, ou refazer (window.AULAS, `a.prep ?? m.prep`).
+   - Também conferir no CI: `node dev/total.mjs` sem diferença e o gerador do pg/p2 sem diferença.
+   - Planta Web: `dev/validar.mjs` precisa de Chrome. No Actions, usar o Chrome que já vem no ubuntu-latest.
+   - Criar `.github/workflows/validar.yml` nos dois repositórios, rodando em push e pull request.
+   - A pasta `dev/rascunho-ferramentas/` tem as ferramentas desta sessão (embaralhar quizzes, trocar_quiz, montar_fixture). Aproveitar o que servir e apagar a pasta.
+   - Pendência pequena: o start do pd-1 dá NameError em vez de AssertionError. Dar ao check uma mensagem amigável quando `top2` não existe.
+2. [ ] **`.devcontainer` nos projetos-guia:** rodar Airflow e MinIO no GitHub Codespaces sem Docker no Windows.
+   - Pensar em `dev/projeto-guia2/projeto/.devcontainer/` com docker-in-docker ou com um compose (Airflow 3 standalone + MinIO).
+   - Explicar na aula p2-6 e no desafio 1 da p2-7.
+   - Neste PC não tem Docker. Validar só a sintaxe e deixar o teste real para o PC do trabalho.
+3. [ ] **Revisão espaçada:** uma tela "Revisar o que errei" nos dois sites, juntando as perguntas erradas dos quizzes e os exercícios/labs que falharam, guardada no localStorage.
+   - Não mexer nas chaves de progresso que já existem.
+   - Repetir em 1, 3, 7 e 14 dias.
+4. [ ] **Quizzes da Planta Web com 4 alternativas.**
+   - Hoje são 339 perguntas com 3 opções (`{p,o,c,exp}`). Acrescentar uma 4ª opção plausível em cada uma.
+   - Manter o `c` certo, rebalancear as posições depois e rodar o `dev/validar.mjs`.
+5. [ ] **Dividir o `index.html` do Mapa Python** (cerca de 2.100 linhas) em `css/` e `js/`, como a Planta Web.
+   - Sem build: tags `<link>` e `<script>` simples.
+   - O `dev/total.mjs` lê as tags `<script src="aulas/...">` do `index.html`. Manter isso funcionando.
+   - Depois conferir com screenshots (`planta-web/dev/foto.mjs` com BASE=index do mapa) e com o testador.
+6. [ ] **pandas 2 x 3:** ver se há Pyodide com pandas 3 (o motor usa o Pyodide 0.27.7).
+   - Se houver, atualizar e rodar todos os exercícios.
+   - Se não houver, garantir que nenhum exercício dependa da versão (o pl-9 já está ok).
+
+Depois das 6:
+- Atualizar este arquivo.
+- Fazer uma nova avaliação.
+- Juntar a `wip-melhorias` na `main` nos 3 repositórios. A página central tem os commits locais 889d1eb e e970419, ainda não enviados.
+- O teste do Airflow com Docker continua para o PC do trabalho.
+
+Ferramentas úteis:
+- `planta-web/dev/foto.mjs` (screenshots; `BASE=` outro index).
+- `planta-web/dev/validar.mjs`.
+- `mapa-python/dev/total.mjs`.
+- O venv com dbt e pandas 3 ficou em `%TEMP%\claude\...\scratchpad\venv-pg2`. Pode sumir: se sumir, recriar com o `requirements.txt` do projeto-guia2.
+- Python neste PC: `py -3.14`.
+- Git Bash: `MSYS_NO_PATHCONV=1` para argumentos com `#/`.
