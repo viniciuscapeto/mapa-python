@@ -480,9 +480,51 @@ O DAG faz o mesmo, com o que o Airflow acrescenta: horário, retries, histórico
 
 A tarefa de ingestão também faz um teste de sanidade: um dia sem nenhum pedido levanta erro (a fonte pode ter parado), e o Airflow tenta de novo e depois marca a falha.
 
-## Rodando o Airflow (precisa de Docker)
+## Rodando o Airflow sem instalar nada: GitHub Codespaces
 
-O Airflow não roda direto no Windows. O caminho mais curto é o ‹docker-compose.yaml› oficial ("Running Airflow in Docker", na documentação do Airflow):
+O Airflow não roda direto no Windows. Se você não tem Docker (ou o PC do trabalho não deixa instalar), use o **Codespaces**: uma máquina Linux na nuvem, aberta no navegador com o VS Code, que o GitHub dá de graça por algumas horas por mês.
+
+O que o Codespaces monta vem de uma pasta ‹.devcontainer› no repositório, com quatro arquivos.
+
+‹.devcontainer/devcontainer.json›: a receita do ambiente, que diz qual compose usar, que script rodar ao criar e quais portas abrir.
+
+~~~json
+@@ARQ:.devcontainer/devcontainer.json@@
+~~~
+
+‹.devcontainer/compose.yml›: o container onde você trabalha e o MinIO ao lado.
+
+~~~yml
+@@ARQ:.devcontainer/compose.yml@@
+~~~
+
+‹.devcontainer/preparar.sh›: instala os pacotes do projeto e o Airflow.
+
+~~~sh
+@@ARQ:.devcontainer/preparar.sh@@
+~~~
+
+‹.devcontainer/airflow.sh›: chama o Airflow já apontando para a pasta ‹dags›.
+
+~~~sh
+@@ARQ:.devcontainer/airflow.sh@@
+~~~
+
+Por que o Airflow fica num **venv separado**? Ele fixa a versão de dezenas de bibliotecas (o arquivo de *constraints*). No mesmo ambiente do dbt, um dos dois acabaria com a versão errada de algo. O DAG não precisa do dbt dentro do venv do Airflow: a tarefa ‹dbt_build› chama o comando ‹dbt› pelo PATH.
+
+Para usar:
+
+1. Faça commit e push da pasta ‹.devcontainer›.
+2. No GitHub, no seu repositório: **Code → Codespaces → Create codespace on main**. O primeiro preparo leva alguns minutos (o ‹preparar.sh› roda sozinho).
+3. No terminal do Codespaces: ‹python pipeline.py --desde 2026-11-01›, para ter dados.
+4. Teste o DAG uma vez, sem agendador: ‹bash .devcontainer/airflow.sh dags test pipeline_loja 2026-12-03›. Ele carrega o dia 2 e roda o ‹dbt build›, mostrando o log de cada tarefa.
+5. Suba a interface: ‹bash .devcontainer/airflow.sh standalone›. Na aba **PORTS**, abra a porta 8080. Ative o DAG ‹pipeline_loja›, dispare uma execução e abra os logs de cada tarefa.
+
+>! Pare o codespace quando terminar (ele para sozinho depois de 30 minutos parado, mas as horas grátis contam enquanto ele está ligado).
+
+## Rodando o Airflow no seu PC (precisa de Docker)
+
+Com Docker Desktop, o caminho é o ‹docker-compose.yaml› oficial ("Running Airflow in Docker", na documentação do Airflow):
 
 1. Instale o Docker Desktop.
 2. Na pasta do projeto, baixe o ‹docker-compose.yaml› da versão 3 do Airflow, seguindo a documentação, e crie as pastas ‹logs› e ‹plugins› (a ‹dags› você já tem).
@@ -492,13 +534,14 @@ O Airflow não roda direto no Windows. O caminho mais curto é o ‹docker-compo
 
 >! O ‹_PIP_ADDITIONAL_REQUIREMENTS› instala pacotes a cada vez que o container sobe: serve para estudar. Em produção, o certo é uma imagem própria (um ‹Dockerfile› que parte da imagem do Airflow e instala os pacotes).
 
-Se não puder usar Docker agora, siga com o ‹pipeline.py›: o conferidor aceita o DAG escrito, e a lógica é a mesma.
+Sem Docker e sem Codespaces? Siga com o ‹pipeline.py›: o conferidor aceita o DAG escrito, e a lógica é a mesma.
 `,
 faca:[
 "Criar o pipeline.py e rodar o pipeline inteiro com um comando",
 "Criar dags/pipeline_loja.py",
-"(com Docker) Subir o Airflow com o compose oficial, ativar o DAG e disparar uma execução",
-"(com Docker) Fazer uma tarefa falhar de propósito e ver os retries na interface",
+"Criar a pasta .devcontainer e abrir o projeto num Codespace (ou usar o compose oficial, com Docker)",
+"Rodar o DAG com airflow dags test, depois subir a interface, ativar o DAG e disparar uma execução",
+"Fazer uma tarefa falhar de propósito e ver os retries na interface",
 "Ver o passo 6 com [ok] no conferir.py e fazer commit"
 ],
 q:[
@@ -533,7 +576,7 @@ Escreva com as suas palavras. O conferidor só verifica se o arquivo existe; que
 
 ## Desafios (sem guia)
 
-1. **Bucket S3.** Suba um MinIO (ou RustFS) no Docker, crie o bucket ‹loja› e rode com ‹BRONZE_URI=s3://loja/bronze›, ‹S3_ENDPOINT_URL› e o ‹dbt build --target s3›. O código já está pronto para isso: o desafio é a infraestrutura.
+1. **Bucket S3.** No Codespaces, o MinIO já está rodando ao lado (veja o ‹compose.yml›), com ‹S3_ENDPOINT_URL› e as chaves definidas. Abra o console do MinIO pela porta 9001 da aba PORTS, crie o bucket ‹loja› e rode com ‹BRONZE_URI=s3://loja/bronze› e o ‹dbt build --target s3›. Fora do Codespaces, suba um MinIO (ou RustFS) no Docker. O código já está pronto: o desafio é a infraestrutura, e entender por que nada no ‹ingerir.py› precisou mudar.
 2. **Alerta.** Quando um teste do dbt falhar, mande uma mensagem no Teams ou no Slack (webhook), usando o ‹on_failure_callback› do Airflow.
 3. **Iceberg.** Grave a prata como tabela Iceberg (pyiceberg) e consulte pelo Trino ou pelo próprio DuckDB.
 4. **Terraform.** Crie o bucket e uma política de acesso só de leitura ao ouro, como no exercício de IAM.

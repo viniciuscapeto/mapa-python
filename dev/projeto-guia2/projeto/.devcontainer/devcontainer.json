@@ -1,0 +1,17 @@
+// Ambiente pronto no GitHub Codespaces (ou no VS Code com Dev Containers):
+// Python 3.12, os pacotes do projeto, um Airflow 3 num venv separado e um MinIO ao lado.
+{
+  "name": "Pipeline da loja (dbt, Airflow e MinIO)",
+  "dockerComposeFile": "compose.yml",
+  "service": "dev",
+  "workspaceFolder": "/workspaces/projeto",
+  "postCreateCommand": "bash .devcontainer/preparar.sh",
+  "forwardPorts": [8080, "minio:9001"],
+  "portsAttributes": {
+    "8080": { "label": "Airflow" },
+    "minio:9001": { "label": "Console do MinIO" }
+  },
+  "customizations": {
+    "vscode": { "extensions": ["ms-python.python"] }
+  }
+}

@@ -1,6 +1,7 @@
 """DAG do Airflow 3: todo dia às 06:00, carrega o dia que fechou e roda o dbt.
 
-A pasta do projeto fica montada no container em /opt/projeto (veja o docker-compose.yml).
+A pasta do projeto fica em /opt/projeto no compose oficial (volume ./:/opt/projeto).
+No Codespaces, o .devcontainer/airflow.sh informa a pasta pela variável PROJETO_LOJA.
 """
 import os
 import sys
