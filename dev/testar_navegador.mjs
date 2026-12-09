@@ -1,0 +1,145 @@
+// Confere os exercícios no navegador de verdade (Chrome headless + o Pyodide do site), pela interface,
+// como um aluno: abre #aula-<id>, cola o código no editor, clica em "✓ Verificar" e lê o resultado.
+// Para cada exercício: a solução (sol) precisa dar "✓ Correto" e o código inicial (start) precisa
+// falhar NA VERIFICAÇÃO (não antes dela, com erro de execução). No SQL, o inicial pode dar erro de sintaxe.
+//
+// Uso:
+//   node dev/testar_navegador.mjs [ids...]          serve a pasta por HTTP: Pyodide 314 (pandas 3), worker de módulo
+//   node dev/testar_navegador.mjs --file [ids...]   abre por file://: Pyodide 0.27 (pandas 2), worker clássico
+// Variável CHROME: caminho do Chrome, se ele não for achado sozinho.
+//
+// Abre UM Chrome só e, no fim, fecha todos os processos dele pelo perfil (no Windows, o chrome.exe aberto
+// pelo node sai na hora e o navegador de verdade fica órfão; repetido muitas vezes, isso trava o PC).
+// Rode UM teste de navegador por vez: ao começar, ele fecha Chromes órfãos de execuções mortas à força.
+import { spawn, spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, statSync } from "node:fs";
+import { createServer } from "node:http";
+import { join, dirname, resolve, extname, normalize, basename } from "node:path";
+import { tmpdir } from "node:os";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const raiz = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const args = process.argv.slice(2);
+const porArquivo = args.includes("--file");
+const filtro = args.filter(a => !a.startsWith("--"));
+
+const CHROME = [
+  process.env.CHROME,
+  "C:/Program Files/Google/Chrome/Application/chrome.exe",
+  "C:/Program Files (x86)/Google/Chrome/Application/chrome.exe",
+  "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+  "/usr/bin/google-chrome", "/usr/bin/google-chrome-stable", "/usr/bin/chromium", "/usr/bin/chromium-browser",
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+].find(p => p && existsSync(p));
+if (!CHROME) { console.error("Não achei o Chrome. Informe o caminho na variável CHROME."); process.exit(2); }
+
+const PREFIXO = "mp-chrome-";
+const ps = cmd => spawnSync("powershell", ["-NoProfile", "-NonInteractive", "-Command",
+  `Get-CimInstance Win32_Process -Filter "name='${basename(CHROME)}'" | Where-Object { ${cmd} } | ForEach-Object { taskkill /PID $_.ProcessId /T /F | Out-Null }`], { stdio: "ignore" });
+function fecharChrome(ch) {
+  if (!ch || ch.fechado) return;
+  ch.fechado = true;
+  const marca = basename(ch.perfil);
+  if (process.platform === "win32") ps(`$_.CommandLine -like '*${marca}*'`);
+  else { if (ch.exitCode === null) ch.kill("SIGKILL"); spawnSync("pkill", ["-9", "-f", marca], { stdio: "ignore" }); }
+}
+// órfãos de uma execução anterior que morreu à força (o pai deles já não existe)
+if (process.platform === "win32")
+  ps(`$_.CommandLine -like '*--headless*${PREFIXO}*' -and $_.CommandLine -notlike '*--type=*' -and -not (Get-Process -Id $_.ParentProcessId -ErrorAction SilentlyContinue)`);
+
+// servidor estático mínimo (só para o modo HTTP)
+const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon" };
+let servidor = null, base;
+if (porArquivo) base = pathToFileURL(join(raiz, "index.html")).href;
+else {
+  servidor = createServer((req, res) => {
+    let caminho = decodeURIComponent(new URL(req.url, "http://x").pathname);
+    if (caminho.endsWith("/")) caminho += "index.html";
+    const arq = normalize(join(raiz, caminho));
+    if (!arq.startsWith(raiz) || !existsSync(arq) || !statSync(arq).isFile()) { res.writeHead(404); res.end(); return; }
+    res.writeHead(200, { "content-type": TIPOS[extname(arq)] || "application/octet-stream" });
+    res.end(readFileSync(arq));
+  });
+  await new Promise(r => servidor.listen(0, "127.0.0.1", r));
+  base = `http://127.0.0.1:${servidor.address().port}/index.html`;
+}
+
+const dorme = ms => new Promise(r => setTimeout(r, ms));
+const porta = 9300 + Math.floor(Math.random() * 600);
+const perfil = mkdtempSync(join(tmpdir(), PREFIXO));
+const ch = spawn(CHROME, [...(process.platform === "linux" ? ["--no-sandbox"] : []), `--remote-debugging-port=${porta}`, "--headless=new",
+  `--user-data-dir=${perfil}`, "--no-first-run", "--disable-gpu", "--allow-file-access-from-files", "--window-size=1280,900", "about:blank"], { stdio: "ignore" });
+ch.perfil = perfil;
+process.on("exit", () => fecharChrome(ch));
+const sair = code => { servidor?.close(); process.exit(code); };
+for (const s of ["SIGINT", "SIGTERM"]) process.on(s, () => sair(130));
+
+let alvo;
+for (let i = 0; i < 60 && !alvo; i++) {
+  await dorme(250);
+  try { alvo = (await (await fetch(`http://127.0.0.1:${porta}/json/list`)).json()).find(t => t.type === "page"); } catch {}
+}
+if (!alvo) { console.error("O Chrome não abriu."); sair(2); }
+const ws = new WebSocket(alvo.webSocketDebuggerUrl);
+await new Promise(r => ws.addEventListener("open", r, { once: true }));
+let seq = 0; const pend = new Map(); const erros = [];
+ws.addEventListener("message", ev => {
+  const m = JSON.parse(ev.data);
+  if (m.id && pend.has(m.id)) { pend.get(m.id)(m); pend.delete(m.id); }
+  if (m.method === "Runtime.exceptionThrown") erros.push(m.params.exceptionDetails?.exception?.description || m.params.exceptionDetails?.text);
+});
+const cdp = (method, params = {}) => new Promise(r => { const id = ++seq; pend.set(id, r); ws.send(JSON.stringify({ id, method, params })); });
+const avalia = async expr => (await cdp("Runtime.evaluate", { expression: expr, returnByValue: true, awaitPromise: true })).result?.result?.value;
+
+await cdp("Runtime.enable");
+await cdp("Page.enable");
+await cdp("Page.navigate", { url: base });
+for (let i = 0; i < 40 && !(await avalia("!!(window.AULAS && document.getElementById('aula'))")); i++) await dorme(250);
+
+const lista = await avalia(`window.AULAS.flatMap(m => m.aulas.filter(a => a.ex).map(a => ({ id: a.id, t: a.t, sol: a.ex.sol, start: a.ex.start, sql: a.ex.mode === 'sql' })))`);
+const alvos = filtro.length ? lista.filter(e => filtro.includes(e.id)) : lista;
+if (!alvos.length) { console.error("Nenhum exercício encontrado."); sair(1); }
+console.log(`${porArquivo ? "file://" : "HTTP"} · ${alvos.length} exercício(s) · ${base}`);
+
+// verifica um código na aula aberta e devolve {ok, msg, saida}
+async function verificar(id, titulo, codigo) {
+  // só seguimos quando a aula aberta for a certa: o título dela no cabeçalho (.ahead h3) e o editor na tela
+  await avalia(`location.hash = '#aula-${id}'`);
+  let pronto = false;
+  for (let i = 0; i < 60 && !pronto; i++) {
+    pronto = await avalia(`(() => { const h = document.querySelector('#aula .ahead h3'); return !!h && h.textContent === ${JSON.stringify(titulo)} && !!document.getElementById('aed') && !!document.getElementById('achk'); })()`);
+    if (!pronto) await dorme(250);
+  }
+  if (!pronto) return { ok: false, antes: true, msg: "a aula não abriu", saida: "" };
+  await avalia(`(() => { const ed = document.getElementById('aed'); ed.value = ${JSON.stringify(codigo)}; ed.dispatchEvent(new Event('input', { bubbles: true }));
+    const r = document.getElementById('ares'); r.hidden = true; r.textContent = ''; document.getElementById('achk').click(); })()`);
+  const limite = Date.now() + 180000;
+  while (Date.now() < limite) {
+    await dorme(400);
+    const r = await avalia(`(() => { const b = document.getElementById('achk'), r = document.getElementById('ares'), o = document.getElementById('aout');
+      return b && !b.disabled && r && !r.hidden && r.textContent ? { msg: r.textContent, saida: o ? o.textContent : '' } : null; })()`);
+    if (r) return { ok: r.msg.startsWith("✓"), antes: r.msg.includes("deu erro antes"), ...r };
+  }
+  return { ok: false, antes: true, msg: "sem resposta em 3 min", saida: "" };
+}
+
+let falhas = 0;
+const inicio = Date.now();
+for (const e of alvos) {
+  const t0 = Date.now();
+  const s = await verificar(e.id, e.t, e.sol);
+  const i = await verificar(e.id, e.t, e.start);
+  const problemas = [];
+  if (!s.ok) problemas.push(`solução não passou: ${s.msg}\n${s.saida.split("\n").slice(-6).join("\n")}`);
+  if (i.ok) problemas.push("o código inicial passou na verificação");
+  // no SQL, o código inicial costuma ter "SELECT ...": erro de sintaxe é esperado (igual ao dev/testar_exercicios.py)
+  else if (i.antes && !(e.sql && i.saida.includes("Erro no SQL"))) problemas.push(`o código inicial deu erro antes da verificação: ${i.saida.split("\n").slice(-3).join(" | ")}`);
+  const seg = ((Date.now() - t0) / 1000).toFixed(1);
+  if (problemas.length) { falhas++; console.log(`  ✘ ${e.id} (${seg}s)`); problemas.forEach(p => console.log("     - " + p.replace(/\n/g, "\n       "))); }
+  else console.log(`  ✔ ${e.id} (${seg}s)`);
+}
+if (erros.length) { console.log("\nErros de JavaScript na página:"); [...new Set(erros)].forEach(x => console.log("  " + x)); falhas += erros.length; }
+console.log(`\n${falhas ? `${falhas} problema(s)` : "Tudo certo"} em ${((Date.now() - inicio) / 60000).toFixed(1)} min.`);
+ws.close();
+sair(falhas ? 1 : 0);

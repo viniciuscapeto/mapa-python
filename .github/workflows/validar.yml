@@ -83,6 +83,27 @@ jobs:
         working-directory: dev/projeto-guia2/projeto/transformar
         run: dbt build
 
+  navegador:
+    # o site de verdade: Chrome headless + o Pyodide do CDN, pela interface (editor, "✓ Verificar")
+    # pega o que o teste com Python não pega (por exemplo, um erro de sintaxe no worker do motor.js)
+    name: Exercícios no navegador (${{ matrix.nome }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - nome: HTTP, Pyodide 314
+            modo: ""
+          - nome: file://, Pyodide 0.27
+            modo: "--file"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Solução passa e código inicial falha, no Chrome
+        run: node dev/testar_navegador.mjs ${{ matrix.modo }}
+
   airflow:
     name: Projeto-guia 2 no Airflow 3 (o mesmo preparo do devcontainer)
     runs-on: ubuntu-latest

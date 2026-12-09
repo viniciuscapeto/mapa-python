@@ -79,7 +79,7 @@ self.onmessage=async e=>{
     /* O pandas decide na primeira importação se há pyarrow. Aqui os pacotes chegam sob demanda: se o pandas
        foi importado antes do pyarrow ser baixado, ele tenta "remendar" o pyarrow novo e quebra
        (ArrowKeyError: arrow.py_extension_type). Marcar o remendo como feito evita isso. */
-    py.runPython("import sys as _s\nif 'pandas' in _s.modules and 'pyarrow' not in _s.modules:\n    try:\n        import pyarrow as _pa\n        _pa._hotfix_installed = True\n    except ImportError:\n        pass");
+    py.runPython("import sys as _s\\nif 'pandas' in _s.modules and 'pyarrow' not in _s.modules:\\n    try:\\n        import pyarrow as _pa\\n        _pa._hotfix_installed = True\\n    except ImportError:\\n        pass");
     postMessage({id,running:1});
     const ns=py.globals.get("dict")();
     for(const p of parts){stage=p.k;if(p.k==="check")ns.set("_saida",out.join("\\n"));await py.runPythonAsync(p.code,{globals:ns,filename:"<"+p.k+">"})}

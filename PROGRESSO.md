@@ -73,7 +73,7 @@ Eles estavam na pasta temporária do PC do trabalho. Se não estiverem disponív
 
 ## Status
 
-(atualizado a cada ponto de controle; última atualização: 09/12/2026; 1, 2, 3 e 5 feitas; 4 e 6 aplicadas, falta validar)
+(atualizado a cada ponto de controle; última atualização: 09/12/2026; as 6 correções feitas e validadas)
 
 - [x] W1: checagem de tipos validada em todos os módulos. O validador achou um erro de tipo real no bloco "generics" do ts-4, que foi corrigido. O FORMATO.md documenta `tipos`, `erroTS`, `semAny` e `dts`.
 - [x] W2: m14-legado.js, com 8 aulas e 8 labs.
@@ -123,7 +123,7 @@ Ordem combinada. Fazer uma de cada vez, com commit e push na `wip-melhorias` ao 
 2. [x] **`.devcontainer` nos projetos-guia:** (feito em 09/12)
    - Em `dev/projeto-guia2/projeto/.devcontainer/` estão `devcontainer.json`, `compose.yml` (dev + MinIO fixado em RELEASE.2025-04-22), `preparar.sh` e `airflow.sh`. O Airflow 3.4.0 fica num venv separado (`~/airflow-venv`), com constraints, e roda com `airflow standalone`, sem Docker para o Airflow.
    - A aula p2-6 ganhou a seção "Rodando o Airflow sem instalar nada: GitHub Codespaces". O desafio 1 da p2-7 usa o MinIO do Codespaces. O README do projeto também cita o Codespaces.
-   - Job `airflow` no CI do mapa-python: roda o `preparar.sh`, confere `dags list-import-errors`, roda `airflow dags test pipeline_loja 2026-06-03` e confere se a ouro tem dados. Assim o DAG é testado de verdade.
+   - Job `airflow` no CI do mapa-python: roda o `preparar.sh`, confere `dags list-import-errors`, roda `airflow dags test pipeline_loja $(date -u +%F)` (carrega ontem) e confere se a ouro tem dados de ontem. Assim o DAG é testado de verdade. **Verde desde o commit 54227ee.**
    - Ainda não testado: abrir o Codespace de fato (com o MinIO) e o compose oficial com Docker. Fica para o PC do trabalho ou para um Codespace.
    - Texto original do plano: rodar Airflow e MinIO no GitHub Codespaces sem Docker no Windows.
    - Pensar em `dev/projeto-guia2/projeto/.devcontainer/` com docker-in-docker ou com um compose (Airflow 3 standalone + MinIO).
@@ -137,9 +137,9 @@ Ordem combinada. Fazer uma de cada vez, com commit e push na `wip-melhorias` ao 
    - Texto original do plano: uma tela "Revisar o que errei" nos dois sites, juntando as perguntas erradas dos quizzes e os exercícios/labs que falharam, guardada no localStorage.
    - Não mexer nas chaves de progresso que já existem.
    - Repetir em 1, 3, 7 e 14 dias.
-4. [~] **Quizzes da Planta Web com 4 alternativas.** (aplicado em 09/12; **falta validar**)
+4. [x] **Quizzes da Planta Web com 4 alternativas.** (feito e validado em 09/12)
    - As 339 perguntas têm 4 opções. A 4ª foi escrita à mão, uma por pergunta, e a posição da certa foi rebalanceada com `dev/embaralhar_quizzes.js` (79/77/93/90). Nenhuma explicação cita a posição.
-   - **Pendente:** rodar `node dev/validar.mjs` **sozinho** e confirmar "Tudo certo.". A primeira tentativa deu "Tempo esgotado sem relatório" com o PC sobrecarregado; a segunda ficou rodando quando a sessão foi limpa, com saída em `%TEMP%\claude\s\611322804613\scratchpad\validar4b.txt`.
+   - `node dev/validar.mjs` deu "Tudo certo." nos 16 módulos, rodados um por vez (cerca de 17 min no total; rodar tudo de uma vez passa de 10 min).
    - Texto original do plano:
    - Hoje são 339 perguntas com 3 opções (`{p,o,c,exp}`). Acrescentar uma 4ª opção plausível em cada uma.
    - Manter o `c` certo, rebalancear as posições depois e rodar o `dev/validar.mjs`.
@@ -151,26 +151,27 @@ Ordem combinada. Fazer uma de cada vez, com commit e push na `wip-melhorias` ao 
    - Sem build: tags `<link>` e `<script>` simples.
    - O `dev/total.mjs` lê as tags `<script src="aulas/...">` do `index.html`. Manter isso funcionando.
    - Depois conferir com screenshots (`planta-web/dev/foto.mjs` com BASE=index do mapa) e com o testador.
-6. [~] **pandas 2 x 3:** (quase pronto em 09/12, commits WIP a1e40a9 e fca3499 no mapa-python)
+6. [x] **pandas 2 x 3:** (feito e validado em 09/12)
    - O site publicado (https) usa o **Pyodide 314.0.8** (Python 3.14, pandas 3.0.2), num worker **de módulo**: o 314 recusa worker clássico.
    - Aberto direto do disco (`file://`), o Chrome não abre worker de módulo, então o site usa o Pyodide 0.27.8 (pandas 2.2.3) num worker clássico. A variável é `MODULO`, em `aulas/motor.js`.
    - O pl-9 foi reescrito com tipos lógicos (`tipo_logico` via `pandas.api.types`), e os textos do pd-1, da m2 e da m3b2 dizem "pandas 3 / str".
    - CI: matriz de exercícios (Python 3.14 + pandas 3.0.2 e Python 3.12 + pandas 2.2.3). As duas passaram com os 87.
    - Bug achado: quando o pandas é importado antes de o pyarrow ser baixado, o pandas tenta remendar o pyarrow e dá `ArrowKeyError: arrow.py_extension_type`. Acontecia no pp-4, no pp-5 e no lk-5, depois de rodar outras aulas. A correção, no `motor.js` antes de rodar o código, marca `pyarrow._hotfix_installed=True`.
-   - **Pendente:** testar no navegador, servindo por HTTP (`py -3.14 -m http.server` na pasta do mapa-python), todos os 87 exercícios em sequência (sol passa e start falha), depois também por `file://`. **Um Chrome por vez.** Depois marcar [x] aqui e fazer o commit final.
+   - Bug achado no teste de navegador: a linha do remendo do pyarrow usava `\n` (e não `\\n`) dentro do template `WSRC`, e o worker não compilava. O Python do site não carregava em nenhum modo. Foi corrigido. O CI não pegava isso, porque testava só com o Python fora do navegador.
+   - Novo `dev/testar_navegador.mjs`: Chrome headless + Pyodide do site, pela interface (cola no editor e clica em "✓ Verificar"). Serve a pasta por HTTP sozinho, ou usa `--file`. Resultado: **87/87 nos dois modos** (HTTP com Pyodide 314 e `file://` com 0.27), cerca de 1,3 min cada. Entrou no CI como job `navegador` (matriz HTTP e file://).
    - Texto original do plano: ver se há Pyodide com pandas 3 (o motor usa o Pyodide 0.27.7).
    - Se houver, atualizar e rodar todos os exercícios.
    - Se não houver, garantir que nenhum exercício dependa da versão (o pl-9 já está ok).
 
 Depois das 6:
-- Atualizar este arquivo.
+- [x] Atualizar este arquivo.
 - Fazer uma nova avaliação.
 - Juntar a `wip-melhorias` na `main` nos 3 repositórios. A página central tem os commits locais 889d1eb e e970419, ainda não enviados.
 - O teste do Airflow com Docker continua para o PC do trabalho.
 
-CI do Airflow (job `airflow` no mapa-python): falhava porque `dags test` usava 2026-06-03, antes do `start_date` do DAG (01/12/2026), e nenhuma tarefa rodava. Foi trocado para 2026-12-03 no commit fca3499; **conferir se ficou verde**. Sem token, os logs não abrem, mas as anotações abrem pela API pública: `/repos/viniciuscapeto/mapa-python/check-runs/<id>/annotations`. O passo "Diagnóstico" escreve tudo como `::warning::`.
+CI do Airflow (job `airflow` no mapa-python): **verde desde 54227ee**. Ele falhou duas vezes. Na 1ª, a data do `dags test` era anterior ao `start_date`. Na 2ª, com uma data antiga, a API (que devolve o estado atual de cada pedido) só trazia pedidos cancelados para aquele dia, e a ouro não ganhava receita. Agora o teste usa a data de hoje (carrega ontem), e a aula p2-6 explica essa armadilha da janela por `atualizado_em`. Sem token, os logs não abrem, mas as anotações abrem pela API pública: `/repos/viniciuscapeto/mapa-python/check-runs/<id>/annotations`. O GitHub mostra só 10 anotações por passo, então o passo "Diagnóstico" junta cada bloco numa anotação só.
 
-**Cuidado com o Chrome headless:** no Windows, o `ch.kill()` deixava os processos filhos vivos, e em 09/12 acumulou 102 processos que travaram o PC. Agora `planta-web/dev/chrome.mjs` tem `fecharChrome(ch)` (`taskkill /T /F`). Rode **um teste de navegador por vez** e, no fim, confira se não sobrou nenhum `chrome.exe --headless`.
+**Cuidado com o Chrome headless:** em 09/12 acumularam 102 processos, que travaram o PC. A causa: no Windows, o `chrome.exe` aberto pelo node repassa o trabalho a outro processo e sai na hora, e nem o `ch.kill()` nem o `taskkill /T` no pid alcançam o navegador de verdade. Agora `planta-web/dev/chrome.mjs` tem `abrirChrome(args)`, que fecha **pelo perfil** (todo processo com aquela `--user-data-dir`), fecha na saída do node e, ao começar, limpa os órfãos de execuções mortas à força. O `mapa-python/dev/testar_navegador.mjs` faz o mesmo. Rode **um teste de navegador por vez** (a limpeza de órfãos fecharia um teste paralelo) e, no fim, confira se não sobrou nenhum `chrome.exe --headless`.
 
 Ferramentas úteis:
 - `planta-web/dev/foto.mjs` (screenshots; `BASE=` outro index).

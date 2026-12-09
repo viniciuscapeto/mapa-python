@@ -34,7 +34,8 @@ aulas/m1-python.js … m6-ferramentas.js
 total.json            totais (módulos, aulas, exercícios, minutos), lidos pela página central
 dev/total.mjs         gera o total.json
 dev/testar_exercicios.mjs  confere cada exercício com o Python de verdade (sol passa, start falha)
-.github/workflows/    CI: exercícios, arquivos gerados, projetos-guia e o DAG no Airflow
+dev/testar_navegador.mjs   o mesmo no site, no Chrome headless com o Pyodide (HTTP, ou --file para file://)
+.github/workflows/    CI: exercícios (Python e navegador), arquivos gerados, projetos-guia e o DAG no Airflow
 dev/projeto-guia/     projeto de referência do módulo Projeto-guia e o gerador da aula m3c
 dev/projeto-guia2/    projeto de referência do Projeto-guia 2 (API, ingestão, dbt, Airflow, CI); gera aulas/m6b-projeto2.js
 ```
