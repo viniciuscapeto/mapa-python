@@ -1,0 +1,55 @@
+version: 2
+
+models:
+  - name: stg_clientes
+    description: Clientes na versão mais recente, com e-mail em minúsculas e UF em maiúsculas.
+    columns:
+      - name: cliente_id
+        data_tests: [unique, not_null]
+      - name: email
+        data_tests: [not_null]
+      - name: uf
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [AC, AL, AM, AP, BA, CE, DF, ES, GO, MA, MG, MS, MT, PA, PB, PE, PI, PR, RJ, RN, RO, RR, RS, SC, SE, SP, TO]
+
+  - name: stg_pedidos
+    description: Pedidos no status mais recente.
+    columns:
+      - name: pedido_id
+        data_tests: [unique, not_null]
+      - name: status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [pago, enviado, entregue, cancelado]
+      - name: cliente_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_clientes')
+                field: cliente_id
+              config:
+                severity: warn   # cliente de antes da primeira carga: avisa, não para
+
+  - name: stg_itens_pedido
+    columns:
+      - name: pedido_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_pedidos')
+                field: pedido_id
+      - name: produto_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_produtos')
+                field: produto_id
+
+  - name: stg_produtos
+    columns:
+      - name: produto_id
+        data_tests: [unique, not_null]

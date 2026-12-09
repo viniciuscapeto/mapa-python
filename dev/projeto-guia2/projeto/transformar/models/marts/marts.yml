@@ -1,0 +1,34 @@
+version: 2
+
+models:
+  - name: fct_itens_vendidos
+    description: Um item de um pedido (grão). Incremental por data de atualização do pedido.
+    data_tests:
+      - unique_combination:
+          arguments:
+            colunas: [pedido_id, produto_id]
+    columns:
+      - name: valor
+        data_tests: [not_null]
+      - name: produto_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_produtos')
+                field: produto_id
+
+  - name: dim_clientes
+    columns:
+      - name: cliente_id
+        data_tests: [unique, not_null]
+
+  - name: dim_produtos
+    columns:
+      - name: produto_id
+        data_tests: [unique, not_null]
+
+  - name: vendas_diarias
+    description: Receita por dia e categoria, sem pedidos cancelados.
+    columns:
+      - name: receita
+        data_tests: [not_null]

@@ -1,0 +1,22 @@
+name: loja
+version: "1.0.0"
+profile: loja
+
+model-paths: ["models"]
+snapshot-paths: ["snapshots"]
+test-paths: ["tests"]
+target-path: target
+clean-targets: [target, dbt_packages]
+
+models:
+  loja:
+    staging:
+      +materialized: view
+      +schema: prata
+    marts:
+      +materialized: table
+      +schema: ouro
+
+snapshots:
+  loja:
+    +schema: historico

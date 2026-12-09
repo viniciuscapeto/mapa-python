@@ -1,0 +1,10 @@
+snapshots:
+  - name: clientes_historico
+    description: |
+      SCD tipo 2 dos clientes. Quando um cliente troca de e-mail, a versão antiga é fechada
+      (dbt_valid_to) e uma nova é aberta. Rode com dbt snapshot (o dbt build também roda).
+    relation: ref('stg_clientes')
+    config:
+      unique_key: cliente_id
+      strategy: timestamp
+      updated_at: atualizado_em

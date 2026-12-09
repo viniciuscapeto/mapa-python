@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+.pytest_cache/
+dados/
+logs/
+transformar/target/
+transformar/logs/
+transformar/dbt_packages/
+.env

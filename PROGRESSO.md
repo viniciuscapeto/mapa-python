@@ -73,15 +73,36 @@ Eles estavam na pasta temporária do PC do trabalho. Se não estiverem disponív
 
 ## Status
 
-(atualizado a cada ponto de controle)
+(atualizado a cada ponto de controle; última atualização: 09/12/2026)
 
-- [ ] W1
-- [x] W2 (m14-legado.js: 8 aulas/8 labs, validado "Tudo certo.")
-- [ ] W3
-- [ ] W4
-- [ ] P1
-- [ ] P2
-- [ ] P3
-- [ ] total da página central
-- [ ] nova avaliação
-- [ ] merge em main
+- [x] W1: checagem de tipos validada em todos os módulos. O validador achou um erro de tipo real no bloco "generics" do ts-4, que foi corrigido. O FORMATO.md documenta `tipos`, `erroTS`, `semAny` e `dts`.
+- [x] W2: m14-legado.js, com 8 aulas e 8 labs.
+- [x] W3: m00b-logica.js, com 11 aulas, validado.
+- [x] W4
+  - Layout de celular conferido em screenshots a 390px e 1280px. Foi corrigido um "null" que aparecia na lista de passos do Simulador no celular.
+  - Criado o `ferramentas/conferir-next.mjs`, testado contra o código das próprias aulas do m13 (8/8 aulas com ✓) e em casos de erro. Ele está ligado às aulas do m09 (`--loja`) e do m13 (seção "O conferidor" no projeto-1 e um item no checklist de cada aula).
+- [x] Validação completa da planta-web: `node dev/validar.mjs` deu "Tudo certo." nas 113 aulas. Totais: 16 módulos, 113 aulas, 106 labs.
+- [x] P1: lg (11 aulas) e pp (5 aulas). Na trilha PH só foram acrescentados itens.
+- [ ] P2: parte testada neste PC, com Python 3.14, dbt-core 1.12, dbt-duckdb 1.11 e DuckDB 2.0:
+  - `api_loja.py`;
+  - `ingerir.py`, agora com a **carga inicial de clientes**: sem ela, 98% dos pedidos ficavam sem cliente;
+  - 11 testes pytest;
+  - dbt em `transformar/` (staging, marts, fato incremental, snapshot SCD2, testes genéricos e singulares): `dbt build` passa com 32 OK;
+  - `pipeline.py`, `conferir.py` (7 passos), `.github/workflows/ci.yml` e `requirements.txt`.
+  - **Falta:**
+    - (a) `docker-compose.yml` com Airflow 3 e armazenamento S3 (MinIO ou RustFS), e testar o `dags/pipeline_loja.py` de verdade. Hoje ele só passou na checagem de sintaxe, porque o PC de casa não tem Docker nem WSL. Fazer no PC do trabalho.
+    - (b) README do projeto.
+    - (c) Módulo de aulas `aulas/m6b-projeto2.js`, gerado como o pg, com `modelo.js` + `gerar_projeto.js`.
+- [ ] P3:
+  - Feito: quizzes do site inteiro (304 perguntas: distratores plausíveis e a resposta certa em posições variadas) e exercícios rodáveis em pl e lk.
+  - Falta: exercícios rodáveis no módulo fe (Git, Linux, Docker, CI e Terraform simulados em Python). Hoje só o fe-11 tem.
+- [x] Total da página central: `mapa-python/total.json`, gerado por `node dev/total.mjs`, e o hub lendo o `total.json` de cada trilha.
+  - O commit do hub é **local** (não foi enviado). Ele só pode ir para o ar junto com o merge do mapa-python.
+- [ ] Nova avaliação.
+- [ ] Merge em main (nos três repositórios) e push.
+
+### Notas para a próxima sessão
+
+- O Git deste PC não tem identidade global. Os três repositórios têm `user.name` e `user.email` locais.
+- Python neste PC: use `py -3.14` (o comando `python` abre a Microsoft Store).
+- No Git Bash, rode `dev/foto.mjs` com `MSYS_NO_PATHCONV=1`. Sem isso, "#/planta" vira um caminho do Windows.

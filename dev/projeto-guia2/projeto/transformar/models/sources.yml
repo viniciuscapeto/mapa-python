@@ -1,0 +1,16 @@
+version: 2
+
+# A bronze não é uma tabela do banco: são arquivos Parquet, um diretório por dia de carga.
+# O DuckDB lê direto dos arquivos (pasta local ou s3://), e o nome da pasta vira a coluna data_carga.
+sources:
+  - name: bronze
+    config:
+      meta:
+        external_location: "read_parquet('{{ env_var('BRONZE_URI', '../dados/bronze') }}/{name}/*/*.parquet', hive_partitioning = true)"
+    tables:
+      - name: clientes
+        description: Cadastro de clientes como veio da API. Um cliente aparece de novo quando muda.
+      - name: pedidos
+        description: Pedidos como vieram da API, com os itens aninhados. Um pedido aparece de novo a cada mudança de status.
+      - name: produtos
+        description: Catálogo completo, copiado todo dia.

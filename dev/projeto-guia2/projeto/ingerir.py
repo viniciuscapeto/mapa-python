@@ -28,6 +28,9 @@ import api_loja
 BASE = Path(__file__).parent
 ENDPOINTS = ["clientes", "produtos", "pedidos"]
 DIAS_PRIMEIRA_CARGA = 30
+# Partição reservada para a carga inicial de clientes: o dia antes de a loja abrir,
+# que nenhuma carga diária vai sobrescrever.
+DIA_CARGA_INICIAL = api_loja.INICIO - timedelta(days=1)
 POR_PAGINA = 200
 log = logging.getLogger("ingestao")
 
@@ -123,6 +126,20 @@ def carregar_dia(fonte, fs, raiz, dia):
     return linhas
 
 
+def carga_inicial(fonte, fs, raiz, ate_dia):
+    """Primeira execução: traz o cadastro inteiro de clientes até o começo da janela incremental.
+
+    Sem isso, quem se cadastrou antes da primeira carga (e nunca mudou de dados) não chega
+    à bronze, e os pedidos dessas pessoas ficam sem cliente. Pedidos não precisam disso:
+    só interessam a partir da primeira carga (ou de um backfill).
+    """
+    ate = datetime(ate_dia.year, ate_dia.month, ate_dia.day, tzinfo=timezone.utc)
+    regs = [reg for pagina in paginas(fonte, "clientes", {"atualizado_ate": ate.isoformat()}) for reg in pagina]
+    n = gravar_particao(fs, raiz, "clientes", DIA_CARGA_INICIAL, regs)
+    log.info("carga inicial: %d cliente(s) cadastrados antes de %s", n, ate_dia)
+    return n
+
+
 # ---------- a marca d'água: o último dia carregado, guardada junto com a bronze ----------
 
 def ler_marca(fs, raiz):
@@ -150,6 +167,9 @@ def ingerir(ate=None, desde=None, fonte=None, destino=None):
     marca = ler_marca(fs, raiz)
     if desde is None:
         desde = marca + timedelta(days=1) if marca else ate - timedelta(days=DIAS_PRIMEIRA_CARGA)
+    desde = max(desde, api_loja.INICIO)  # antes disso a loja não existia (e a partição da carga inicial fica intacta)
+    if marca is None:
+        carga_inicial(fonte, fs, raiz, desde)
     dias = [desde + timedelta(days=n) for n in range((ate - desde).days)]
     if not dias:
         log.info("nada a carregar: marca d'água em %s", marca)

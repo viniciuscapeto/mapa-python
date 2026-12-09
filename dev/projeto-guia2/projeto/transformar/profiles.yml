@@ -1,0 +1,26 @@
+# Onde o dbt guarda o resultado. O dbt acha este arquivo porque você roda os comandos
+# de dentro da pasta transformar/ (ou com --profiles-dir transformar).
+loja:
+  target: local
+  outputs:
+    # Padrão: um arquivo DuckDB no seu PC, lendo a bronze da pasta dados/bronze.
+    local:
+      type: duckdb
+      path: "{{ env_var('DUCKDB_PATH', '../dados/loja.duckdb') }}"
+      threads: 4
+
+    # Com a bronze num bucket (MinIO no docker compose, ou S3 de verdade):
+    #   BRONZE_URI=s3://loja/bronze  e  dbt build --target s3
+    s3:
+      type: duckdb
+      path: "{{ env_var('DUCKDB_PATH', '../dados/loja.duckdb') }}"
+      threads: 4
+      extensions: [httpfs]
+      secrets:
+        - type: s3
+          key_id: "{{ env_var('AWS_ACCESS_KEY_ID', '') }}"
+          secret: "{{ env_var('AWS_SECRET_ACCESS_KEY', '') }}"
+          region: "{{ env_var('AWS_REGION', 'us-east-1') }}"
+          endpoint: "{{ env_var('S3_ENDPOINT_URL', '') | replace('http://', '') | replace('https://', '') }}"
+          use_ssl: "{{ 'false' if env_var('S3_ENDPOINT_URL', '').startswith('http://') else 'true' }}"
+          url_style: path

@@ -1,0 +1,5 @@
+pyarrow>=21
+duckdb>=1.4
+dbt-duckdb>=1.10
+requests>=2.32
+pytest>=8
