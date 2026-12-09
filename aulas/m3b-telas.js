@@ -543,7 +543,7 @@ if r.status_code == 429:
 r.raise_for_status()             # 4xx/5xx que não sabemos tratar: falha alto
 ~~~
 
->! Receba a função de esperar como parâmetro (‹dormir=time.sleep›), como na aula pl-6. Assim, o teste passa uma função que só anota o tempo, e não espera de verdade.
+> Receba a função de esperar como parâmetro (‹dormir=time.sleep›), como na aula pl-6. Assim, o teste passa uma função que só anota o tempo, e não espera de verdade.
 
 ## Validar e separar
 

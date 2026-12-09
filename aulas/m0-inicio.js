@@ -182,7 +182,7 @@ As posições começam em **0**: numa lista de 3 itens, a última é a ‹2›. 
 3. Se não entender a mensagem, **copie e pesquise** (ou pergunte ao Claude), colando o erro inteiro e o trecho do código.
 4. Corrija **uma coisa por vez** e rode de novo.
 
->💡 Use ‹print› para ver o que está acontecendo: ‹print("total agora:", total)› dentro do laço mostra se a conta está andando.
+> 💡 Use ‹print› para ver o que está acontecendo: ‹print("total agora:", total)› dentro do laço mostra se a conta está andando.
 `,
 ex:{mode:"py",
 enun:R`
@@ -326,7 +326,7 @@ for arq in sorted(pasta.glob("*.csv")):    # só os .csv
     print(arq.name, len(arq.read_text(encoding="utf-8").splitlines()), "linhas")
 ~~~
 
->💡 No script, ‹Path(__file__).parent› é a pasta do próprio script. ‹Path(__file__).parent / "dados"› funciona de onde quer que você rode.
+> 💡 No script, ‹Path(__file__).parent› é a pasta do próprio script. ‹Path(__file__).parent / "dados"› funciona de onde quer que você rode.
 `,
 ex:{mode:"py",
 enun:R`
