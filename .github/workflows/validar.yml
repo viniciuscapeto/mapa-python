@@ -160,9 +160,21 @@ jobs:
           fi
           cat s3.log
       - name: Pipeline e conferidor (passos 1 a 7) dentro do container
-        run: npx -y "$CLI" exec --workspace-folder "$PASTA" bash -c "python pipeline.py --desde 2026-11-01 && python conferir.py"
+        run: |
+          anota() { echo "::error title=$1::$(sed -e 's/%/%25/g' | tr -d '\r' | sed -e ':a;N;$!ba;s/\n/%0A/g')"; }
+          if ! npx -y "$CLI" exec --workspace-folder "$PASTA" bash -c "python pipeline.py --desde 2026-11-01 && python conferir.py" > pipe.log 2>&1; then
+            grep -v '^\s*$' pipe.log | cut -c1-400 | tail -45 | anota "pipeline no container"
+            exit 1
+          fi
+          tail -30 pipe.log
       - name: O DAG no Airflow do venv separado (airflow dags test)
-        run: npx -y "$CLI" exec --workspace-folder "$PASTA" bash -c 'bash .devcontainer/airflow.sh dags test pipeline_loja "$(date -u +%F)"'
+        run: |
+          anota() { echo "::error title=$1::$(sed -e 's/%/%25/g' | tr -d '\r' | sed -e ':a;N;$!ba;s/\n/%0A/g')"; }
+          if ! npx -y "$CLI" exec --workspace-folder "$PASTA" bash -c 'bash .devcontainer/airflow.sh dags test pipeline_loja "$(date -u +%F)"' > dag.log 2>&1; then
+            grep -v '^\s*$' dag.log | cut -c1-400 | tail -45 | anota "dags test no container"
+            exit 1
+          fi
+          tail -30 dag.log
 
   airflow-docker:
     # o caminho da aula p2-6 para quem tem Docker: o docker-compose.yaml oficial do Airflow 3, com os dois ajustes
