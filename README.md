@@ -9,7 +9,7 @@ Faz parte da página central de estudos: https://viniciuscapeto.github.io/
 | Seção (âncora) | O que é |
 |---|---|
 | `#mapa` | Mapa de metrô das bibliotecas: cada linha é uma área e cada estação uma biblioteca, com explicação e exemplo |
-| `#aulas` | 84 aulas em 9 módulos, com Python de verdade rodando no navegador, exercícios com correção automática, fixação e checklist "No seu PC" |
+| `#aulas` | 100 aulas em 16 módulos (de lógica do zero a nuvem e carreira), com Python de verdade rodando no navegador, exercícios com correção automática, fixação e checklist "No seu PC" |
 | `#qual` | "Qual biblioteca eu uso?": um guia de decisão |
 | `#fundamentos` | Python em 10 conceitos, traduzidos do SQL |
 | `#lab` | A mesma consulta em SQL, pandas e PySpark |
@@ -25,7 +25,10 @@ Faz parte da página central de estudos: https://viniciuscapeto.github.io/
 index.html            página inteira: estilos, mapa SVG, seções, roteiro, trilha (const PH), timer
 aulas/motor.js        motor das aulas: leitor, markdown, Pyodide num Web Worker, correção, progresso
 aulas/m0-inicio.js    módulos de aulas, cada um faz window.AULAS.push({...})
+aulas/m0b-logica.js   lógica de programação do zero (id lg)
 aulas/m1-python.js … m6-ferramentas.js
+total.json            totais (módulos, aulas, exercícios, minutos), lidos pela página central
+dev/total.mjs         gera o total.json
 dev/projeto-guia/     projeto de referência do módulo Projeto-guia e o gerador da aula m3c
 ```
 
@@ -63,7 +66,7 @@ Abra o `index.html` direto no navegador, ou sirva a pasta por HTTP (por exemplo 
 
 ## Publicar
 
-Basta dar push na `main`. O GitHub Pages serve a raiz do repositório.
+Depois de acrescentar ou remover aulas, rode `node dev/total.mjs` para atualizar o `total.json`. Depois, basta dar push na `main`. O GitHub Pages serve a raiz do repositório.
 
 ## Projeto-guia
 
