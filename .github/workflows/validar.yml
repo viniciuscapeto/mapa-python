@@ -1,0 +1,73 @@
+name: Validar
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  exercicios:
+    name: Exercícios, total.json e arquivos gerados
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      # mesmo Python do Pyodide 0.27.7, que o site usa
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: dev/requirements-exercicios.txt
+      - run: python -m pip install -r dev/requirements-exercicios.txt
+
+      - name: Solução de cada exercício passa e o código inicial falha
+        run: node dev/testar_exercicios.mjs
+        env:
+          PYTHON: python
+
+      - name: Aulas geradas dos projetos-guia estão em dia
+        run: |
+          node dev/projeto-guia/gerar_projeto.js dev/projeto-guia/modelo.js dev/projeto-guia/projeto aulas/m3c-projeto.js
+          node dev/projeto-guia/gerar_projeto.js dev/projeto-guia2/modelo.js dev/projeto-guia2/projeto aulas/m6b-projeto2.js
+          git diff --exit-code -- aulas/ || { echo "::error::Rode os geradores (dev/projeto-guia*/LEIA-ME.txt) e faça commit do resultado."; exit 1; }
+
+      - name: total.json está em dia
+        run: |
+          node dev/total.mjs
+          git diff --exit-code -- total.json || { echo "::error::Rode node dev/total.mjs e faça commit do total.json."; exit 1; }
+
+  projeto-guia-1:
+    name: Projeto-guia 1 (pandas)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: dev/projeto-guia/projeto
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: python -m pip install "pandas>=2.2" "pyarrow>=15" "pytest>=8"
+      - run: python pipeline.py
+      - run: python -m pytest -q
+
+  projeto-guia-2:
+    name: Projeto-guia 2 (dbt e DuckDB)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: dev/projeto-guia2/projeto
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: dev/projeto-guia2/projeto/requirements.txt
+      - run: python -m pip install -r requirements.txt
+      - run: python -m pytest -q
+      - run: python ingerir.py --desde 2026-06-01 --ate 2026-06-08
+      - name: dbt build
+        working-directory: dev/projeto-guia2/projeto/transformar
+        run: dbt build

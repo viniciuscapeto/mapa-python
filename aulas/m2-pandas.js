@@ -109,6 +109,7 @@ start:R`import pandas as pd
 df = pd.read_csv("bancos.csv")
 
 # crie df["tb"] e top2
+top2 = None
 
 print(top2)
 `,

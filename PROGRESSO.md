@@ -73,7 +73,7 @@ Eles estavam na pasta temporária do PC do trabalho. Se não estiverem disponív
 
 ## Status
 
-(atualizado a cada ponto de controle; última atualização: 09/12/2026)
+(atualizado a cada ponto de controle; última atualização: 09/12/2026, correção 1)
 
 - [x] W1: checagem de tipos validada em todos os módulos. O validador achou um erro de tipo real no bloco "generics" do ts-4, que foi corrigido. O FORMATO.md documenta `tipos`, `erroTS`, `semAny` e `dts`.
 - [x] W2: m14-legado.js, com 8 aulas e 8 labs.
@@ -107,7 +107,13 @@ Eles estavam na pasta temporária do PC do trabalho. Se não estiverem disponív
 
 Ordem combinada. Fazer uma de cada vez, com commit e push na `wip-melhorias` ao fim de cada uma, e marcar aqui.
 
-1. [ ] **Validadores no repositório e no CI.**
+1. [x] **Validadores no repositório e no CI.** (feito em 09/12)
+   - Mapa Python: `node dev/testar_exercicios.mjs [ids]`, que chama `dev/testar_exercicios.py`. Python pela variável `PYTHON`; as bibliotecas estão em `dev/requirements-exercicios.txt`. Resultado: 86 de 87 ok. O único que falha é o pl-9, com pandas 3 (veja a correção 6). O CI usa pandas 2.2.3 e Python 3.12, iguais ao Pyodide.
+   - pd-1: o start agora tem `top2 = None`. Antes ele dava NameError antes da verificação.
+   - CI do Mapa Python (`.github/workflows/validar.yml`): exercícios, geradores do pg/p2 sem diferença, `total.json` em dia, projeto-guia 1 (pipeline + pytest) e projeto-guia 2 (pytest, ingestão e `dbt build`).
+   - Planta Web: `dev/chrome.mjs` acha o Chrome no Windows e no Linux (com `--no-sandbox`). `validar`, `foto` e `depurar` usam esse arquivo.
+   - CI da Planta Web: `dev/validar.mjs`, `total.json` em dia e `conferir-next.mjs` contra o projeto montado por `dev/montar_fixture.js`.
+   - Saiu a pasta `dev/rascunho-ferramentas`. O `embaralhar_planta.js` virou `planta-web/dev/embaralhar_quizzes.js` (útil na correção 4).
    - Mapa Python: transformar `dev/rascunho-ferramentas/testar_ex.py` num `dev/testar_exercicios.mjs` (ou `.py`) oficial. Ele exporta todos os `ex` de `aulas/*.js` (com PRELUDE do `aulas/motor.js` + `prep`) e roda sol (deve passar) e start (deve falhar com AssertionError). Hoje o export é um `node -e` solto: ver o comando no histórico, ou refazer (window.AULAS, `a.prep ?? m.prep`).
    - Também conferir no CI: `node dev/total.mjs` sem diferença e o gerador do pg/p2 sem diferença.
    - Planta Web: `dev/validar.mjs` precisa de Chrome. No Actions, usar o Chrome que já vem no ubuntu-latest.
