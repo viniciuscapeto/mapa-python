@@ -73,7 +73,7 @@ Eles estavam na pasta temporária do PC do trabalho. Se não estiverem disponív
 
 ## Status
 
-(atualizado a cada ponto de controle; última atualização: 09/12/2026, correção 3)
+(atualizado a cada ponto de controle; última atualização: 09/12/2026, correção 5; a 4 está em validação)
 
 - [x] W1: checagem de tipos validada em todos os módulos. O validador achou um erro de tipo real no bloco "generics" do ts-4, que foi corrigido. O FORMATO.md documenta `tipos`, `erroTS`, `semAny` e `dts`.
 - [x] W2: m14-legado.js, com 8 aulas e 8 labs.
@@ -140,7 +140,11 @@ Ordem combinada. Fazer uma de cada vez, com commit e push na `wip-melhorias` ao 
 4. [ ] **Quizzes da Planta Web com 4 alternativas.**
    - Hoje são 339 perguntas com 3 opções (`{p,o,c,exp}`). Acrescentar uma 4ª opção plausível em cada uma.
    - Manter o `c` certo, rebalancear as posições depois e rodar o `dev/validar.mjs`.
-5. [ ] **Dividir o `index.html` do Mapa Python** (cerca de 2.100 linhas) em `css/` e `js/`, como a Planta Web.
+5. [x] **Dividir o `index.html` do Mapa Python** (feito em 09/12)
+   - `css/app.css` (413 linhas), `js/dados.js` (LINES, INFO e DEEP como `const` globais, 364 linhas) e `js/app.js` (o bloco `{ ... }` com o resto, 1.026 linhas). O `index.html` caiu de 2.095 para 295 linhas.
+   - Ordem: `dados.js`, `app.js`, as aulas e o `motor.js`, a mesma ordem de antes. O `dev/total.mjs` continua lendo as tags das aulas, e o `total.json` não mudou.
+   - Conferido: screenshots de #carreira e #lab idênticas byte a byte às de antes, o celular a 390px, e a página sem erros no console, com mapa, aulas, guia, conceitos, quiz e glossário montados. O README do mapa-python foi atualizado (estrutura e #revisar).
+   - Texto original do plano: (cerca de 2.100 linhas) em `css/` e `js/`, como a Planta Web.
    - Sem build: tags `<link>` e `<script>` simples.
    - O `dev/total.mjs` lê as tags `<script src="aulas/...">` do `index.html`. Manter isso funcionando.
    - Depois conferir com screenshots (`planta-web/dev/foto.mjs` com BASE=index do mapa) e com o testador.

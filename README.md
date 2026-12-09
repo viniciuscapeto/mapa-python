@@ -10,6 +10,7 @@ Faz parte da página central de estudos: https://viniciuscapeto.github.io/
 |---|---|
 | `#mapa` | Mapa de metrô das bibliotecas: cada linha é uma área e cada estação uma biblioteca, com explicação e exemplo |
 | `#aulas` | 108 aulas em 17 módulos (de lógica do zero a nuvem, carreira e dois projetos-guia), com Python de verdade rodando no navegador, exercícios com correção automática, fixação e checklist "No seu PC" |
+| `#revisar` | Revisão espaçada: perguntas e exercícios que você errou voltam em 1, 3, 7 e 14 dias |
 | `#qual` | "Qual biblioteca eu uso?": um guia de decisão |
 | `#fundamentos` | Python em 10 conceitos, traduzidos do SQL |
 | `#lab` | A mesma consulta em SQL, pandas e PySpark |
@@ -22,13 +23,18 @@ Faz parte da página central de estudos: https://viniciuscapeto.github.io/
 ## Estrutura
 
 ```
-index.html            página inteira: estilos, mapa SVG, seções, roteiro, trilha (const PH), timer
+index.html            as seções da página (HTML), sem build: só tags <link> e <script>
+css/app.css           estilos
+js/dados.js           dados do mapa: linhas, estações e o conteúdo de cada uma (LINES, INFO, DEEP)
+js/app.js             mapa SVG, laboratório, roteiro, trilha (const PH), timer, quiz e glossário
 aulas/motor.js        motor das aulas: leitor, markdown, Pyodide num Web Worker, correção, progresso
 aulas/m0-inicio.js    módulos de aulas, cada um faz window.AULAS.push({...})
 aulas/m0b-logica.js   lógica de programação do zero (id lg)
 aulas/m1-python.js … m6-ferramentas.js
 total.json            totais (módulos, aulas, exercícios, minutos), lidos pela página central
 dev/total.mjs         gera o total.json
+dev/testar_exercicios.mjs  confere cada exercício com o Python de verdade (sol passa, start falha)
+.github/workflows/    CI: exercícios, arquivos gerados, projetos-guia e o DAG no Airflow
 dev/projeto-guia/     projeto de referência do módulo Projeto-guia e o gerador da aula m3c
 dev/projeto-guia2/    projeto de referência do Projeto-guia 2 (API, ingestão, dbt, Airflow, CI); gera aulas/m6b-projeto2.js
 ```
