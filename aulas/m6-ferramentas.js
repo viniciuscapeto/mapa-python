@@ -1055,6 +1055,76 @@ Arquivos chegam num bucket → uma função ou job lê, converte para Parquet e 
 
 > Certificações que valem para a transição: **AWS Certified Data Engineer – Associate**, **Microsoft DP-700 (Fabric Data Engineer)** ou **Databricks Data Engineer Associate**. Estude para ela depois do projeto, não no lugar dele.
 `,
+ex:{mode:"py",
+enun:R`
+Antes de subir o "primeiro projeto", o time faz uma revisão dos **quatro fundamentos**. Cada recurso é um dicionário com ‹nome›, ‹tipo› (‹"bucket"›, ‹"banco"›, ‹"papel"›, ‹"funcao"› ou ‹"alerta_orcamento"›) e ‹tags›. Conforme o tipo, ele tem mais um campo: ‹publico› (bucket), ‹subrede› (banco, ‹"publica"› ou ‹"privada"›) ou ‹acoes› (papel, lista como ‹["s3:GetObject"]›).
+
+Escreva ‹revisar_projeto(recursos)›, que devolve a **lista de problemas**, recurso por recurso, na ordem da lista:
+
+- bucket com ‹publico› verdadeiro: ‹"NOME: bucket público"›;
+- banco com ‹subrede == "publica"›: ‹"NOME: banco em sub-rede pública"›;
+- papel com alguma ação ‹"*"› ou terminada em ‹":*"› (como ‹"s3:*"›): ‹"NOME: permissão ampla demais (*)"›;
+- qualquer recurso (menos o alerta de orçamento) sem a tag ‹"projeto"›: ‹"NOME: sem tag projeto"›. Essa vem depois do problema do próprio tipo.
+
+No fim da lista, se não houver nenhum recurso do tipo ‹"alerta_orcamento"›, acrescente ‹"sem alerta de orçamento"›. Guarde o resultado para ‹PROJETO› em ‹problemas›.
+`,
+start:R`PROJETO = [
+    {"nome": "lake-loja", "tipo": "bucket", "publico": True, "tags": {"projeto": "loja"}},
+    {"nome": "pg-vendas", "tipo": "banco", "subrede": "publica", "tags": {}},
+    {"nome": "papel-bi", "tipo": "papel", "acoes": ["s3:GetObject", "s3:ListBucket"], "tags": {"projeto": "loja"}},
+    {"nome": "papel-etl", "tipo": "papel", "acoes": ["s3:*"], "tags": {"projeto": "loja"}},
+    {"nome": "converte-parquet", "tipo": "funcao", "tags": {"dono": "ana"}},
+]
+
+def revisar_projeto(recursos):
+    problemas = []
+    # TODO: um if para cada regra, recurso por recurso
+    return problemas
+
+problemas = revisar_projeto(PROJETO)
+for p in problemas:
+    print("-", p)
+`,
+check:R`esp = ["lake-loja: bucket público", "pg-vendas: banco em sub-rede pública", "pg-vendas: sem tag projeto",
+       "papel-etl: permissão ampla demais (*)", "converte-parquet: sem tag projeto", "sem alerta de orçamento"]
+assert isinstance(problemas, list), "revisar_projeto deve devolver uma lista de textos."
+for e in esp:
+    assert e in problemas, f"Faltou apontar: {e!r}."
+assert problemas == esp, f"Os problemas estão certos, mas fora de ordem ou com algum a mais.\nEsperava: {esp}\nVeio:     {problemas}"
+ok = [{"nome": "b", "tipo": "bucket", "publico": False, "tags": {"projeto": "x"}}, {"nome": "orc", "tipo": "alerta_orcamento", "tags": {}}]
+assert revisar_projeto(ok) == [], f"Bucket privado com tag + alerta de orçamento: nenhum problema (o alerta não precisa de tag). Veio {revisar_projeto(ok)}."
+adm = [{"nome": "adm", "tipo": "papel", "acoes": ["*"], "tags": {"projeto": "x"}}]
+assert revisar_projeto(adm) == ["adm: permissão ampla demais (*)", "sem alerta de orçamento"], f"A ação '*' sozinha também é ampla demais. Veio {revisar_projeto(adm)}."
+`,
+sol:R`PROJETO = [
+    {"nome": "lake-loja", "tipo": "bucket", "publico": True, "tags": {"projeto": "loja"}},
+    {"nome": "pg-vendas", "tipo": "banco", "subrede": "publica", "tags": {}},
+    {"nome": "papel-bi", "tipo": "papel", "acoes": ["s3:GetObject", "s3:ListBucket"], "tags": {"projeto": "loja"}},
+    {"nome": "papel-etl", "tipo": "papel", "acoes": ["s3:*"], "tags": {"projeto": "loja"}},
+    {"nome": "converte-parquet", "tipo": "funcao", "tags": {"dono": "ana"}},
+]
+
+def revisar_projeto(recursos):
+    problemas = []
+    for r in recursos:
+        nome, tipo = r["nome"], r["tipo"]
+        if tipo == "bucket" and r.get("publico"):
+            problemas.append(f"{nome}: bucket público")
+        if tipo == "banco" and r.get("subrede") == "publica":
+            problemas.append(f"{nome}: banco em sub-rede pública")
+        if tipo == "papel" and any(a == "*" or a.endswith(":*") for a in r.get("acoes", [])):
+            problemas.append(f"{nome}: permissão ampla demais (*)")
+        if tipo != "alerta_orcamento" and "projeto" not in r.get("tags", {}):
+            problemas.append(f"{nome}: sem tag projeto")
+    if not any(r["tipo"] == "alerta_orcamento" for r in recursos):
+        problemas.append("sem alerta de orçamento")
+    return problemas
+
+problemas = revisar_projeto(PROJETO)
+for p in problemas:
+    print("-", p)
+`,
+dica:R`Percorra com ‹for r in recursos:› e use ‹r.get(...)›, porque nem todo recurso tem todos os campos. Para as ações: ‹any(a == "*" or a.endswith(":*") for a in r.get("acoes", []))›. O alerta de orçamento é conferido uma vez só, depois do ‹for›: ‹if not any(r["tipo"] == "alerta_orcamento" for r in recursos)›.`},
 faca:[
 "Criar uma conta na nuvem escolhida e configurar um alerta de orçamento (ex.: US$ 5)",
 "Criar um bucket/container, subir um arquivo Parquet e consultar com Athena ou Synapse serverless",
@@ -1675,6 +1745,92 @@ Quase sempre tem três partes:
 
 > Na transição, o seu diferencial é contar casos reais: "quando o backup falhava de madrugada, eu…". Engenharia de dados é, no fundo, confiabilidade de dados, e isso você faz há anos.
 `,
+ex:{mode:"py",
+enun:R`
+Duas ferramentas para revisar o portfólio antes de mandar o link:
+
+1. ‹faltando_no_readme(md)›: devolve as seções de ‹SECOES› que **faltam** no README, na ordem de ‹SECOES›. Uma seção conta só se aparecer num **título** do Markdown (linha que começa com ‹#›), ignorando maiúsculas. Um título com outras palavras também vale (‹### DECISÕES técnicas›). A palavra solta num parágrafo **não** conta.
+2. ‹linha_forte(linha)›: ‹True› se a linha do currículo tem **algum número** e **não** começa com "Responsável por" (ignorando maiúsculas): resultado medido, não tarefa.
+
+Depois guarde ‹faltam = faltando_no_readme(README)› e ‹fortes›, as linhas de ‹CURRICULO› que passam em ‹linha_forte›, na ordem.
+`,
+start:R`SECOES = ["problema", "arquitetura", "como rodar", "decisões", "resultado"]
+
+README = """# Monitor de bancos
+## O problema
+Monitorar o tamanho e os backups de 40 bancos SQL Server e Oracle.
+## Arquitetura
+Coleta em Python -> bronze (Parquet) -> prata -> ouro (DuckDB) -> painel.
+## Como rodar
+docker compose up
+Resultado: em breve.
+"""
+
+CURRICULO = [
+    "Responsável por 40 bancos SQL Server",
+    "Automatizei a coleta de 40 bancos com Python, eliminando 5 h/semana de trabalho manual",
+    "Melhorei o desempenho das consultas",
+    "Reduzi o tempo de restore de 4 h para 40 min com backups testados toda semana",
+]
+
+def faltando_no_readme(md):
+    # TODO: pegue só as linhas de título e procure cada seção nelas
+    return []
+
+def linha_forte(linha):
+    # TODO
+    return True
+
+faltam = faltando_no_readme(README)
+fortes = [l for l in CURRICULO if linha_forte(l)]
+print("faltam:", faltam)
+print("fortes:", fortes)
+`,
+check:R`r = faltando_no_readme(README)
+assert r == ["decisões", "resultado"], f"No README de exemplo faltam 'decisões' e 'resultado' (a palavra Resultado aparece, mas num parágrafo, não num título). Veio {r}."
+completo = "# X\n## Problema\n## A arquitetura\n## Como rodar\n### DECISÕES técnicas\n## Resultado\n"
+r = faltando_no_readme(completo)
+assert r == [], f"Ignore maiúsculas e aceite títulos com outras palavras ('### DECISÕES técnicas'). Faltando, segundo o seu código: {r}."
+assert faltando_no_readme("") == SECOES, "Num README vazio faltam as 5 seções, na ordem de SECOES."
+assert linha_forte("Automatizei 3 relatórios mensais") is True, "Uma linha com número e sem 'Responsável por' é forte (devolva True)."
+assert linha_forte("Melhorei o desempenho das consultas") is False, "Sem número, não há resultado medido (devolva False)."
+assert linha_forte("responsável por 40 bancos") is False, "'Responsável por' descreve tarefa, não resultado. Ignore maiúsculas."
+assert faltam == ["decisões", "resultado"], "Guarde faltam = faltando_no_readme(README)."
+assert fortes == [CURRICULO[1], CURRICULO[3]], f"As linhas fortes são a 2ª e a 4ª do CURRICULO; veio {fortes}."
+`,
+sol:R`SECOES = ["problema", "arquitetura", "como rodar", "decisões", "resultado"]
+
+README = """# Monitor de bancos
+## O problema
+Monitorar o tamanho e os backups de 40 bancos SQL Server e Oracle.
+## Arquitetura
+Coleta em Python -> bronze (Parquet) -> prata -> ouro (DuckDB) -> painel.
+## Como rodar
+docker compose up
+Resultado: em breve.
+"""
+
+CURRICULO = [
+    "Responsável por 40 bancos SQL Server",
+    "Automatizei a coleta de 40 bancos com Python, eliminando 5 h/semana de trabalho manual",
+    "Melhorei o desempenho das consultas",
+    "Reduzi o tempo de restore de 4 h para 40 min com backups testados toda semana",
+]
+
+def faltando_no_readme(md):
+    titulos = [l.lower() for l in md.splitlines() if l.startswith("#")]
+    return [s for s in SECOES if not any(s in t for t in titulos)]
+
+def linha_forte(linha):
+    tem_numero = any(c.isdigit() for c in linha)
+    return tem_numero and not linha.lower().startswith("responsável por")
+
+faltam = faltando_no_readme(README)
+fortes = [l for l in CURRICULO if linha_forte(l)]
+print("faltam:", faltam)
+print("fortes:", fortes)
+`,
+dica:R`Títulos: ‹[l.lower() for l in md.splitlines() if l.startswith("#")]›. Depois, para cada seção ‹s›, ela falta se ‹not any(s in t for t in titulos)›. Número na linha: ‹any(c.isdigit() for c in linha)›; e ‹linha.lower().startswith("responsável por")›.`},
 faca:[
 "Escrever o README do Projeto 1 seguindo os 5 pontos acima, com um diagrama",
 "Reescrever três linhas do currículo no formato ação + ferramenta + resultado com número",
