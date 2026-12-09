@@ -73,7 +73,7 @@ Eles estavam na pasta temporária do PC do trabalho. Se não estiverem disponív
 
 ## Status
 
-(atualizado a cada ponto de controle; última atualização: 09/12/2026, correção 2)
+(atualizado a cada ponto de controle; última atualização: 09/12/2026, correção 3)
 
 - [x] W1: checagem de tipos validada em todos os módulos. O validador achou um erro de tipo real no bloco "generics" do ts-4, que foi corrigido. O FORMATO.md documenta `tipos`, `erroTS`, `semAny` e `dts`.
 - [x] W2: m14-legado.js, com 8 aulas e 8 labs.
@@ -129,7 +129,12 @@ Ordem combinada. Fazer uma de cada vez, com commit e push na `wip-melhorias` ao 
    - Pensar em `dev/projeto-guia2/projeto/.devcontainer/` com docker-in-docker ou com um compose (Airflow 3 standalone + MinIO).
    - Explicar na aula p2-6 e no desafio 1 da p2-7.
    - Neste PC não tem Docker. Validar só a sintaxe e deixar o teste real para o PC do trabalho.
-3. [ ] **Revisão espaçada:** uma tela "Revisar o que errei" nos dois sites, juntando as perguntas erradas dos quizzes e os exercícios/labs que falharam, guardada no localStorage.
+3. [x] **Revisão espaçada:** (feito em 09/12)
+   - Mapa Python: chave `mapa-python-revisao` em `aulas/motor.js`, com o botão "↻ Revisar o que errei" no topo das Aulas e a tela `#revisar`. Entram as perguntas de fixação erradas e os exercícios que falharam na verificação (falha de carregamento do Python não conta).
+   - Planta Web: `PW.Rev` em `js/lab.js` (chave `planta-web-revisao`), a rota `#/revisar` com "Revisar (N)" no menu, um botão no índice de Aulas e `#/aula/<id>?lab=1` para "Refazer do zero".
+   - Regra: errou, volta em 1 dia (n=0). Acertou quando já venceu, volta em 3, 7 e 14 dias e depois sai da lista. Acertar antes de vencer não conta.
+   - Testado no Chrome headless, com localStorage simulado, nos dois sites. `dev/validar.mjs` deu "Tudo certo.".
+   - Texto original do plano: uma tela "Revisar o que errei" nos dois sites, juntando as perguntas erradas dos quizzes e os exercícios/labs que falharam, guardada no localStorage.
    - Não mexer nas chaves de progresso que já existem.
    - Repetir em 1, 3, 7 e 14 dias.
 4. [ ] **Quizzes da Planta Web com 4 alternativas.**

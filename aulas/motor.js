@@ -9,6 +9,12 @@ const AK="mapa-python-aulas";
 let S;try{S=JSON.parse(localStorage.getItem(AK))||{}}catch(_){S={}}
 for(const k of ["done","ok","code","quiz","faca"])if(!S[k]||typeof S[k]!=="object")S[k]={};
 const saveS=()=>{try{localStorage.setItem(AK,JSON.stringify(S))}catch(_){}};
+/* revisão espaçada (chave própria; não mexe no progresso): o que você errou volta em 1 dia;
+   acertando na revisão, volta em 3, 7 e 14 dias e depois sai da lista. Errou de novo? Volta para 1 dia. */
+const RK="mapa-python-revisao",GAP=[1,3,7,14];
+let RV;try{RV=JSON.parse(localStorage.getItem(RK))||{}}catch(_){RV={}}
+if(typeof RV!=="object"||Array.isArray(RV))RV={};
+const saveR=()=>{try{localStorage.setItem(RK,JSON.stringify(RV))}catch(_){}};
 
 const ALL=MODS.flatMap((m,mi)=>m.aulas.map((a,ai)=>Object.assign(a,{m,mi,ai})));
 const BY=Object.fromEntries(ALL.map(a=>[a.id,a]));
@@ -256,6 +262,52 @@ function open(id,scroll,keepHash){
 const short=t=>t.length>34?t.slice(0,32)+"…":t;
 const expl=(q,pk)=>`<div class="qexp" style="--c:var(--${pk===q[2]?"green":"red"})"><b>${pk===q[2]?"Certo!":"Não foi dessa vez."}</b> ${inl(q[3])}</div>`;
 
+/* ---------- revisão espaçada ---------- */
+const dia=(n=0)=>{const d=new Date();d.setDate(d.getDate()+n);return d.toLocaleDateString("sv")};
+const ddmm=d=>d.slice(8,10)+"/"+d.slice(5,7);
+function itemRev(k){
+  const [tipo,id,qi]=k.split("|"),a=BY[id];if(!a)return null;
+  if(tipo==="q")return a.q&&a.q[+qi]?{k,tipo,a,qi:+qi,q:a.q[+qi]}:null;
+  return tipo==="ex"&&a.ex?{k,tipo,a}:null;
+}
+const itensRev=()=>Object.keys(RV).map(itemRev).filter(Boolean);
+function errou(k){RV[k]={n:0,d:dia(GAP[0])};saveR();renderRev()}
+function acertou(k){
+  const r=RV[k];if(!r||r.d>dia())return; /* só conta quando a revisão já venceu */
+  if(r.n>=GAP.length-1)delete RV[k];else RV[k]={n:r.n+1,d:dia(GAP[r.n+1])};
+  saveR();renderRev();
+}
+function renderRev(){
+  const b=$("arev");if(!b)return;
+  const it=itensRev(),hoje=it.filter(x=>RV[x.k].d<=dia()).length;
+  b.hidden=!it.length;
+  b.classList.toggle("run",hoje>0);
+  b.textContent=hoje?`↻ Revisar o que errei (${hoje} para hoje)`:`↻ Revisão: nada para hoje (próxima ${ddmm(it.map(x=>RV[x.k].d).sort()[0]||dia())})`;
+}
+function openRev(scroll){
+  cur=null;BLK=[];
+  const it=itensRev(),hoje=dia(),vence=it.filter(x=>RV[x.k].d<=hoje);
+  const qs=vence.filter(x=>x.tipo==="q"),exs=vence.filter(x=>x.tipo==="ex");
+  let h=`<div class="ahead" style="--c:var(--blue)"><span class="tag">Revisão espaçada</span><h3>Revisar o que errei</h3><p class="atr" style="max-width:70ch">Cada pergunta de fixação que você errou e cada exercício que não passou na verificação voltam aqui <b>1 dia</b> depois. Acertou na revisão? Ele volta em <b>3</b>, <b>7</b> e <b>14 dias</b> e então sai da lista. Errou de novo, volta para 1 dia. Lembrar depois de um intervalo é o que fixa.</p></div>`;
+  if(!vence.length)h+=`<p class="none">Nada para revisar hoje.${it.length?"":" Quando errar uma pergunta ou um exercício, ele aparece aqui."}</p>`;
+  if(qs.length){
+    h+=`<div class="aq"><h4><span class="abadge">Perguntas para hoje</span> <small class="note">${qs.length}</small></h4>${qs.map((x,i)=>{
+      const ord=x.q[1].map((_,j)=>j).sort(()=>Math.random()-.5);
+      return `<div class="aqq" data-k="${esc(x.k)}"><p class="note" style="margin:0 0 4px">da aula <a href="#aula-${x.a.id}">${esc(x.a.t)}</a></p><p><b>${i+1}.</b> ${inl(x.q[0])}</p><div class="opts">${ord.map(j=>`<button class="opt ropt" data-o="${j}">${inl(x.q[1][j])}</button>`).join("")}</div></div>`;
+    }).join("")}</div>`;
+  }
+  if(exs.length){
+    h+=`<div class="aex"><h4><span class="abadge">Exercícios para refazer</span></h4><p class="note" style="margin:0 0 8px">Abra e resolva do zero, sem olhar a solução. Quando a verificação passar, a revisão conta.</p><div class="afaca">${exs.map(x=>`<div style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap"><span>${esc(x.a.t)} <small class="note">· ${esc(x.a.m.t)}</small></span><button class="btn run" data-rex="${x.a.id}">Refazer do zero</button></div>`).join("")}</div></div>`;
+  }
+  const fut={};for(const x of it){const d=RV[x.k].d;if(d>hoje)fut[d]=(fut[d]||0)+1}
+  const ds=Object.keys(fut).sort();
+  if(ds.length)h+=`<p class="note">Próximas revisões: ${ds.slice(0,8).map(d=>`${ddmm(d)} (${fut[d]})`).join(" · ")}${ds.length>8?" …":""}</p>`;
+  const box=$("aula");box.innerHTML=h;box.style.setProperty("--c","var(--blue)");
+  renderSide();
+  if(location.hash!=="#revisar")history.replaceState(null,"","#revisar");
+  if(scroll)box.scrollIntoView({block:"start"});
+}
+
 /* ---------- execução ---------- */
 function partsFor(a,userCode,lang,check){
   const prep=prepOf(a);
@@ -292,17 +344,19 @@ async function runEx(check){
   if(d.ok){
     out.textContent=d.out||"(rodou sem imprimir nada)";
     if(check){
-      const first=!S.ok[a.id];S.ok[a.id]=1;saveS();
+      const first=!S.ok[a.id];S.ok[a.id]=1;saveS();acertou("ex|"+a.id);
       setMsg(res,"✓ Correto! "+(a.ex.parabens||"Exercício resolvido."),"good");
       if(first&&!document.querySelector("#aex .aok"))$("aex").querySelector("h4").insertAdjacentHTML("beforeend",`<span class="aok">✓ resolvido</span>`);
       if(first){topicToast(evalTopics(a));M.refreshLinks()}
     }
   }else if(d.stage==="check"){
+    if(check)errou("ex|"+a.id);
     out.textContent=d.out||"(rodou sem imprimir nada)";
     setMsg(res,cleanErr(d),"bad");
   }else{
     out.textContent=(d.out?d.out+"\n\n":"")+cleanErr(d,a.ex.mode==="sql");out.classList.add("err");
     if(check)setMsg(res,"✗ O código deu erro antes de chegar na verificação. Leia a última linha do erro acima.","bad");
+    if(check&&d.stage!=="boot"&&!/^Tempo esgotado|^Demorou/.test(d.err||""))errou("ex|"+a.id);
   }
 }
 
@@ -316,11 +370,24 @@ box.addEventListener("click",e=>{
     try{navigator.clipboard.writeText(txt).then(ok,()=>{t.textContent="Selecione e copie"})}catch(_){t.textContent="Selecione e copie"}
     return;
   }
+  if(t.classList.contains("ropt")&&!t.disabled){
+    const qd=t.closest(".aqq"),x=itemRev(qd.dataset.k),pk=+t.dataset.o;if(!x)return;
+    qd.querySelectorAll(".opt").forEach(b=>{b.disabled=true;const o=+b.dataset.o;if(o===x.q[2])b.classList.add("ok");else if(o===pk)b.classList.add("bad")});
+    qd.insertAdjacentHTML("beforeend",expl(x.q,pk));
+    if(pk===x.q[2])acertou(x.k);else errou(x.k);
+    return;
+  }
+  if(t.dataset.rex!==undefined){
+    const a=BY[t.dataset.rex];open(a.id,false);$("aed").value=a.ex.start;$("aout").hidden=true;
+    $("aex").scrollIntoView({block:"start"});return;
+  }
   if(t.classList.contains("opt")&&!t.disabled){
     const qd=t.closest(".aqq"),qi=+qd.dataset.q,q=cur.q[qi],pk=+t.dataset.o;
     (S.quiz[cur.id]=S.quiz[cur.id]||{})[qi]=pk;saveS();
     qd.querySelectorAll(".opt").forEach((b,i)=>{b.disabled=true;if(i===q[2])b.classList.add("ok");else if(i===pk)b.classList.add("bad")});
-    qd.insertAdjacentHTML("beforeend",expl(q,pk));return;
+    qd.insertAdjacentHTML("beforeend",expl(q,pk));
+    if(pk!==q[2])errou(`q|${cur.id}|${qi}`);
+    return;
   }
   switch(t.id){
     case "arun":runEx(false);break;
@@ -400,7 +467,11 @@ document.addEventListener("click",e=>{
   const l=e.target.closest("#amods [data-a]");if(l){open(l.dataset.a,true)}
 });
 $("acont").addEventListener("click",()=>{const nx=nextUndone();if(nx)open(nx.id,true)});
-window.addEventListener("hashchange",()=>{const m=location.hash.match(/^#aula-(.+)$/);if(m&&BY[m[1]]&&(!cur||cur.id!==m[1]))open(m[1],true)});
+$("arev").addEventListener("click",()=>openRev(true));
+window.addEventListener("hashchange",()=>{
+  if(location.hash==="#revisar"){if(cur)openRev(true);return}
+  const m=location.hash.match(/^#aula-(.+)$/);if(m&&BY[m[1]]&&(!cur||cur.id!==m[1]))open(m[1],true);
+});
 
 /* links para as aulas a partir do mapa e da trilha */
 window.AULAS_API={
@@ -414,5 +485,7 @@ if($("naulas"))$("naulas").textContent=ALL.length;
 
 const hm=location.hash.match(/^#aula-(.+)$/);
 const first=(hm&&BY[hm[1]]?hm[1]:null)||(S.last&&BY[S.last]?S.last:null)||ALL[0]&&ALL[0].id;
-if(first){open(first,false,!hm);if(hm)setTimeout(()=>$("aula").scrollIntoView(),0)}
+renderRev();
+if(location.hash==="#revisar"){openRev(false);setTimeout(()=>$("aula").scrollIntoView(),0)}
+else if(first){open(first,false,!hm);if(hm)setTimeout(()=>$("aula").scrollIntoView(),0)}
 })();
