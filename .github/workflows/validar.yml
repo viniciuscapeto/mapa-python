@@ -118,7 +118,15 @@ jobs:
         with:
           node-version: 22
       - name: Sobe o devcontainer como o Codespaces (roda o preparar.sh)
-        run: npx -y "$CLI" up --workspace-folder "$PASTA"
+        # se falhar, o fim da saída vira uma anotação (o log do job só se lê com login)
+        run: |
+          anota() { echo "::error title=$1::$(sed -e 's/%/%25/g' | tr -d '\r' | sed -e ':a;N;$!ba;s/\n/%0A/g')"; }
+          if ! npx -y "$CLI" up --workspace-folder "$PASTA" > up.log 2>&1; then
+            grep -v '^\s*$' up.log | cut -c1-250 | tail -45 | anota "devcontainer up"
+            docker ps -a --format '{{.Names}} {{.Image}} {{.Status}}' | anota containers || true
+            exit 1
+          fi
+          tail -5 up.log
       - name: O MinIO responde de dentro do container
         run: npx -y "$CLI" exec --workspace-folder "$PASTA" python -c "import urllib.request as u; print('MinIO:', u.urlopen('http://minio:9000/minio/health/live').status)"
       - name: Pipeline e conferidor (passos 1 a 7) dentro do container
