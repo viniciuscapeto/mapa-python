@@ -100,17 +100,17 @@ jobs:
         run: |
           bash .devcontainer/airflow.sh dags list-import-errors -o plain | tee erros.txt
           ! grep -q pipeline_loja erros.txt
-      - name: Uma execução do DAG (carrega 2026-06-02 e roda o dbt build)
+      - name: Uma execução do DAG (carrega 2026-12-02 e roda o dbt build)
         run: |
           set -o pipefail
-          bash .devcontainer/airflow.sh dags test pipeline_loja 2026-06-03 2>&1 | tee dagtest.log
+          bash .devcontainer/airflow.sh dags test pipeline_loja 2026-12-03 2>&1 | tee dagtest.log
       - name: A ouro tem dados do dia
         run: |
           python - <<'PY'
           import duckdb
           with duckdb.connect("dados/loja.duckdb", read_only=True) as cn:
-              n = cn.execute("select count(*) from ouro.vendas_diarias where dia = date '2026-06-02'").fetchone()[0]
-          print("linhas em ouro.vendas_diarias no dia 2026-06-02:", n)
+              n = cn.execute("select count(*) from ouro.vendas_diarias where dia = date '2026-12-02'").fetchone()[0]
+          print("linhas em ouro.vendas_diarias no dia 2026-12-02:", n)
           assert n > 0
           PY
       - name: Diagnóstico (só quando algo falha)
