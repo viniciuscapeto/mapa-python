@@ -66,6 +66,8 @@ else {
 }
 
 const dorme = ms => new Promise(r => setTimeout(r, ms));
+// no GitHub Actions, as falhas viram anotações (dá para lê-las pela API sem abrir os logs)
+const anota = (titulo, texto) => { if (process.env.GITHUB_ACTIONS) console.log(`::error title=${titulo}::${String(texto).replace(/%/g, "%25").replace(/\r?\n/g, "%0A")}`); };
 const porta = 9300 + Math.floor(Math.random() * 600);
 const perfil = mkdtempSync(join(tmpdir(), PREFIXO));
 const ch = spawn(CHROME, [...(process.platform === "linux" ? ["--no-sandbox"] : []), `--remote-debugging-port=${porta}`, "--headless=new",
@@ -76,11 +78,11 @@ const sair = code => { servidor?.close(); process.exit(code); };
 for (const s of ["SIGINT", "SIGTERM"]) process.on(s, () => sair(130));
 
 let alvo;
-for (let i = 0; i < 60 && !alvo; i++) {
+for (let i = 0; i < 180 && !alvo; i++) {  // até 45 s: no runner do CI, a 1ª partida do Chrome pode demorar
   await dorme(250);
   try { alvo = (await (await fetch(`http://127.0.0.1:${porta}/json/list`)).json()).find(t => t.type === "page"); } catch {}
 }
-if (!alvo) { console.error("O Chrome não abriu."); sair(2); }
+if (!alvo) { console.error("O Chrome não abriu."); anota("Chrome", `não abriu em 45 s (${CHROME})`); sair(2); }
 const ws = new WebSocket(alvo.webSocketDebuggerUrl);
 await new Promise(r => ws.addEventListener("open", r, { once: true }));
 let seq = 0; const pend = new Map(); const erros = [];
@@ -99,7 +101,7 @@ for (let i = 0; i < 40 && !(await avalia("!!(window.AULAS && document.getElement
 
 const lista = await avalia(`window.AULAS.flatMap(m => m.aulas.filter(a => a.ex).map(a => ({ id: a.id, t: a.t, sol: a.ex.sol, start: a.ex.start, sql: a.ex.mode === 'sql' })))`);
 const alvos = filtro.length ? lista.filter(e => filtro.includes(e.id)) : lista;
-if (!alvos.length) { console.error("Nenhum exercício encontrado."); sair(1); }
+if (!alvos.length) { console.error("Nenhum exercício encontrado."); anota("Página", "nenhum exercício encontrado em " + base); sair(1); }
 console.log(`${porArquivo ? "file://" : "HTTP"} · ${alvos.length} exercício(s) · ${base}`);
 
 // verifica um código na aula aberta e devolve {ok, msg, saida}
@@ -124,7 +126,7 @@ async function verificar(id, titulo, codigo) {
   return { ok: false, antes: true, msg: "sem resposta em 3 min", saida: "" };
 }
 
-let falhas = 0;
+let falhas = 0; const resumo = [];
 const inicio = Date.now();
 for (const e of alvos) {
   const t0 = Date.now();
@@ -136,10 +138,11 @@ for (const e of alvos) {
   // no SQL, o código inicial costuma ter "SELECT ...": erro de sintaxe é esperado (igual ao dev/testar_exercicios.py)
   else if (i.antes && !(e.sql && i.saida.includes("Erro no SQL"))) problemas.push(`o código inicial deu erro antes da verificação: ${i.saida.split("\n").slice(-3).join(" | ")}`);
   const seg = ((Date.now() - t0) / 1000).toFixed(1);
-  if (problemas.length) { falhas++; console.log(`  ✘ ${e.id} (${seg}s)`); problemas.forEach(p => console.log("     - " + p.replace(/\n/g, "\n       "))); }
+  if (problemas.length) { resumo.push(`${e.id}: ${problemas.join(" / ").slice(0, 400)}`); falhas++; console.log(`  ✘ ${e.id} (${seg}s)`); problemas.forEach(p => console.log("     - " + p.replace(/\n/g, "\n       "))); }
   else console.log(`  ✔ ${e.id} (${seg}s)`);
 }
-if (erros.length) { console.log("\nErros de JavaScript na página:"); [...new Set(erros)].forEach(x => console.log("  " + x)); falhas += erros.length; }
+if (erros.length) { console.log("\nErros de JavaScript na página:"); [...new Set(erros)].forEach(x => console.log("  " + x)); falhas += erros.length; resumo.push(...new Set(erros)); }
+if (resumo.length) anota(`${falhas} problema(s)`, resumo.slice(0, 40).join("\n"));
 console.log(`\n${falhas ? `${falhas} problema(s)` : "Tudo certo"} em ${((Date.now() - inicio) / 60000).toFixed(1)} min.`);
 ws.close();
 sair(falhas ? 1 : 0);
