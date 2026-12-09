@@ -73,7 +73,7 @@ Eles estavam na pasta temporária do PC do trabalho. Se não estiverem disponív
 
 ## Status
 
-(atualizado a cada ponto de controle; última atualização: 09/12/2026, correção 5; a 4 está em validação)
+(atualizado a cada ponto de controle; última atualização: 09/12/2026; 1, 2, 3 e 5 feitas; 4 e 6 aplicadas, falta validar)
 
 - [x] W1: checagem de tipos validada em todos os módulos. O validador achou um erro de tipo real no bloco "generics" do ts-4, que foi corrigido. O FORMATO.md documenta `tipos`, `erroTS`, `semAny` e `dts`.
 - [x] W2: m14-legado.js, com 8 aulas e 8 labs.
@@ -137,7 +137,10 @@ Ordem combinada. Fazer uma de cada vez, com commit e push na `wip-melhorias` ao 
    - Texto original do plano: uma tela "Revisar o que errei" nos dois sites, juntando as perguntas erradas dos quizzes e os exercícios/labs que falharam, guardada no localStorage.
    - Não mexer nas chaves de progresso que já existem.
    - Repetir em 1, 3, 7 e 14 dias.
-4. [ ] **Quizzes da Planta Web com 4 alternativas.**
+4. [~] **Quizzes da Planta Web com 4 alternativas.** (aplicado em 09/12; **falta validar**)
+   - As 339 perguntas têm 4 opções. A 4ª foi escrita à mão, uma por pergunta, e a posição da certa foi rebalanceada com `dev/embaralhar_quizzes.js` (79/77/93/90). Nenhuma explicação cita a posição.
+   - **Pendente:** rodar `node dev/validar.mjs` **sozinho** e confirmar "Tudo certo.". A primeira tentativa deu "Tempo esgotado sem relatório" com o PC sobrecarregado; a segunda ficou rodando quando a sessão foi limpa, com saída em `%TEMP%\claude\s\611322804613\scratchpad\validar4b.txt`.
+   - Texto original do plano:
    - Hoje são 339 perguntas com 3 opções (`{p,o,c,exp}`). Acrescentar uma 4ª opção plausível em cada uma.
    - Manter o `c` certo, rebalancear as posições depois e rodar o `dev/validar.mjs`.
 5. [x] **Dividir o `index.html` do Mapa Python** (feito em 09/12)
@@ -148,7 +151,14 @@ Ordem combinada. Fazer uma de cada vez, com commit e push na `wip-melhorias` ao 
    - Sem build: tags `<link>` e `<script>` simples.
    - O `dev/total.mjs` lê as tags `<script src="aulas/...">` do `index.html`. Manter isso funcionando.
    - Depois conferir com screenshots (`planta-web/dev/foto.mjs` com BASE=index do mapa) e com o testador.
-6. [ ] **pandas 2 x 3:** ver se há Pyodide com pandas 3 (o motor usa o Pyodide 0.27.7).
+6. [~] **pandas 2 x 3:** (quase pronto em 09/12, commits WIP a1e40a9 e fca3499 no mapa-python)
+   - O site publicado (https) usa o **Pyodide 314.0.8** (Python 3.14, pandas 3.0.2), num worker **de módulo**: o 314 recusa worker clássico.
+   - Aberto direto do disco (`file://`), o Chrome não abre worker de módulo, então o site usa o Pyodide 0.27.8 (pandas 2.2.3) num worker clássico. A variável é `MODULO`, em `aulas/motor.js`.
+   - O pl-9 foi reescrito com tipos lógicos (`tipo_logico` via `pandas.api.types`), e os textos do pd-1, da m2 e da m3b2 dizem "pandas 3 / str".
+   - CI: matriz de exercícios (Python 3.14 + pandas 3.0.2 e Python 3.12 + pandas 2.2.3). As duas passaram com os 87.
+   - Bug achado: quando o pandas é importado antes de o pyarrow ser baixado, o pandas tenta remendar o pyarrow e dá `ArrowKeyError: arrow.py_extension_type`. Acontecia no pp-4, no pp-5 e no lk-5, depois de rodar outras aulas. A correção, no `motor.js` antes de rodar o código, marca `pyarrow._hotfix_installed=True`.
+   - **Pendente:** testar no navegador, servindo por HTTP (`py -3.14 -m http.server` na pasta do mapa-python), todos os 87 exercícios em sequência (sol passa e start falha), depois também por `file://`. **Um Chrome por vez.** Depois marcar [x] aqui e fazer o commit final.
+   - Texto original do plano: ver se há Pyodide com pandas 3 (o motor usa o Pyodide 0.27.7).
    - Se houver, atualizar e rodar todos os exercícios.
    - Se não houver, garantir que nenhum exercício dependa da versão (o pl-9 já está ok).
 
@@ -157,6 +167,10 @@ Depois das 6:
 - Fazer uma nova avaliação.
 - Juntar a `wip-melhorias` na `main` nos 3 repositórios. A página central tem os commits locais 889d1eb e e970419, ainda não enviados.
 - O teste do Airflow com Docker continua para o PC do trabalho.
+
+CI do Airflow (job `airflow` no mapa-python): falhava porque `dags test` usava 2026-06-03, antes do `start_date` do DAG (01/12/2026), e nenhuma tarefa rodava. Foi trocado para 2026-12-03 no commit fca3499; **conferir se ficou verde**. Sem token, os logs não abrem, mas as anotações abrem pela API pública: `/repos/viniciuscapeto/mapa-python/check-runs/<id>/annotations`. O passo "Diagnóstico" escreve tudo como `::warning::`.
+
+**Cuidado com o Chrome headless:** no Windows, o `ch.kill()` deixava os processos filhos vivos, e em 09/12 acumulou 102 processos que travaram o PC. Agora `planta-web/dev/chrome.mjs` tem `fecharChrome(ch)` (`taskkill /T /F`). Rode **um teste de navegador por vez** e, no fim, confira se não sobrou nenhum `chrome.exe --headless`.
 
 Ferramentas úteis:
 - `planta-web/dev/foto.mjs` (screenshots; `BASE=` outro index).
