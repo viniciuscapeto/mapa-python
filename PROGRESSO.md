@@ -95,7 +95,7 @@ Eles estavam na pasta temporária do PC do trabalho. Se não estiverem disponív
 - [x] Total da página central: `mapa-python/total.json`, gerado por `node dev/total.mjs`, e o hub lendo o `total.json` de cada trilha.
   - O commit do hub é **local** (não foi enviado). Ele só pode ir para o ar junto com o merge do mapa-python.
 - [x] Nova avaliação (09/12): no fim da conversa com o Claude. Resumo: Planta Web 8,8 e Mapa Python 8,6.
-- [ ] Merge em main (nos três repositórios) e push.
+- [x] Merge em main (nos três repositórios) e push.
 
 ### Notas para a próxima sessão
 
@@ -165,8 +165,12 @@ Ordem combinada. Fazer uma de cada vez, com commit e push na `wip-melhorias` ao 
 
 Depois das 6:
 - [x] Atualizar este arquivo.
-- Fazer uma nova avaliação.
-- Juntar a `wip-melhorias` na `main` nos 3 repositórios. A página central tem os commits locais 889d1eb e e970419, ainda não enviados.
+- [x] Fazer uma nova avaliação (09/12, depois das 6 correções): **Planta Web 9,0** (era 8,8) e **Mapa Python 8,9** (era 8,6).
+  - O que subiu: revisão espaçada nos dois sites, quizzes com 4 alternativas, Python do navegador igual ao atual (pandas 3) e CI que testa tudo, inclusive no navegador e o DAG no Airflow.
+  - Pontos fracos que ficam (candidatos à próxima rodada):
+    - Mapa Python: "Telas e APIs" (tl) tem só 2 aulas, e Streamlit e FastAPI aparecem só como lógica, sem rodar. "Comece aqui" tem 2 aulas. Em "Nuvem" (nv), 2 de 7 aulas não têm exercício. O Codespaces e o Airflow com Docker nunca foram testados de fato.
+    - Planta Web: só 3 dos 6 labs de TypeScript usam `tipos` (checagem de tipos de verdade). Em "Testes", 2 de 6 aulas não têm lab, entre elas o Playwright. No "Projeto-guia", 3 de 9 aulas não têm lab, e o conferidor depende do PC do aluno.
+- [x] Juntar a `wip-melhorias` na `main` nos 3 repositórios (09/12, com o CI verde). A página central foi junto (889d1eb e e970419).
 - O teste do Airflow com Docker continua para o PC do trabalho.
 
 CI do Airflow (job `airflow` no mapa-python): **verde desde 54227ee**. Ele falhou duas vezes. Na 1ª, a data do `dags test` era anterior ao `start_date`. Na 2ª, com uma data antiga, a API (que devolve o estado atual de cada pedido) só trazia pedidos cancelados para aquele dia, e a ouro não ganhava receita. Agora o teste usa a data de hoje (carrega ontem), e a aula p2-6 explica essa armadilha da janela por `atualizado_em`. Sem token, os logs não abrem, mas as anotações abrem pela API pública: `/repos/viniciuscapeto/mapa-python/check-runs/<id>/annotations`. O GitHub mostra só 10 anotações por passo, então o passo "Diagnóstico" junta cada bloco numa anotação só.
