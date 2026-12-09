@@ -100,30 +100,31 @@ jobs:
         run: |
           bash .devcontainer/airflow.sh dags list-import-errors -o plain | tee erros.txt
           ! grep -q pipeline_loja erros.txt
-      - name: Uma execução do DAG (carrega 2026-12-02 e roda o dbt build)
+      - name: Uma execução do DAG com a data de hoje (carrega ontem e roda o dbt build)
         run: |
           set -o pipefail
-          bash .devcontainer/airflow.sh dags test pipeline_loja 2026-12-03 2>&1 | tee dagtest.log
+          bash .devcontainer/airflow.sh dags test pipeline_loja "$(date -u +%F)" 2>&1 | tee dagtest.log
       - name: A ouro tem dados do dia
         run: |
           python - <<'PY'
           import duckdb
           with duckdb.connect("dados/loja.duckdb", read_only=True) as cn:
-              n = cn.execute("select count(*) from ouro.vendas_diarias where dia = date '2026-12-02'").fetchone()[0]
-          print("linhas em ouro.vendas_diarias no dia 2026-12-02:", n)
+              n = cn.execute("select count(*) from ouro.vendas_diarias where dia = current_date - 1").fetchone()[0]
+          print("linhas em ouro.vendas_diarias de ontem:", n)
           assert n > 0
           PY
       - name: Diagnóstico (só quando algo falha)
         if: failure()
+        # o GitHub mostra só 10 anotações por passo: cada bloco vira UMA anotação de várias linhas (%0A)
         run: |
-          echo "::warning::bronze: $(find dados -maxdepth 3 -type d 2>/dev/null | sort | head -20 | tr '\n' ' ')"
-          python - <<'PY' || true
+          anota() { echo "::warning title=$1::$(sed -e 's/%/%25/g' | tr -d '\r' | sed -e ':a;N;$!ba;s/\n/%0A/g')"; }
+          find dados -maxdepth 3 -type d 2>/dev/null | sort | head -30 | anota bronze || true
+          python - <<'PY' 2>&1 | anota duckdb || true
           import duckdb
           with duckdb.connect("dados/loja.duckdb", read_only=True) as cn:
               for s, t in cn.execute("select table_schema, table_name from information_schema.tables order by 1, 2").fetchall():
-                  n = cn.execute(f'select count(*) from "{s}"."{t}"').fetchone()[0]
-                  print(f"::warning::{s}.{t}: {n} linhas")
-              print("::warning::dias na ouro:", cn.execute("select min(dia), max(dia), count(*) from ouro.vendas_diarias").fetchall())
+                  print(f"{s}.{t}:", cn.execute(f'select count(*) from "{s}"."{t}"').fetchone()[0], "linhas")
+              print("dias na ouro:", cn.execute("select min(dia), max(dia), count(*) from ouro.vendas_diarias").fetchall())
           PY
-          grep -E "state|ERROR|Error|dia|linhas|Marking|failed|success" dagtest.log 2>/dev/null | tail -20 | while read -r l; do echo "::warning::dagtest: ${l:0:300}"; done
-          grep -rhE "ERROR|Error|error:|Traceback|exit code|returned non-zero" "$HOME/airflow/logs" 2>/dev/null | tail -15 | while read -r l; do echo "::warning::log: ${l:0:300}"; done
+          grep -E "state|ERROR|Error|linhas|Marking|failed|success" dagtest.log 2>/dev/null | tail -25 | cut -c1-300 | anota dagtest || true
+          grep -rhE "ERROR|Error|error:|Traceback|exit code|returned non-zero" "$HOME/airflow/logs" 2>/dev/null | tail -20 | cut -c1-300 | anota logs || true

@@ -517,7 +517,9 @@ Para usar:
 1. Faça commit e push da pasta ‹.devcontainer›.
 2. No GitHub, no seu repositório: **Code → Codespaces → Create codespace on main**. O primeiro preparo leva alguns minutos (o ‹preparar.sh› roda sozinho).
 3. No terminal do Codespaces: ‹python pipeline.py --desde 2026-11-01›, para ter dados.
-4. Teste o DAG uma vez, sem agendador: ‹bash .devcontainer/airflow.sh dags test pipeline_loja 2026-12-03›. Ele carrega o dia 2 e roda o ‹dbt build›, mostrando o log de cada tarefa.
+4. Teste o DAG uma vez, sem agendador: ‹bash .devcontainer/airflow.sh dags test pipeline_loja $(date -u +%F)›. A data é a de hoje, então ele carrega o dia de ontem e roda o ‹dbt build›, mostrando o log de cada tarefa.
+
+>! Por que hoje, e não uma data antiga? A API devolve cada pedido no estado **atual**, com o ‹atualizado_em› da última mudança. Um pedido criado no dia 2 e entregue no dia 8 aparece na janela do dia 8, não na do dia 2. Por isso, rodar o DAG para um dia antigo traz quase só pedidos cancelados (que pararam de mudar), e a ouro não ganha receita nova. Essa é a regra da carga incremental por ‹atualizado_em›: cada execução pega **o que mudou** naquela janela, não **o que foi criado** nela. Para recarregar o passado, use ‹python pipeline.py --desde ...›.
 5. Suba a interface: ‹bash .devcontainer/airflow.sh standalone›. Na aba **PORTS**, abra a porta 8080. Ative o DAG ‹pipeline_loja›, dispare uma execução e abra os logs de cada tarefa.
 
 >! Pare o codespace quando terminar (ele para sozinho depois de 30 minutos parado, mas as horas grátis contam enquanto ele está ligado).

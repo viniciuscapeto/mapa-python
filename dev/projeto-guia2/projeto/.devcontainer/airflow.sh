@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Roda o comando "airflow" do venv separado, já apontando para a pasta dags/ deste projeto.
 #   bash .devcontainer/airflow.sh standalone                         sobe tudo (interface na porta 8080)
-#   bash .devcontainer/airflow.sh dags test pipeline_loja 2026-06-03  roda o DAG uma vez, sem agendador
+#   bash .devcontainer/airflow.sh dags test pipeline_loja $(date -u +%F)  roda o DAG uma vez (carrega ontem)
 set -euo pipefail
 PROJETO=$(cd "$(dirname "$0")/.." && pwd)
 export PROJETO_LOJA="$PROJETO"
