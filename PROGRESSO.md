@@ -73,7 +73,7 @@ Eles estavam na pasta temporária do PC do trabalho. Se não estiverem disponív
 
 ## Status
 
-(atualizado a cada ponto de controle; última atualização: 09/12/2026, correção 1)
+(atualizado a cada ponto de controle; última atualização: 09/12/2026, correção 2)
 
 - [x] W1: checagem de tipos validada em todos os módulos. O validador achou um erro de tipo real no bloco "generics" do ts-4, que foi corrigido. O FORMATO.md documenta `tipos`, `erroTS`, `semAny` e `dts`.
 - [x] W2: m14-legado.js, com 8 aulas e 8 labs.
@@ -120,7 +120,12 @@ Ordem combinada. Fazer uma de cada vez, com commit e push na `wip-melhorias` ao 
    - Criar `.github/workflows/validar.yml` nos dois repositórios, rodando em push e pull request.
    - A pasta `dev/rascunho-ferramentas/` tem as ferramentas desta sessão (embaralhar quizzes, trocar_quiz, montar_fixture). Aproveitar o que servir e apagar a pasta.
    - Pendência pequena: o start do pd-1 dá NameError em vez de AssertionError. Dar ao check uma mensagem amigável quando `top2` não existe.
-2. [ ] **`.devcontainer` nos projetos-guia:** rodar Airflow e MinIO no GitHub Codespaces sem Docker no Windows.
+2. [x] **`.devcontainer` nos projetos-guia:** (feito em 09/12)
+   - Em `dev/projeto-guia2/projeto/.devcontainer/` estão `devcontainer.json`, `compose.yml` (dev + MinIO fixado em RELEASE.2025-04-22), `preparar.sh` e `airflow.sh`. O Airflow 3.4.0 fica num venv separado (`~/airflow-venv`), com constraints, e roda com `airflow standalone`, sem Docker para o Airflow.
+   - A aula p2-6 ganhou a seção "Rodando o Airflow sem instalar nada: GitHub Codespaces". O desafio 1 da p2-7 usa o MinIO do Codespaces. O README do projeto também cita o Codespaces.
+   - Job `airflow` no CI do mapa-python: roda o `preparar.sh`, confere `dags list-import-errors`, roda `airflow dags test pipeline_loja 2026-06-03` e confere se a ouro tem dados. Assim o DAG é testado de verdade.
+   - Ainda não testado: abrir o Codespace de fato (com o MinIO) e o compose oficial com Docker. Fica para o PC do trabalho ou para um Codespace.
+   - Texto original do plano: rodar Airflow e MinIO no GitHub Codespaces sem Docker no Windows.
    - Pensar em `dev/projeto-guia2/projeto/.devcontainer/` com docker-in-docker ou com um compose (Airflow 3 standalone + MinIO).
    - Explicar na aula p2-6 e no desafio 1 da p2-7.
    - Neste PC não tem Docker. Validar só a sintaxe e deixar o teste real para o PC do trabalho.
