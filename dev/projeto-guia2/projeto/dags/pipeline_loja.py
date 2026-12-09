@@ -36,7 +36,9 @@ def pipeline_loja():
 
     dbt_build = BashOperator(
         task_id="dbt_build",
-        bash_command=f"cd {PROJETO}/transformar && dbt build --target ${{DBT_TARGET:-local}}",
+        bash_command=f"cd {PROJETO}/transformar && dbt build --target \"$DBT_TARGET\"",
+        env={"DBT_TARGET": os.environ.get("DBT_TARGET", "local")},
+        append_env=True,  # mantém as outras variáveis do container (PATH, BRONZE_URI...)
     )
 
     ingerir_dia() >> dbt_build

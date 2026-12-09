@@ -1,0 +1,556 @@
+{
+/* Projeto-guia 2. ARQUIVO GERADO: o código dos arquivos vem do projeto testado (dev/projeto-guia/gerar_projeto.js). */
+const R=String.raw;
+(window.AULAS=window.AULAS||[]).push({
+id:"p2",t:"Projeto-guia 2: pipeline de uma loja (dbt e Airflow)",c:"#5fd4c8",fase:"Trilha · fases 3 a 6 · no seu PC",
+aulas:[
+
+{id:"p2-0",t:"O projeto 2: um pipeline de verdade",min:15,tr:["c51"],
+body:R`
+O primeiro projeto-guia foi um pipeline em miniatura, todo em pandas. Este é o passo seguinte: **o mesmo tipo de pipeline que times de dados usam no trabalho**, com as ferramentas que aparecem nas vagas.
+
+Você vai construir o pipeline de vendas de uma loja online: todo dia ele busca pedidos, clientes e produtos de uma **API paginada**, guarda tudo num **lake em Parquet**, transforma com **dbt** (SQL versionado e testado) sobre **DuckDB** e roda sozinho, orquestrado pelo **Airflow**. Um **CI** no GitHub testa cada mudança.
+
+~~~txt
+ API da loja         bronze (Parquet)        prata (dbt)            ouro (dbt)
+ api_loja.py   -->   um dia por pasta  -->   limpa, sem      -->   fato, dimensões e
+ (paginada,          + marca d'água          duplicatas            vendas_diarias
+  incremental)
+      ingerir.py                  \______ dbt build (pasta transformar/) ______/
+          pipeline.py (no seu PC)  ou  DAG do Airflow 3, todo dia às 06:00
+~~~
+
+## O que é diferente do projeto 1
+
+| Projeto 1 | Projeto 2 |
+| origem: um SQLite gerado | origem: uma API paginada, com dados que mudam com o tempo |
+| transformação em pandas | transformação em SQL com dbt, testes em YAML |
+| um arquivo por camada | modelos incrementais e histórico (SCD tipo 2) |
+| agendador do Windows | Airflow 3 (e um ‹pipeline.py› para rodar sem ele) |
+| testes com pytest | pytest + testes do dbt + CI no GitHub Actions |
+
+## A fonte: uma API simulada
+
+Não dá para usar a API de uma loja de verdade, então o projeto traz uma: o ‹api_loja.py›. Ela gera dados **realistas e sempre iguais** (o mesmo pedido tem sempre os mesmos itens), com o que dá trabalho na vida real:
+
+- **paginação**: os dados vêm em páginas de até 500 registros;
+- **mudanças**: um pedido nasce ‹pago›, depois vira ‹enviado› e ‹entregue› (ou ‹cancelado›); um cliente pode trocar de e-mail;
+- **sujeira**: e-mails com espaços e maiúsculas, UF em minúsculas;
+- **instabilidade**: rodando como servidor HTTP, ela pode falhar de propósito, para você testar os retries.
+
+## Os passos
+
+| Passo | O que faz | Aulas que usa |
+| 1 | ambiente, a fonte e o conferidor | venv, Git, requests |
+| 2 | ingestão incremental para a bronze | marca d'água, idempotência, Parquet |
+| 3 | testes da ingestão | pytest |
+| 4 | dbt: a camada prata | dbt, SQL analítico |
+| 5 | dbt: ouro, incremental, snapshot e testes | modelagem dimensional, qualidade |
+| 6 | orquestração: pipeline.py e Airflow | Airflow, Docker |
+| 7 | CI, README e GitHub, e os desafios | GitHub Actions, portfólio |
+
+## Antes de começar
+
+- Faça antes o **Projeto-guia 1** (ou tenha experiência equivalente): este supõe que venv, Git e pytest já são naturais para você.
+- Tempo: de 10 a 15 horas. Um passo por sessão, um commit no fim de cada um.
+- Python 3.12 ou mais novo. O Docker só é necessário no passo 6, para o Airflow (e ele é opcional: o ‹pipeline.py› faz o mesmo sem Docker).
+
+> Como no projeto 1: se travar, insista antes de voltar aqui. Ler o erro do dbt, abrir o SQL compilado em ‹target/compiled›, testar a consulta no DuckDB: é isso que se faz no trabalho.
+`,
+q:[
+["Por que o projeto usa uma API simulada em vez de dados fixos num arquivo?",["Porque arquivos fixos não funcionam com o dbt","Para treinar o que dá trabalho na vida real: paginação, registros que mudam e falhas","Porque o DuckDB só lê de APIs","Para o projeto rodar mais rápido"],1,"Uma origem que muda com o tempo é o que torna a carga incremental e a idempotência necessárias."],
+["O que o dbt faz neste projeto?",["Busca os dados na API","Agenda as execuções diárias","Transforma a bronze em prata e ouro com SQL versionado e testado","Guarda os arquivos Parquet"],2,"Ingestão é o ingerir.py; agendamento é o Airflow; o dbt cuida das transformações e dos testes."]
+]},
+
+{id:"p2-1",t:"Passo 1: ambiente, a fonte e o conferidor",min:45,st:["requests"],
+body:R`
+## A pasta do projeto
+
+Crie uma pasta com caminho curto e fora do OneDrive, por exemplo ‹C:\projetos\loja-pipeline›, e abra no VS Code. No terminal:
+
+~~~sh
+python -m venv .venv
+.venv\Scripts\activate
+git init
+~~~
+
+## As dependências
+
+Crie o ‹requirements.txt› e instale com ‹python -m pip install -r requirements.txt›:
+
+~~~txt
+@@ARQ:requirements.txt@@
+~~~
+
+O ‹dbt-duckdb› traz o dbt e o adaptador para o DuckDB. Não precisa instalar banco nenhum: o DuckDB é um arquivo, como o SQLite.
+
+E o ‹.gitignore›, para dados, ambiente e o que o dbt gera não irem para o Git:
+
+~~~txt
+@@ARQ:.gitignore@@
+~~~
+
+## A fonte: api_loja.py
+
+Copie o arquivo abaixo **como está**: ele é a "loja", e não é o foco do projeto. Mas leia com calma as funções ‹_pedido› e ‹consultar›: é assim que muitas APIs de verdade se comportam.
+
+~~~pyx
+@@ARQ:api_loja.py@@
+~~~
+
+Experimente dos dois jeitos:
+
+~~~pyx
+python -c "import api_loja; r = api_loja.consultar('pedidos', {'por_pagina': 2}); print(r['total'], r['dados'][0])"
+~~~
+
+~~~sh
+python api_loja.py --porta 8000
+# em outro terminal (ou no navegador):
+curl "http://localhost:8000/pedidos?atualizado_desde=2026-12-01T00:00:00Z&atualizado_ate=2026-12-02T00:00:00Z&por_pagina=3"
+~~~
+
+Repare em ‹total› e ‹proxima_pagina›: quem chama a API precisa pedir página por página até ‹proxima_pagina› vir vazio.
+
+## O conferidor
+
+Crie o ‹conferir.py›. Rode ‹python conferir.py› quando quiser: ele confere cada passo, para no primeiro que ainda não está pronto e diz o que falta.
+
+~~~pyx
+@@ARQ:conferir.py@@
+~~~
+
+Neste momento, ele deve passar dos passos 1 e 2 e parar no 3.
+`,
+faca:[
+"Criar a pasta, o venv e o repositório (git init)",
+"Criar o requirements.txt e instalar as dependências",
+"Criar o .gitignore",
+"Copiar o api_loja.py e consultar a API como biblioteca e como servidor HTTP",
+"Criar o conferir.py e ver os passos 1 e 2 com [ok]",
+"Fazer o primeiro commit"
+],
+q:[
+["A API respondeu com ‹\"total\": 730› e ‹\"proxima_pagina\": 2›. O que isso quer dizer?",["Que houve erro e é preciso repetir a chamada","Que há mais registros: é preciso pedir a página 2, e assim por diante","Que a API só tem 2 páginas","Que vieram 730 registros nesta resposta"],1,"Cada resposta traz uma página só; o total é de todas as páginas juntas."],
+["Por que ‹transformar/target/› vai no .gitignore?",["Porque tem senhas","Porque é gerado pelo dbt a cada execução (SQL compilado, resultados)","Porque o dbt não funciona se a pasta estiver no Git","Porque é a pasta dos dados"],1,"O que se versiona são os modelos (.sql e .yml); o que o dbt gera se recria."],
+["O que muda num pedido com o passar dos dias, nesta API?",["Os itens e os preços","O status e a data de atualização","O cliente","Nada: pedidos não mudam"],1,"É por isso que a ingestão usa ‹atualizado_em›, e não ‹criado_em›, para buscar as mudanças."]
+]},
+
+{id:"p2-2",t:"Passo 2: ingestão incremental para a bronze",min:90,st:["requests"],tr:["c21","c20"],
+body:R`
+## O que a ingestão precisa garantir
+
+1. **Incremental**: buscar só o que mudou desde a última carga, e não a loja inteira todo dia.
+2. **Idempotente**: carregar o mesmo dia duas vezes dá o mesmo resultado que carregar uma.
+3. **Sem buracos**: se um dia falhou, o próximo dia continua de onde parou.
+4. **A mesma lógica para pasta local ou bucket S3.**
+
+## Como o ingerir.py resolve cada um
+
+- **Marca d'água.** O último dia carregado fica em ‹dados/bronze/_estado/marca_dagua.json›. Sem ‹--desde›, a carga começa no dia seguinte à marca e vai até ontem (o último dia completo). Em cada dia, a API é chamada com ‹atualizado_desde› e ‹atualizado_ate›.
+- **Uma pasta por dia.** Cada dia vai para ‹bronze/pedidos/data_carga=2026-12-08/parte-0000.parquet›. Antes de gravar, a pasta do dia é esvaziada: recarregar **substitui**, nunca duplica.
+- **A marca só avança.** Um backfill de dias antigos (‹--desde 2026-10-01›) não faz a marca voltar.
+- **Carga inicial.** Na primeira execução, o cadastro inteiro de clientes é carregado (na partição ‹data_carga=2024-12-31›, antes de a loja abrir). Sem ela, quem se cadastrou antes da primeira carga e nunca mudou de dados não chegaria à bronze, e quase todo pedido ficaria sem cliente.
+- **Pasta ou bucket.** O destino vem de ‹BRONZE_URI›. O ‹pyarrow.fs› dá a mesma interface para disco e S3 (MinIO incluso, com ‹S3_ENDPOINT_URL›).
+- **Retries.** Pela API HTTP (‹--url›), falhas temporárias (429, 5xx) são repetidas com espera crescente.
+
+~~~pyx
+@@ARQ:ingerir.py@@
+~~~
+
+## Rodando
+
+~~~sh
+python ingerir.py --desde 2026-11-01     # carga inicial + backfill
+python ingerir.py                        # de novo: "nada a carregar", a marca já está em ontem
+python ingerir.py --dia 2026-11-15       # recarrega um dia: os arquivos são substituídos
+~~~
+
+Abra uma pasta ‹data_carga=...› e confira: um Parquet por dia e por endpoint. Leia um com DuckDB, direto do arquivo:
+
+~~~pyx
+import duckdb
+duckdb.sql("""
+    select data_carga, count(*) as pedidos
+    from read_parquet('dados/bronze/pedidos/*/*.parquet', hive_partitioning = true)
+    group by all order by 1
+""").show()
+~~~
+
+>! O mesmo pedido aparece em várias pastas: no dia em que foi pago, no dia em que foi enviado e no dia da entrega. Isso é **certo** na bronze (ela guarda o que chegou). Quem escolhe a versão mais nova é a prata, no passo 4.
+`,
+ex:{mode:"py",
+enun:R`
+O coração da ingestão é decidir **quais dias carregar**. Escreva ‹dias_para_carregar(marca, hoje, desde=None)›, que devolve a lista de datas (‹date›) a carregar, em ordem:
+
+- o último dia possível é **ontem** (‹hoje› ainda não terminou);
+- com ‹desde› (backfill), começa em ‹desde›;
+- sem ‹desde›, começa no dia seguinte à ‹marca›;
+- sem ‹desde› e sem marca (‹None›, a primeira execução), começa 30 dias antes de ‹hoje›;
+- se não houver nada a carregar, devolve ‹[]›.
+`,
+start:R`from datetime import date, timedelta
+
+def dias_para_carregar(marca, hoje, desde=None):
+    dias = []
+    # complete
+    return dias
+
+
+print(dias_para_carregar(date(2026, 12, 5), date(2026, 12, 9)))
+print(dias_para_carregar(None, date(2026, 12, 9))[:2], "...")
+`,
+check:R`from datetime import date
+assert dias_para_carregar(date(2026, 12, 5), date(2026, 12, 9)) == [date(2026, 12, 6), date(2026, 12, 7), date(2026, 12, 8)], "Com marca em 05/12 e hoje 09/12, carrega 06, 07 e 08 (ontem é o último)."
+assert dias_para_carregar(date(2026, 12, 8), date(2026, 12, 9)) == [], "Se a marca já é ontem, não há nada a carregar: []."
+p = dias_para_carregar(None, date(2026, 12, 9))
+assert len(p) == 30 and p[0] == date(2026, 11, 9) and p[-1] == date(2026, 12, 8), f"Primeira execução: os 30 dias até ontem (09/11 a 08/12). Veio {len(p)} dia(s)."
+assert dias_para_carregar(date(2026, 12, 8), date(2026, 12, 9), desde=date(2026, 12, 1))[0] == date(2026, 12, 1), "Com desde (backfill), comece no desde, mesmo que a marca esteja mais à frente."
+assert dias_para_carregar(None, date(2026, 12, 9), desde=date(2026, 12, 10)) == [], "Um desde no futuro não carrega nada."
+`,
+sol:R`from datetime import date, timedelta
+
+def dias_para_carregar(marca, hoje, desde=None):
+    if desde is None:
+        desde = marca + timedelta(days=1) if marca else hoje - timedelta(days=30)
+    dias = []
+    d = desde
+    while d < hoje:
+        dias.append(d)
+        d += timedelta(days=1)
+    return dias
+
+
+print(dias_para_carregar(date(2026, 12, 5), date(2026, 12, 9)))
+print(dias_para_carregar(None, date(2026, 12, 9))[:2], "...")
+`,
+dica:R`Primeiro decida o dia inicial (‹desde›, ou ‹marca + timedelta(days=1)›, ou ‹hoje - timedelta(days=30)›). Depois um ‹while d < hoje›: o ‹<› (e não ‹<=›) é o que deixa o dia de hoje de fora.`},
+faca:[
+"Criar o ingerir.py",
+"Rodar a carga inicial com --desde e conferir as pastas data_carga=...",
+"Rodar de novo sem argumentos e ver 'nada a carregar'",
+"Recarregar um dia com --dia e confirmar que o número de linhas não muda",
+"Rodar a API como servidor (python api_loja.py --falhas 0.3) e ingerir com --url http://localhost:8000: ver os retries no log",
+"Ver o passo 3 com [ok] no conferir.py e fazer commit"
+],
+q:[
+["Por que a ingestão carrega até ontem, e não até agora?",["Porque a API não tem dados de hoje","Porque o dia de hoje ainda não terminou: carregá-lo daria um dia incompleto","Porque o Parquet não aceita a data de hoje","Para a carga rodar mais rápido"],1,"Carrega-se o período que já fechou, como no Airflow."],
+["O que torna a gravação de um dia idempotente aqui?",["A marca d'água","Esvaziar a pasta do dia antes de gravar","Usar Parquet em vez de CSV","Gravar com o horário no nome do arquivo"],1,"Recarregar substitui. Com o horário no nome, cada recarga criaria um arquivo a mais (duplicando)."],
+["Sem a carga inicial de clientes, o que aconteceria?",["Nada: os clientes chegariam com os pedidos","Os pedidos de quem se cadastrou antes da primeira carga ficariam sem cliente","A carga de pedidos falharia","Os clientes seriam duplicados"],1,"A busca incremental só traz o que mudou na janela; cadastros antigos e sem mudança nunca apareceriam."]
+]},
+
+{id:"p2-3",t:"Passo 3: testes da ingestão",min:40,
+body:R`
+A ingestão tem regras que, se quebrarem, estragam tudo em silêncio: a marca voltar, um dia duplicar, a paginação pular registros. Cada regra vira um teste.
+
+Dois truques deixam os testes rápidos e estáveis:
+
+- **‹tmp_path›**: o pytest dá uma pasta temporária nova para cada teste; a bronze de teste nunca se mistura com a sua.
+- **Um "agora" fixo**: ‹FonteLocal(agora=...)› faz a API responder como se fosse sempre o mesmo instante. O resultado não depende do dia em que o teste roda.
+
+## tests/test_api_loja.py
+
+~~~pyx
+@@ARQ:tests/test_api_loja.py@@
+~~~
+
+## tests/test_ingerir.py
+
+~~~pyx
+@@ARQ:tests/test_ingerir.py@@
+~~~
+
+Rode com ‹python -m pytest -q›. Depois **quebre de propósito**: troque, no ‹ingerir.py›, ‹if marca is None or dia > marca› por ‹if True›, rode os testes e veja qual acusa. Desfaça.
+`,
+faca:[
+"Criar a pasta tests/ com os dois arquivos",
+"Rodar python -m pytest -q e ver tudo passar",
+"Quebrar a regra da marca d'água de propósito e ver o teste falhar; desfazer",
+"Ver o passo 4 com [ok] no conferir.py e fazer commit"
+],
+q:[
+["Por que os testes usam ‹FonteLocal(agora=...)› com uma data fixa?",["Porque a API não funciona com a data atual","Para o resultado não depender do dia em que o teste roda","Para os testes rodarem em paralelo","Porque o pytest exige datas fixas"],1,"Teste que muda de resultado sozinho (flaky) perde a confiança do time."],
+["O que o teste ‹test_marca_nunca_volta› protege?",["Que o backfill de dias antigos não faça a carga seguinte recarregar dias já carregados","Que a marca d'água seja gravada em JSON","Que a API devolva os dias em ordem","Que a pasta _estado exista"],0,"Se a marca voltasse, a próxima carga incremental repetiria dias à toa (ou pior, pularia)."]
+]},
+
+{id:"p2-4",t:"Passo 4: dbt, a camada prata",min:90,st:["Jinja2"],tr:["c23"],
+body:R`
+## O projeto dbt
+
+O dbt fica na pasta ‹transformar/›. Ele lê **modelos** (arquivos ‹.sql› com um ‹select›), descobre a ordem pelas referências entre eles e cria views e tabelas no DuckDB.
+
+~~~txt
+transformar/
+  dbt_project.yml        nome, pastas e materializações padrão
+  profiles.yml           onde gravar: dados/loja.duckdb
+  macros/                generate_schema_name.sql
+  models/
+    sources.yml          a bronze (arquivos Parquet)
+    staging/             a prata: stg_*.sql e staging.yml (testes)
+    marts/               o ouro: passo 5
+  snapshots/  tests/     passo 5
+~~~
+
+~~~yml
+@@ARQ:transformar/dbt_project.yml@@
+~~~
+
+O ‹profiles.yml› normalmente fica na pasta do usuário. Aqui ele mora no projeto, e o dbt o acha porque você roda os comandos **de dentro** de ‹transformar/›. Repare que os caminhos são relativos a essa pasta (‹../dados/...›).
+
+~~~yml
+@@ARQ:transformar/profiles.yml@@
+~~~
+
+Por padrão o dbt criaria os schemas ‹main_prata› e ‹main_ouro›. Esta macro faz ele usar os nomes como estão:
+
+~~~sqlx
+@@ARQ:transformar/macros/generate_schema_name.sql@@
+~~~
+
+## A bronze como source
+
+A bronze não é uma tabela: são arquivos. O dbt-duckdb deixa declarar uma source com um ‹external_location›, e o ‹{name}› vira o nome de cada tabela:
+
+~~~yml
+@@ARQ:transformar/models/sources.yml@@
+~~~
+
+## Os modelos de staging
+
+Cada modelo de staging faz o mesmo trabalho: renomear, padronizar tipos e **ficar com a versão mais recente** de cada registro. O ‹qualify row_number() over (...) = 1› do DuckDB faz isso sem subconsulta.
+
+~~~sqlx
+@@ARQ:transformar/models/staging/stg_clientes.sql@@
+~~~
+
+~~~sqlx
+@@ARQ:transformar/models/staging/stg_pedidos.sql@@
+~~~
+
+Os itens vêm aninhados dentro do pedido (uma lista de ‹struct›). O ‹unnest› abre a lista em linhas:
+
+~~~sqlx
+@@ARQ:transformar/models/staging/stg_itens_pedido.sql@@
+~~~
+
+~~~sqlx
+@@ARQ:transformar/models/staging/stg_produtos.sql@@
+~~~
+
+## Testes em YAML
+
+~~~yml
+@@ARQ:transformar/models/staging/staging.yml@@
+~~~
+
+O teste de relacionamento dos pedidos com os clientes é só um **aviso** (‹severity: warn›): um cliente que mudou depois da janela carregada só chega no dia da mudança, e nesse meio-tempo o pedido fica sem cliente. Isso é esperado em fontes incrementais, mas vale saber que acontece.
+
+## Rodando
+
+~~~sh
+cd transformar
+dbt debug                      # confere o profile e a conexão
+dbt build --select staging     # cria as views da prata e roda os testes delas
+~~~
+
+Abra o resultado com DuckDB (‹python -c "import duckdb; duckdb.connect('../dados/loja.duckdb').sql('select * from prata.stg_clientes limit 5').show()"›) e confira: e-mails em minúsculas, UF em maiúsculas, um cliente por linha.
+
+>💡 Quando um modelo der erro, abra o SQL que o dbt realmente rodou em ‹target/compiled/loja/models/...›. Copie, rode no DuckDB e ache o problema por lá.
+`,
+faca:[
+"Criar a pasta transformar/ com dbt_project.yml, profiles.yml e a macro",
+"Rodar dbt debug até aparecer All checks passed",
+"Criar sources.yml e os quatro modelos de staging, com o staging.yml",
+"Rodar dbt build --select staging e ver os testes passarem",
+"Abrir target/compiled e ler o SQL gerado de um modelo",
+"Fazer commit"
+],
+q:[
+["Para que serve o ‹qualify row_number() over (partition by cliente_id order by atualizado_em desc) = 1›?",["Ordenar os clientes por data","Ficar só com a versão mais recente de cada cliente","Numerar os clientes para criar uma chave","Remover clientes sem e-mail"],1,"A bronze guarda todas as versões; a prata fica com a última de cada chave."],
+["Por que os modelos de staging são views, e não tabelas?",["Porque o DuckDB não cria tabelas","Porque são baratos de calcular e assim sempre refletem a bronze atual","Porque o dbt não deixa staging ser tabela","Para economizar espaço no Git"],1,"É a materialização definida no dbt_project.yml; dá para mudar se ficar lento."],
+["O que o ‹source('bronze', 'pedidos')› faz no modelo?",["Copia os arquivos da bronze para o banco","Aponta para os arquivos Parquet declarados no sources.yml e registra a dependência","Executa a ingestão antes do modelo","Cria uma tabela pedidos na bronze"],1,"Assim o dbt sabe de onde o modelo lê e mostra isso no grafo de linhagem."]
+]},
+
+{id:"p2-5",t:"Passo 5: dbt, ouro, incremental, snapshot e testes",min:90,tr:["c23"],
+body:R`
+## O ouro: fato e dimensões
+
+O grão da fato é **um item de um pedido**. As dimensões descrevem clientes e produtos. A tabela ‹vendas_diarias› é a que o negócio consome.
+
+~~~sqlx
+@@ARQ:transformar/models/marts/dim_clientes.sql@@
+~~~
+
+~~~sqlx
+@@ARQ:transformar/models/marts/dim_produtos.sql@@
+~~~
+
+## A fato incremental
+
+Recalcular a fato inteira todo dia funciona, mas não escala. Com ‹materialized='incremental'›, na primeira execução o dbt cria a tabela; nas seguintes, roda o ‹select› só com o filtro do ‹is_incremental()› e **substitui** as linhas com a mesma ‹unique_key›.
+
+~~~sqlx
+@@ARQ:transformar/models/marts/fct_itens_vendidos.sql@@
+~~~
+
+Por que a folga de 1 dia? Um pedido pago hoje pode ser cancelado amanhã. Reprocessando os pedidos que mudaram (com folga para atrasos), a fato acompanha o status sem recalcular tudo. Para reconstruir do zero: ‹dbt build --full-refresh›.
+
+~~~sqlx
+@@ARQ:transformar/models/marts/vendas_diarias.sql@@
+~~~
+
+## Testes do ouro
+
+Além dos testes prontos (‹unique›, ‹not_null›, ‹relationships›), dá para escrever os seus. Um **teste genérico** é reaproveitável em qualquer modelo:
+
+~~~sqlx
+@@ARQ:transformar/tests/generic/unique_combination.sql@@
+~~~
+
+~~~yml
+@@ARQ:transformar/models/marts/marts.yml@@
+~~~
+
+Um **teste singular** é uma consulta que deve voltar vazia. Este reconcilia a receita do ouro com a soma dos itens, centavo por centavo:
+
+~~~sqlx
+@@ARQ:transformar/tests/receita_bate_com_os_itens.sql@@
+~~~
+
+~~~sqlx
+@@ARQ:transformar/tests/email_valido.sql@@
+~~~
+
+## O histórico: snapshot (SCD tipo 2)
+
+A prata só tem a versão atual de cada cliente. O **snapshot** guarda as anteriores: quando o e-mail muda, a linha antiga ganha ‹dbt_valid_to› e uma nova é aberta.
+
+~~~yml
+@@ARQ:transformar/snapshots/clientes.yml@@
+~~~
+
+## Rodando tudo
+
+~~~sh
+dbt build        # modelos, testes e snapshot, na ordem do grafo
+dbt docs generate && dbt docs serve    # a documentação, com o grafo de linhagem
+~~~
+
+O ‹dbt build› para os dependentes de um modelo cujo teste falhou: dado errado não se propaga para o ouro.
+
+Rode a ingestão de mais um dia e o ‹dbt build› de novo: no log, a fato aparece como incremental e processa só os pedidos que mudaram.
+`,
+faca:[
+"Criar os modelos de marts, os testes e o snapshot",
+"Rodar dbt build e ver tudo PASS",
+"Quebrar o teste de propósito: no vendas_diarias, troque where f.conta_na_receita por where true; ver o teste de receita falhar; desfazer",
+"Ingerir mais um dia, rodar dbt build de novo e ver o modelo incremental",
+"Abrir o dbt docs serve e navegar pelo grafo de linhagem",
+"Ver o passo 5 com [ok] no conferir.py e fazer commit"
+],
+q:[
+["Num modelo incremental, o que o filtro dentro de ‹{% if is_incremental() %}› faz na PRIMEIRA execução?",["Filtra os dados do último dia","Nada: na primeira execução (e no --full-refresh) ele não entra","Dá erro, porque a tabela ainda não existe","Carrega só a folga de 1 dia"],1,"Sem a tabela, não há o que comparar: o modelo é criado com tudo."],
+["Para que serve o ‹unique_key=['pedido_id', 'produto_id']›?",["Criar um índice","Substituir as linhas que já existem com a mesma chave, em vez de duplicar","Ordenar a tabela","Garantir que o teste unique passe"],1,"Com delete+insert, as linhas da mesma chave são apagadas e regravadas."],
+["Um teste singular falha quando...",["a consulta devolve alguma linha","a consulta devolve zero linhas","a consulta demora mais que 1 minuto","o modelo testado é incremental"],0,"Escreva a consulta procurando o problema: se achou alguma linha, há problema."]
+]},
+
+{id:"p2-6",t:"Passo 6: orquestração com pipeline.py e Airflow",min:90,st:["APScheduler"],tr:["c22","c42"],
+body:R`
+## Sem Airflow: pipeline.py
+
+Antes da ferramenta, a lógica: ingestão, depois ‹dbt build›, e código de saída 1 se algo falhar. O dbt é chamado pelo Python com o ‹dbtRunner›, a forma oficial de usar o dbt de dentro de um programa.
+
+~~~pyx
+@@ARQ:pipeline.py@@
+~~~
+
+~~~sh
+python pipeline.py
+~~~
+
+Isso já resolve muita coisa: dá para agendar no Agendador de Tarefas (como no projeto 1) ou no cron.
+
+## Com Airflow: o DAG
+
+O DAG faz o mesmo, com o que o Airflow acrescenta: horário, retries, histórico de cada execução, backfill pela interface e alerta de falha. Repare no ‹logical_date›: no Airflow 3, ele é o horário do disparo, então o dia a carregar é o **anterior**.
+
+~~~pyx
+@@ARQ:dags/pipeline_loja.py@@
+~~~
+
+A tarefa de ingestão também faz um teste de sanidade: um dia sem nenhum pedido levanta erro (a fonte pode ter parado), e o Airflow tenta de novo e depois marca a falha.
+
+## Rodando o Airflow (precisa de Docker)
+
+O Airflow não roda direto no Windows. O caminho mais curto é o ‹docker-compose.yaml› oficial ("Running Airflow in Docker", na documentação do Airflow):
+
+1. Instale o Docker Desktop.
+2. Na pasta do projeto, baixe o ‹docker-compose.yaml› da versão 3 do Airflow, seguindo a documentação, e crie as pastas ‹logs› e ‹plugins› (a ‹dags› você já tem).
+3. No bloco ‹x-airflow-common› do arquivo: acrescente ‹_PIP_ADDITIONAL_REQUIREMENTS: "dbt-duckdb pyarrow requests"› ao ‹environment› e o volume ‹- ./:/opt/projeto› aos ‹volumes›, para o DAG enxergar o código e os dados.
+4. ‹docker compose up airflow-init› e depois ‹docker compose up -d›. Abra http://localhost:8080 (usuário e senha estão na documentação).
+5. Ative o DAG ‹pipeline_loja› e dispare uma execução manual. Abra os logs de cada tarefa.
+
+>! O ‹_PIP_ADDITIONAL_REQUIREMENTS› instala pacotes a cada vez que o container sobe: serve para estudar. Em produção, o certo é uma imagem própria (um ‹Dockerfile› que parte da imagem do Airflow e instala os pacotes).
+
+Se não puder usar Docker agora, siga com o ‹pipeline.py›: o conferidor aceita o DAG escrito, e a lógica é a mesma.
+`,
+faca:[
+"Criar o pipeline.py e rodar o pipeline inteiro com um comando",
+"Criar dags/pipeline_loja.py",
+"(com Docker) Subir o Airflow com o compose oficial, ativar o DAG e disparar uma execução",
+"(com Docker) Fazer uma tarefa falhar de propósito e ver os retries na interface",
+"Ver o passo 6 com [ok] no conferir.py e fazer commit"
+],
+q:[
+["Uma execução do DAG disparada às 06:00 do dia 10 carrega qual dia?",["O dia 10","O dia 9","Os dias 9 e 10","Depende do catchup"],1,"No Airflow 3, o logical_date de uma execução agendada é o próprio disparo; o código calcula o dia anterior."],
+["Por que o DAG tem ‹max_active_runs=1›?",["Para economizar memória","Porque a marca d'água é uma só: duas execuções ao mesmo tempo podem se atrapalhar","Porque o dbt não roda em paralelo","Porque o Airflow exige"],1,"Duas cargas simultâneas gravariam a mesma marca e as mesmas pastas."],
+["Qual a vantagem de ter também o ‹pipeline.py›, se já existe o DAG?",["Nenhuma, é duplicação","Rodar e depurar o pipeline inteiro no seu PC, sem Airflow, e no CI","O pipeline.py é mais rápido que o Airflow","O Airflow precisa dele para rodar"],1,"A lógica mora no código Python e no dbt; o orquestrador só decide quando e em que ordem."]
+]},
+
+{id:"p2-7",t:"Passo 7: CI, README e GitHub, e os desafios",min:60,tr:["c43","c51"],
+body:R`
+## O CI
+
+A cada push e pull request, o GitHub sobe uma máquina limpa, instala tudo e roda: os testes do pytest, a ingestão de uma semana fixa e o ‹dbt build›. Como a API simulada é determinística, o CI vê sempre os mesmos dados.
+
+~~~yml
+@@ARQ:.github/workflows/ci.yml@@
+~~~
+
+Crie o repositório no GitHub, faça o push e acompanhe a aba **Actions**. Depois proteja a ‹main›: em Settings → Branches, exija o check do CI antes do merge.
+
+## O README
+
+O README é a primeira coisa que quem avalia o seu GitHub vai ler. Responda nesta ordem:
+
+1. **Qual problema** o projeto resolve, em duas frases.
+2. **Arquitetura**: um desenho (o diagrama em texto do passo 0 serve).
+3. **Como rodar**: os comandos, do venv ao ‹python pipeline.py›.
+4. **Decisões**: por que Parquet por dia, por que a marca d'água fica na bronze, por que deduplicar na prata, por que a fato é incremental. É o que mostra que você entendeu, e não só copiou.
+5. **O que faria a seguir.**
+
+Escreva com as suas palavras. O conferidor só verifica se o arquivo existe; quem avalia de verdade é quem vai ler.
+
+## Desafios (sem guia)
+
+1. **Bucket S3.** Suba um MinIO (ou RustFS) no Docker, crie o bucket ‹loja› e rode com ‹BRONZE_URI=s3://loja/bronze›, ‹S3_ENDPOINT_URL› e o ‹dbt build --target s3›. O código já está pronto para isso: o desafio é a infraestrutura.
+2. **Alerta.** Quando um teste do dbt falhar, mande uma mensagem no Teams ou no Slack (webhook), usando o ‹on_failure_callback› do Airflow.
+3. **Iceberg.** Grave a prata como tabela Iceberg (pyiceberg) e consulte pelo Trino ou pelo próprio DuckDB.
+4. **Terraform.** Crie o bucket e uma política de acesso só de leitura ao ouro, como no exercício de IAM.
+5. **Painel.** Um Streamlit lendo ‹ouro.vendas_diarias›, com receita por categoria e ticket médio.
+6. **Fonte de verdade.** Troque a API simulada por uma API pública com paginação, ou pelo banco do seu trabalho.
+`,
+faca:[
+"Criar .github/workflows/ci.yml, fazer push e ver o CI verde na aba Actions",
+"Proteger a main exigindo o CI",
+"Escrever o README com as cinco partes",
+"Ver todos os passos com [ok] no conferir.py",
+"Fazer pelo menos um desafio, sem guia",
+"Contar o projeto em voz alta como numa entrevista: problema, arquitetura, decisões e o que faria diferente"
+],
+q:[
+["Por que o CI ingere uma semana fixa (‹--desde 2026-06-01 --ate 2026-06-08›) e não 'até ontem'?",["Porque o CI não tem acesso à data de hoje","Para os dados (e o resultado dos testes) serem sempre os mesmos, em qualquer dia","Porque a API só tem dados de junho","Para o CI rodar mais rápido"],1,"CI precisa ser reproduzível: com a fonte determinística e o período fixo, um teste que falha aponta mudança de código, não de dados."],
+["Qual parte do README mais mostra que você entendeu o projeto?",["A lista de bibliotecas","As decisões e o porquê de cada uma","As instruções de instalação","O desenho da arquitetura"],1,"Instalação e lista qualquer um copia; justificar escolhas, não."]
+]}
+]});
+}

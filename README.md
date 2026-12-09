@@ -9,7 +9,7 @@ Faz parte da página central de estudos: https://viniciuscapeto.github.io/
 | Seção (âncora) | O que é |
 |---|---|
 | `#mapa` | Mapa de metrô das bibliotecas: cada linha é uma área e cada estação uma biblioteca, com explicação e exemplo |
-| `#aulas` | 100 aulas em 16 módulos (de lógica do zero a nuvem e carreira), com Python de verdade rodando no navegador, exercícios com correção automática, fixação e checklist "No seu PC" |
+| `#aulas` | 108 aulas em 17 módulos (de lógica do zero a nuvem, carreira e dois projetos-guia), com Python de verdade rodando no navegador, exercícios com correção automática, fixação e checklist "No seu PC" |
 | `#qual` | "Qual biblioteca eu uso?": um guia de decisão |
 | `#fundamentos` | Python em 10 conceitos, traduzidos do SQL |
 | `#lab` | A mesma consulta em SQL, pandas e PySpark |
@@ -30,6 +30,7 @@ aulas/m1-python.js … m6-ferramentas.js
 total.json            totais (módulos, aulas, exercícios, minutos), lidos pela página central
 dev/total.mjs         gera o total.json
 dev/projeto-guia/     projeto de referência do módulo Projeto-guia e o gerador da aula m3c
+dev/projeto-guia2/    projeto de referência do Projeto-guia 2 (API, ingestão, dbt, Airflow, CI); gera aulas/m6b-projeto2.js
 ```
 
 ### Formato de uma aula

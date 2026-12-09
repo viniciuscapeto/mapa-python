@@ -63,7 +63,7 @@ def _meia_noite(dia):
 
 
 def _dias(de, ate):
-    """Dias de `de` até `ate` (inclusive), sem passar do início da loja."""
+    """Dias de de até ate (inclusive), sem passar do início da loja."""
     d = max(de, INICIO)
     while d <= ate:
         yield d

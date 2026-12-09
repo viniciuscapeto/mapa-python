@@ -83,22 +83,18 @@ Eles estavam na pasta temporária do PC do trabalho. Se não estiverem disponív
   - Criado o `ferramentas/conferir-next.mjs`, testado contra o código das próprias aulas do m13 (8/8 aulas com ✓) e em casos de erro. Ele está ligado às aulas do m09 (`--loja`) e do m13 (seção "O conferidor" no projeto-1 e um item no checklist de cada aula).
 - [x] Validação completa da planta-web: `node dev/validar.mjs` deu "Tudo certo." nas 113 aulas. Totais: 16 módulos, 113 aulas, 106 labs.
 - [x] P1: lg (11 aulas) e pp (5 aulas). Na trilha PH só foram acrescentados itens.
-- [ ] P2: parte testada neste PC, com Python 3.14, dbt-core 1.12, dbt-duckdb 1.11 e DuckDB 2.0:
-  - `api_loja.py`;
-  - `ingerir.py`, agora com a **carga inicial de clientes**: sem ela, 98% dos pedidos ficavam sem cliente;
-  - 11 testes pytest;
-  - dbt em `transformar/` (staging, marts, fato incremental, snapshot SCD2, testes genéricos e singulares): `dbt build` passa com 32 OK;
-  - `pipeline.py`, `conferir.py` (7 passos), `.github/workflows/ci.yml` e `requirements.txt`.
-  - **Falta:**
-    - (a) `docker-compose.yml` com Airflow 3 e armazenamento S3 (MinIO ou RustFS), e testar o `dags/pipeline_loja.py` de verdade. Hoje ele só passou na checagem de sintaxe, porque o PC de casa não tem Docker nem WSL. Fazer no PC do trabalho.
-    - (b) README do projeto.
-    - (c) Módulo de aulas `aulas/m6b-projeto2.js`, gerado como o pg, com `modelo.js` + `gerar_projeto.js`.
-- [ ] P3:
-  - Feito: quizzes do site inteiro (304 perguntas: distratores plausíveis e a resposta certa em posições variadas) e exercícios rodáveis em pl e lk.
-  - Falta: exercícios rodáveis no módulo fe (Git, Linux, Docker, CI e Terraform simulados em Python). Hoje só o fe-11 tem.
+- [x] P2:
+  - Feito: projeto em `dev/projeto-guia2/projeto` e módulo `aulas/m6b-projeto2.js` (id `p2`, 8 aulas e 1 exercício), gerado de `dev/projeto-guia2/modelo.js` (veja o LEIA-ME).
+  - Testado de ponta a ponta: pytest (11), `pipeline.py`, `dbt build` (32 OK), `conferir.py` (7/7) e os mesmos comandos do CI.
+  - **Pendente:** testar o Airflow com Docker. A aula p2-6 ensina pelo compose oficial do Airflow 3, com `_PIP_ADDITIONAL_REQUIREMENTS` e o volume `./:/opt/projeto`. O MinIO ficou como desafio no p2-7.
+- [x] P3:
+  - Quizzes do site inteiro.
+  - Exercícios rodáveis em pl, lk e fe (9 novos no fe: Git, reflog, pipe, set -e, compose, cache do Docker, Actions, plan e prevent_destroy).
+  - Todos os 73 exercícios Python conferidos com o Python de verdade.
+- [x] Planta Web: quizzes com a resposta certa em posições variadas e 12 distratores fracos reescritos.
 - [x] Total da página central: `mapa-python/total.json`, gerado por `node dev/total.mjs`, e o hub lendo o `total.json` de cada trilha.
   - O commit do hub é **local** (não foi enviado). Ele só pode ir para o ar junto com o merge do mapa-python.
-- [ ] Nova avaliação.
+- [x] Nova avaliação (09/12): no fim da conversa com o Claude. Resumo: Planta Web 8,8 e Mapa Python 8,6.
 - [ ] Merge em main (nos três repositórios) e push.
 
 ### Notas para a próxima sessão

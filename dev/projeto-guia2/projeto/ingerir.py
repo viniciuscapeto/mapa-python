@@ -157,9 +157,9 @@ def gravar_marca(fs, raiz, dia):
 
 
 def ingerir(ate=None, desde=None, fonte=None, destino=None):
-    """Carrega os dias em [desde, ate). Sem `desde`, continua da marca d'água.
+    """Carrega os dias em [desde, ate). Sem desde, continua da marca d'água.
 
-    `ate` é exclusivo: o padrão é hoje, ou seja, carrega até ontem (o último dia completo).
+    ate é exclusivo: o padrão é hoje, ou seja, carrega até ontem (o último dia completo).
     """
     fonte = fonte or FonteLocal()
     fs, raiz = abrir_destino(destino or os.environ.get("BRONZE_URI", str(BASE / "dados" / "bronze")))

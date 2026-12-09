@@ -1,0 +1,13 @@
+Projeto de referencia do modulo Projeto-guia 2 (testado com Python 3.14, dbt-core 1.12, dbt-duckdb 1.11, DuckDB 2.0, pyarrow 26).
+
+Para testar o projeto (num venv com o requirements.txt):
+    cd dev/projeto-guia2/projeto
+    python -m pytest -q
+    python pipeline.py --desde 2026-11-01
+    python conferir.py
+
+Para atualizar as aulas depois de mudar algum arquivo em projeto/:
+    node dev/projeto-guia/gerar_projeto.js dev/projeto-guia2/modelo.js dev/projeto-guia2/projeto aulas/m6b-projeto2.js
+    node dev/total.mjs
+
+Pendente: o Airflow (passo 6) so foi conferido na sintaxe. Testar com Docker: compose oficial do Airflow 3 + _PIP_ADDITIONAL_REQUIREMENTS + volume ./:/opt/projeto.
