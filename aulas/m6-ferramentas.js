@@ -77,9 +77,9 @@ faca:[
 "Ver o histórico com ‹git log --oneline --graph› e voltar um arquivo com ‹git restore›"
 ],
 q:[
-["O que o ‹git add› faz?",["Envia para o GitHub","Coloca a mudança no staging para o próximo commit","Cria uma branch","Baixa as mudanças"],1,"O commit leva o que está no staging."],
-["Commitou uma senha. Qual o primeiro passo?",["Apagar o arquivo","Trocar a senha","Fazer outro commit","Nada"],1,"Ela já está no histórico; considere-a vazada."],
-["Para que serve o pull request?",["Baixar código","Propor a mudança para revisão e testes antes de entrar na main","Apagar a branch","Criar o repositório"],1,"É o ponto de revisão e de CI."]
+["O que o ‹git add› faz?",["Coloca a mudança no staging para o próximo commit","Grava a mudança no histórico do repositório","Envia a mudança para o GitHub","Marca o arquivo para o Git ignorar"],0,"O commit leva o que está no staging; quem grava no histórico é o ‹git commit› e quem envia é o ‹git push›."],
+["Commitou uma senha. Qual o primeiro passo?",["Trocar a senha","Apagar o arquivo e fazer outro commit","Fazer ‹git commit --amend› para tirar a senha","Tornar o repositório privado"],0,"Ela já está no histórico (e talvez em clones e forks): considere-a vazada. Limpar o histórico vem depois, se for o caso."],
+["Para que serve o pull request?",["Baixar as mudanças da main para a sua branch","Juntar a branch na main na hora, sem revisão","Criar uma cópia do repositório na sua conta","Propor a mudança para revisão e testes antes de entrar na main"],3,"É o ponto de revisão e de CI. Baixar é ‹git pull›; cópia na sua conta é fork."]
 ]},
 
 {id:"fe-8",t:"Git além do básico: desfazer, stash e rebase",min:25,tr:["c01"],
@@ -141,9 +141,9 @@ faca:[
 "Desfazer um commit já enviado com ‹git revert› e ver o novo commit no GitHub"
 ],
 q:[
-["Como desfazer um commit que já está no GitHub sem reescrever o histórico?",["git reset --hard","git revert","git stash","apagar o repositório"],1,"O revert cria um commit novo que desfaz o anterior."],
-["Para que serve o ‹git stash›?",["Apagar mudanças","Guardar mudanças temporariamente e limpar a pasta","Enviar ao GitHub","Criar uma tag"],1,"Depois, ‹git stash pop› devolve."],
-["Onde achar um commit 'perdido' depois de um reset?",["Não dá","git reflog","git blame","git status"],1,"O reflog registra cada posição do HEAD."]
+["Como desfazer um commit que já está no GitHub sem reescrever o histórico?",["git revert <commit>","git reset --hard HEAD~1","git commit --amend","git checkout <commit>"],0,"O revert cria um commit novo que desfaz o anterior. Reset e amend reescrevem o histórico e exigem push forçado."],
+["Para que serve o ‹git stash›?",["Desfazer o último commit mantendo os arquivos","Apagar de vez as mudanças não commitadas","Criar uma branch nova com as mudanças","Guardar mudanças temporariamente e limpar a pasta"],3,"Depois, ‹git stash pop› devolve. Apagar de vez é ‹git restore .›."],
+["Onde achar um commit 'perdido' depois de um reset?",["git log --all","git status","git blame","git reflog"],3,"O reflog registra cada posição do HEAD, inclusive as que o ‹git log› já não mostra."]
 ]},
 
 {id:"fe-2",t:"Terminal Linux para quem vem do Windows",min:25,tr:["c02"],
@@ -213,9 +213,9 @@ faca:[
 "Agendar o script no cron para rodar a cada minuto, conferir a saída e depois remover o agendamento"
 ],
 q:[
-["Qual comando acompanha um log em tempo real?",["cat","tail -f","ls -la","grep"],1,"‹tail -f› fica mostrando as linhas novas."],
-["O que o ‹|› (pipe) faz?",["Apaga arquivos","Manda a saída de um comando para a entrada do outro","Cria variáveis","Roda em segundo plano"],1,"É o encadeamento de comandos."],
-["Em ‹0 6 * * *› no cron, quando o comando roda?",["A cada 6 minutos","Todo dia às 06:00","Dia 6 de cada mês","A cada 6 horas"],1,"Minuto 0, hora 6, todo dia, todo mês, todo dia da semana."]
+["Qual comando acompanha um log em tempo real?",["tail -n 50","tail -f","less","grep -c"],1,"‹tail -f› fica mostrando as linhas novas; ‹tail -n 50› mostra as últimas 50 e termina."],
+["O que o ‹|› (pipe) faz?",["Manda a saída de um comando para a entrada do outro","Grava a saída de um comando num arquivo","Roda os dois comandos ao mesmo tempo, sem ligação","Roda o segundo só se o primeiro der certo"],0,"É o encadeamento de comandos. Gravar em arquivo é ‹>›; rodar só se der certo é ‹&&›."],
+["Em ‹0 6 * * *› no cron, quando o comando roda?",["Todo dia às 06:00","A cada 6 horas","Dia 6 de cada mês, à meia-noite","Às 00:06, todo dia"],0,"Minuto 0, hora 6, todo dia, todo mês, todo dia da semana. A cada 6 horas seria ‹0 */6 * * *›."]
 ]},
 
 {id:"fe-9",t:"Shell script: automatizar no Linux",min:25,tr:["c02"],
@@ -272,9 +272,9 @@ faca:[
 "Agendar o script no cron e conferir o log no dia seguinte"
 ],
 q:[
-["O que ‹set -e› faz num script bash?",["Mostra os comandos","Para o script no primeiro erro","Deixa mais rápido","Nada"],1,"Sem ele, o script segue depois de uma falha."],
-["Por que usar aspas em ‹\"$PASTA\"›?",["Por estilo","Para não quebrar com nomes que têm espaço","É obrigatório no Windows","Para criar a pasta"],1,"Sem aspas, o espaço separa em dois argumentos."],
-["Código de saída 0 significa:",["Erro","Sucesso","Script vazio","Tempo esgotado"],1,"Qualquer outro valor indica falha."]
+["O que ‹set -e› faz num script bash?",["Mostra cada comando antes de rodar","Exige que toda variável esteja definida","Exporta as variáveis para os comandos filhos","Para o script no primeiro erro"],3,"Sem ele, o script segue depois de uma falha. Mostrar comandos é ‹set -x›; variável indefinida é ‹set -u›."],
+["Por que usar aspas em ‹\"$PASTA\"›?",["Para o bash tratar o valor como texto e não como número","Para não quebrar com nomes que têm espaço","Para a variável valer também nos comandos filhos","Para o bash não expandir o ‹$›"],1,"Sem aspas, o espaço separa em dois argumentos. Aspas simples é que impedem a expansão do ‹$›."],
+["Código de saída 0 significa:",["Que o script não imprimiu nada","Erro genérico","Sucesso","Que o script foi interrompido pelo usuário"],2,"Qualquer outro valor indica falha. Interrupção com Ctrl+C costuma dar 130."]
 ]},
 
 {id:"fe-3",t:"Docker e docker compose",min:30,tr:["c42"],
@@ -347,9 +347,9 @@ faca:[
 "Subir o Airflow com o docker-compose oficial e abrir a interface no navegador"
 ],
 q:[
-["Qual a diferença entre imagem e container?",["Nenhuma","Imagem é a receita empacotada; container é ela rodando","Container é maior","Imagem roda e container não"],1,"De uma imagem saem vários containers."],
-["Dentro do compose, como o script acessa o serviço ‹banco›?",["localhost","Pelo nome do serviço: banco","Pelo IP do PC","Não acessa"],1,"O compose cria uma rede onde os serviços se acham pelo nome."],
-["O que acontece com os dados de um container removido sem volume?",["Ficam salvos","Somem","Vão para o Git","Viram imagem"],1,"Dado que precisa sobreviver vai num volume."]
+["Qual a diferença entre imagem e container?",["Imagem é o container parado; container é a imagem rodando, e um vira o outro ao parar","Imagem é para Linux e container para Windows","Container é a receita (Dockerfile) e imagem é o resultado rodando","Imagem é a receita empacotada; container é ela rodando"],3,"De uma imagem saem vários containers, e parar um container não muda a imagem."],
+["Dentro do compose, como o script acessa o serviço ‹banco›?",["Por ‹localhost›, porque estão na mesma máquina","Pelo IP do PC na rede","Pela porta publicada no ‹ports›, em localhost","Pelo nome do serviço: banco"],3,"O compose cria uma rede onde os serviços se acham pelo nome. Dentro do container, ‹localhost› é o próprio container."],
+["O que acontece com os dados de um container removido sem volume?",["Somem","Ficam na imagem, para o próximo container","Ficam salvos até reiniciar o Docker","Vão para a pasta do projeto"],0,"Dado que precisa sobreviver vai num volume (ou bind mount)."]
 ]},
 
 {id:"fe-10",t:"Docker a fundo: imagens enxutas, redes e saúde",min:25,tr:["c42"],
@@ -429,9 +429,9 @@ faca:[
 "Passar a senha do banco por ‹secrets› em vez de variável no arquivo"
 ],
 q:[
-["Por que copiar o requirements.txt antes do resto do código?",["Ordem alfabética","Aproveitar o cache: mudar código não reinstala as dependências","É obrigatório","Para ocupar menos"],1,"Cada linha do Dockerfile vira uma camada em cache."],
-["O que o ‹condition: service_healthy› garante?",["Nada","Que o serviço só sobe depois que a dependência passar no healthcheck","Que o container nunca cai","Mais memória"],1,"Sem isso, a aplicação pode subir antes do banco aceitar conexões."],
-["Por que evitar a tag ‹latest›?",["É mais lenta","Muda com o tempo e o ambiente muda sem ninguém mexer","Não existe","É paga"],1,"Fixe a versão para builds reproduzíveis."]
+["Por que copiar o requirements.txt antes do resto do código?",["Porque o pip só acha o arquivo se ele vier primeiro","Para a imagem final ficar menor","Aproveitar o cache: mudar código não reinstala as dependências","Para o código rodar antes da instalação"],2,"Cada linha do Dockerfile vira uma camada em cache; a camada do ‹pip install› só refaz quando o requirements muda."],
+["O que o ‹condition: service_healthy› garante?",["Que o serviço só sobe depois que a dependência passar no healthcheck","Que o container reinicia sozinho se cair","Que o serviço só sobe depois que o container da dependência for criado","Que o compose para tudo se um serviço ficar doente"],0,"Sem isso, a aplicação pode subir antes do banco aceitar conexões. O ‹depends_on› simples só espera o container iniciar."],
+["Por que evitar a tag ‹latest›?",["Porque muda com o tempo e o ambiente muda sem ninguém mexer","Porque ela sempre aponta para uma versão beta","Porque ela não é baixada do cache","Porque o compose não aceita tags sem número"],0,"Fixe a versão para builds reproduzíveis."]
 ]},
 
 {id:"fe-11",t:"Testes automatizados com pytest",min:30,tr:["c43"],
@@ -581,9 +581,9 @@ def test_sem_dado():
 `,
 dica:R`Os bugs moram nas fronteiras e no caso estranho: teste exatamente ‹80›, exatamente ‹90› e ‹None›.`},
 q:[
-["Onde costumam estar os bugs de regras com faixas?",["No meio da faixa","Nos limites (>, >=)","Nos comentários","No nome da função"],1,"Teste o valor exato do limite e os vizinhos."],
-["Como saber se seus testes protegem o código?",["Contando as linhas","Quebrando o código de propósito e vendo se algum teste falha","Rodando duas vezes","Não dá"],1,"É a ideia do teste de mutação."],
-["Para que serve o ‹@pytest.mark.parametrize›?",["Deixar mais rápido","Rodar o mesmo teste com uma tabela de entradas e saídas","Pular testes","Criar fixtures"],1,"Um caso por linha, sem repetir código."]
+["Onde costumam estar os bugs de regras com faixas?",["No meio da faixa","Nos valores negativos, sempre","Na primeira faixa","Nos limites (>, >=)"],3,"Teste o valor exato do limite e os vizinhos: é onde ‹>› e ‹>=› se confundem."],
+["Como saber se seus testes protegem o código?",["Quebrando o código de propósito e vendo se algum teste falha","Olhando a cobertura: 100% de linhas garante","Rodando os testes em outra máquina","Contando quantos testes existem por função"],0,"É a ideia do teste de mutação. Cobertura diz que a linha rodou, não que algo verificou o resultado."],
+["Para que serve o ‹@pytest.mark.parametrize›?",["Rodar o mesmo teste com uma tabela de entradas e saídas","Passar dados preparados (fixtures) para o teste","Rodar os testes em paralelo","Marcar testes para pular"],0,"Um caso por linha, sem repetir código. Fixture é outra coisa; pular é ‹@pytest.mark.skip›."]
 ]},
 
 {id:"fe-4",t:"CI/CD com GitHub Actions",min:20,tr:["c43"],
@@ -647,9 +647,9 @@ faca:[
 "Cadastrar um segredo no repositório e usá-lo num passo do workflow"
 ],
 q:[
-["O que a CI faz a cada push?",["Publica em produção sempre","Roda os testes numa máquina limpa","Faz backup","Cria branch"],1,"Integração contínua é testar automaticamente cada mudança."],
-["Onde guardar a senha usada no workflow?",["No YAML","Nos Secrets do repositório","No README","Num commit"],1,"E referenciar com ‹secrets.NOME›."],
-["Como o pytest acha os testes?",["Você lista no YAML","Arquivos test_*.py e funções test_*","Pelo nome da pasta","Não acha"],1,"Por convenção de nomes."]
+["O que a CI faz a cada push?",["Roda os testes numa máquina limpa","Publica em produção","Junta a branch na main se compilar","Roda os testes na sua máquina antes do push"],0,"Integração contínua é testar automaticamente cada mudança. Publicar é a parte de CD, e costuma ter regras próprias."],
+["Onde guardar a senha usada no workflow?",["Nos Secrets do repositório","No YAML do workflow, num repositório privado","Num arquivo .env commitado","Numa variável de ambiente escrita no ‹env:› do job"],0,"E referenciar com ‹secrets.NOME›. Repositório privado ainda deixa a senha no histórico."],
+["Como o pytest acha os testes?",["Você lista os arquivos no pytest.ini","Qualquer função com ‹assert›","Arquivos dentro da pasta tests/, só","Arquivos test_*.py e funções test_*"],3,"Por convenção de nomes. A pasta tests/ é costume, não exigência."]
 ]},
 
 
@@ -695,9 +695,9 @@ faca:[
 "Ligar as tags de custo e conferir o gasto do projeto no fim do mês"
 ],
 q:[
-["Onde o lake mora na nuvem?",["Numa VM","No armazenamento de objetos (S3, ADLS)","No warehouse","No Git"],1,"Armazenamento barato e separado do processamento."],
-["O que é privilégio mínimo no IAM?",["Dar admin para todos","Dar só a permissão necessária para a tarefa","Não usar senhas","Usar um usuário por empresa"],1,"Exatamente o que você já faz com GRANT no banco."],
-["O primeiro passo ao abrir uma conta de nuvem para estudar:",["Subir um cluster Spark","Criar um alerta de orçamento","Comprar reserva de instância","Abrir todas as portas"],1,"Evita a fatura surpresa."]
+["Onde o lake mora na nuvem?",["No disco de uma VM grande","No armazenamento de objetos (S3, ADLS)","No próprio warehouse (Redshift, Synapse)","Num banco relacional gerenciado"],1,"Armazenamento barato, durável e separado do processamento."],
+["O que é privilégio mínimo no IAM?",["Dar só a permissão necessária para a tarefa","Dar a cada pessoa o menor cargo possível","Usar a conta root só uma vez por dia","Dar permissão de leitura a todos e escrita a ninguém"],0,"Exatamente o que você já faz com GRANT no banco."],
+["O primeiro passo ao abrir uma conta de nuvem para estudar:",["Criar um usuário admin com chave de acesso","Criar um alerta de orçamento","Escolher a região mais barata","Ligar o nível gratuito de todos os serviços"],1,"Evita a fatura surpresa. Chave de acesso de admin é justamente o que não se cria."]
 ]},
 
 {id:"fe-12",t:"Armazenamento na nuvem e permissões (IAM)",min:30,tr:["c40","c41"],
@@ -817,9 +817,9 @@ print(json.dumps(politica, indent=2))
 `,
 dica:R`Dois dicionários dentro de ‹Statement›. O de ‹s3:ListBucket› usa o ARN do bucket e a ‹Condition›; o de ‹s3:GetObject› usa o ARN com ‹/ouro/*›.`},
 q:[
-["No S3, uma 'pasta' é:",["Um diretório real","Parte do nome (chave) do objeto","Um bucket","Uma partição física"],1,"As barras são só convenção de nome."],
-["‹s3:ListBucket› age sobre qual recurso?",["Os objetos","O bucket","A conta inteira","O IAM"],1,"Ler e gravar objetos usam o ARN com /prefixo/*."],
-["Como um programa deve se autenticar na nuvem?",["Chave fixa no código","Um papel (role) com credenciais temporárias","Senha do administrador","Sem autenticação"],1,"Nada de credencial permanente no código."]
+["No S3, uma 'pasta' é:",["Um diretório real, como no disco","Um bucket dentro do bucket","Uma partição física no disco","Parte do nome (chave) do objeto"],3,"As barras são só convenção de nome; o console mostra como pasta."],
+["‹s3:ListBucket› age sobre qual recurso?",["Os objetos, com o ARN ‹bucket/*›","A conta inteira","Qualquer recurso, sem ARN","O bucket, com o ARN sem ‹/*›"],3,"Ler e gravar objetos usam o ARN com ‹/prefixo/*›; listar usa o ARN do bucket."],
+["Como um programa deve se autenticar na nuvem?",["Chave de acesso fixa num arquivo de configuração fora do Git","Usuário e senha de uma conta só do programa","Chave de acesso numa variável de ambiente do servidor","Um papel (role) com credenciais temporárias"],3,"Nada de credencial permanente: a role entrega credenciais que expiram sozinhas."]
 ]},
 
 {id:"fe-13",t:"Segurança, segredos e LGPD",min:25,tr:["c40"],
@@ -922,9 +922,9 @@ print(mascarar_cpf("123.456.789-09"), mascarar_email("ana.lima@empresa.com"))
 `,
 dica:R`Para o CPF, fique só com os dígitos (‹"".join(c for c in cpf if c.isdigit())›) e monte com fatias ‹d[3:6]› e ‹d[6:9]›. Para o e-mail, ‹usuario, dominio = email.split("@")›.`},
 q:[
-["Onde guardar a senha de produção de um pipeline?",["No código","No Git, num arquivo separado","Num cofre de segredos ou nas connections do orquestrador","No README"],2,"E com rotação periódica."],
-["Por que hash de CPF sem segredo não protege?",["Hash é reversível","Dá para calcular o hash de todos os CPFs possíveis em pouco tempo","É lento","Protege sim"],1,"Use HMAC com um segredo guardado no cofre."],
-["Depois de um DELETE de dado pessoal no Iceberg, o que mais é preciso?",["Nada","Expirar os snapshots antigos, que ainda contêm o dado","Recriar o bucket","Reiniciar o Trino"],1,"Senão o time travel ainda mostra o dado."]
+["Onde guardar a senha de produção de um pipeline?",["No código, num repositório privado","Num cofre de segredos ou nas connections do orquestrador","Num arquivo .env que vai junto no Git","Na variável de ambiente escrita no Dockerfile"],1,"E com rotação periódica. O que entra no Git (ou na imagem) fica para sempre no histórico."],
+["Por que hash de CPF sem segredo não protege?",["Porque SHA-256 é reversível","Porque dois CPFs diferentes dão o mesmo hash","Porque dá para calcular o hash de todos os CPFs possíveis em pouco tempo","Porque o hash muda a cada execução"],2,"São só um bilhão de CPFs possíveis. Use HMAC com um segredo guardado no cofre."],
+["Depois de um DELETE de dado pessoal no Iceberg, o que mais é preciso?",["Rodar ‹OPTIMIZE› para compactar","Recriar a tabela","Expirar os snapshots antigos, que ainda contêm o dado","Nada: o DELETE já apaga os arquivos"],2,"Senão o time travel ainda mostra o dado. O DELETE cria um snapshot novo; os arquivos velhos continuam lá."]
 ]},
 
 {id:"fe-14",t:"Custos na nuvem: estimar e cortar",min:20,tr:["c41"],
@@ -1001,9 +1001,9 @@ print(mensal_antes, mensal_depois)
 `,
 dica:R`‹gb_lidos = max(gb_tabela * frac_colunas * frac_particoes, 0.01)› e ‹round(gb_lidos / 1000 * preco_tb, 4)›. Para o mensal: ‹round(custo_consulta(...) * 200 * 30, 2)›.`},
 q:[
-["No Athena, o que define o custo de uma consulta?",["O tamanho do resultado","O volume de dados lidos","O número de colunas do resultado","O horário"],1,"Por isso colunar e partição economizam tanto."],
-["Qual hábito evita a fatura surpresa?",["Usar só uma região","Alerta de orçamento e etiquetas em tudo","Desligar o MFA","Usar SELECT *"],1,"Sem etiqueta, ninguém sabe de onde veio o gasto."],
-["Painel lento e caro lendo a camada prata inteira. Melhor saída?",["Aumentar o cluster","Uma tabela de ouro pré-agregada para o painel","Desligar o painel","Converter para CSV"],1,"O painel passa a ler megabytes em vez de terabytes."]
+["No Athena, o que define o custo de uma consulta?",["O tamanho do resultado","O tempo que a consulta leva","O número de consultas por mês","O volume de dados lidos"],3,"Por isso formato colunar e partição economizam tanto."],
+["Qual hábito evita a fatura surpresa?",["Usar sempre a região mais barata","Desligar os recursos toda sexta","Alerta de orçamento e etiquetas em tudo","Usar só serviços do nível gratuito"],2,"Sem etiqueta, ninguém sabe de onde veio o gasto."],
+["Painel lento e caro lendo a camada prata inteira. Melhor saída?",["Uma tabela de ouro pré-agregada para o painel","Aumentar o cluster","Pôr um cache na frente do painel","Particionar a prata por cliente"],0,"O painel passa a ler megabytes em vez de terabytes. Cache ajuda, mas a primeira leitura continua cara."]
 ]},
 
 {id:"fe-6",t:"Infraestrutura como código com Terraform",min:20,tr:["c44"],
@@ -1057,9 +1057,9 @@ faca:[
 "Colocar o projeto no Git com ‹.terraform/› e ‹*.tfstate› no ‹.gitignore›"
 ],
 q:[
-["O que o ‹terraform plan› faz?",["Aplica as mudanças","Mostra o que vai mudar, sem mudar nada","Apaga recursos","Baixa providers"],1,"É a revisão antes do apply."],
-["Onde fica o state em equipe?",["No Git","Num backend remoto com trava","Na máquina de cada um","Não existe"],1,"Assim todos usam o mesmo state, sem conflito."],
-["Por que infraestrutura como código?",["É mais bonito","Histórico, revisão e repetição idêntica entre ambientes","Porque o console é pago","Não tem vantagem"],1,"A infraestrutura ganha as mesmas garantias do código."]
+["O que o ‹terraform plan› faz?",["Aplica as mudanças pedindo confirmação","Baixa os providers e prepara a pasta","Mostra o que vai mudar, sem mudar nada","Confere só a sintaxe dos arquivos"],2,"É a revisão antes do apply. Baixar providers é ‹init›; sintaxe é ‹validate›."],
+["Onde fica o state em equipe?",["No Git, junto com o código","Na máquina de quem rodou o último apply","Num backend remoto com trava","Dentro de cada recurso, na própria nuvem"],2,"Assim todos usam o mesmo state, sem conflito. No Git ele vaza segredos e não tem trava."],
+["Por que infraestrutura como código?",["Porque fica mais barato que criar pelo console","Porque o console não deixa criar alguns recursos","Histórico, revisão e repetição idêntica entre ambientes","Porque assim a nuvem não cobra pelos recursos parados"],2,"A infraestrutura ganha as mesmas garantias do código."]
 ]},
 
 {id:"fe-15",t:"Terraform a fundo: variáveis, módulos e ambientes",min:25,tr:["c44"],
@@ -1139,9 +1139,9 @@ faca:[
 "Mudar uma tag pelo console e ver o drift aparecer no ‹terraform plan›"
 ],
 q:[
-["Como usar o mesmo código para dev e produção?",["Copiar as pastas","Variáveis com um arquivo .tfvars por ambiente","Editar antes de cada apply","Não dá"],1,"O código é o mesmo; os valores mudam."],
-["O que é drift?",["Um tipo de recurso","Diferença entre a infraestrutura real e o código, por mudança manual","Um erro de sintaxe","Um módulo"],1,"O plan mostra e permite corrigir."],
-["Para que serve ‹prevent_destroy›?",["Acelerar o apply","Impedir que o Terraform apague um recurso crítico","Criar backups","Travar o state"],1,"Proteção contra remoção acidental."]
+["Como usar o mesmo código para dev e produção?",["Copiar a pasta e mudar os valores","Editar os valores antes de cada apply","Um workspace para cada ambiente com código diferente","Um arquivo .tfvars por ambiente para as variáveis"],3,"O código é o mesmo; os valores mudam."],
+["O que é drift?",["Diferença entre a infraestrutura real e o código, por mudança manual","State travado por outro apply","Diferença de versão entre providers","Um recurso que o Terraform não sabe criar"],0,"O plan mostra e permite corrigir."],
+["Para que serve ‹prevent_destroy›?",["Impedir mudanças manuais pelo console","Travar o state durante o apply","Impedir que o Terraform apague um recurso crítico","Fazer backup antes de destruir"],2,"Proteção contra remoção acidental: o plan falha se tentar destruir o recurso."]
 ]},
 
 {id:"fe-7",t:"Portfólio, currículo e entrevista",min:25,tr:["c53","c54"],
@@ -1191,9 +1191,9 @@ faca:[
 "Resolver 10 exercícios de SQL de entrevista (sites como DataLemur ou StrataScratch) cronometrando"
 ],
 q:[
-["O que vem primeiro numa pergunta de modelagem?",["Escolher o banco","Declarar o grão","Criar índices","Escrever o SQL"],1,"Sem grão definido, o resto da modelagem desanda."],
-["Num desenho de pipeline, por que perguntar sobre DELETEs na origem?",["Por educação","A marca d'água não os enxerga; muda a estratégia de captura","DELETE não existe em produção","Não é relevante"],1,"Mostra que você conhece os limites da carga incremental."],
-["Como descrever uma experiência no currículo?",["Lista de tarefas","Ação, ferramenta e resultado com número","Só o nome da empresa","As certificações"],1,"Resultado mensurável chama a atenção."]
+["O que vem primeiro numa pergunta de modelagem?",["Declarar o grão","Escolher as dimensões","Listar as métricas do painel","Escolher entre estrela e floco de neve"],0,"Sem grão definido, o resto da modelagem desanda."],
+["Num desenho de pipeline, por que perguntar sobre DELETEs na origem?",["Porque DELETE trava a tabela durante a extração","Porque linhas apagadas quebram o particionamento","Porque a marca d'água não os enxerga e isso muda a estratégia de captura","Porque o Airflow não processa DELETEs"],2,"Mostra que você conhece os limites da carga incremental (e quando usar CDC)."],
+["Como descrever uma experiência no currículo?",["Lista das tarefas do cargo","Lista de todas as ferramentas que você já usou","Descrição da empresa e do time","Ação, ferramenta e resultado com número"],3,"Resultado mensurável chama a atenção: 'reduzi o tempo da carga de 3 h para 20 min com X'."]
 ]}
 ]});
 }

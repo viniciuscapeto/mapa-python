@@ -81,9 +81,9 @@ print("Olá, " + nome + "! Vamos aprender dados.")
 `,
 dica:R`Escreva seu nome entre as aspas da primeira linha: ‹nome = "Maria"›. A segunda linha já monta a frase.`},
 q:[
-["Qual a melhor forma de usar os exercícios?",["Tentar, errar, ler o erro e corrigir antes de ver a solução","Ler a solução antes e depois reescrever de memória","Ler enunciado e solução sem rodar, para ganhar tempo","Pular os fáceis e fazer só os difíceis"],0,"O erro explicado é o que ensina. Reescrever de memória treina cópia, não raciocínio."],
-["Para que serve o ▶ Rodar dos exemplos?",["Marcar a aula como concluída","Mostrar a resposta do exercício","Corrigir o código e apontar o erro","Executar o código de verdade e ver o resultado"],3,"Tente prever o resultado antes de rodar. Ele só executa: se houver erro, quem lê e corrige é você."],
-["O que fazer além das aulas a partir do Roteiro?",["Refazer as aulas até decorar os comandos","Ler a documentação inteira antes de praticar","Repetir os mini-projetos no seu computador","Seguir só no navegador, que já simula tudo"],2,"Ambiente real (instalação, pastas, venv, erros de caminho) ensina o que o navegador não mostra."]
+["Qual a melhor forma de usar os exercícios?",["Ler a solução antes e depois reescrever de memória","Ler enunciado e solução sem rodar, para ganhar tempo","Tentar, errar, ler o erro e corrigir antes de ver a solução","Pular os fáceis e fazer só os difíceis"],2,"O erro explicado é o que ensina. Reescrever de memória treina cópia, não raciocínio."],
+["Para que serve o ▶ Rodar dos exemplos?",["Executar o código de verdade e ver o resultado","Marcar a aula como concluída","Mostrar a resposta do exercício","Corrigir o código e apontar o erro"],0,"Tente prever o resultado antes de rodar. Ele só executa: se houver erro, quem lê e corrige é você."],
+["O que fazer além das aulas a partir do Roteiro?",["Refazer as aulas até decorar os comandos","Ler a documentação inteira antes de praticar","Seguir só no navegador, que já simula tudo","Repetir os mini-projetos no seu computador"],3,"Ambiente real (instalação, pastas, venv, erros de caminho) ensina o que o navegador não mostra."]
 ]},
 
 {id:"in-2",t:"Dados, bancos e a engenharia de dados",min:15,
@@ -128,8 +128,8 @@ Parece muito, e é: por isso a trilha é longa e vai uma coisa de cada vez. A bo
 `,
 q:[
 ["O que é uma linha numa tabela?",["Um campo, como o status do pedido","O nome de uma informação, como 'valor'","Um registro, como um pedido","A chave que identifica a tabela"],2,"Cada linha é um registro; cada coluna (campo), uma informação dele."],
-["Por que não rodar análises pesadas direto no banco do sistema?",["Deixa o sistema lento e os dados estão espalhados","Os dados do sistema estão sempre desatualizados","Banco transacional não aceita JOIN entre muitas tabelas","Só o DBA tem permissão de fazer SELECT lá"],0,"O dado do sistema é o mais atual; o problema é concorrer com a operação do dia a dia e juntar fontes diferentes. Por isso os dados são copiados e organizados para análise."],
-["Quais são as duas ferramentas mais usadas no dia a dia de dados?",["Python e Spark","Spark e Airflow","Docker e Kafka","SQL e Python"],3,"O resto da trilha se apoia nas duas. Spark, Airflow, Docker e Kafka vêm depois e dependem delas."]
+["Por que não rodar análises pesadas direto no banco do sistema?",["Os dados do sistema estão sempre desatualizados","Banco transacional não aceita JOIN entre muitas tabelas","Só o DBA tem permissão de fazer SELECT lá","Deixa o sistema lento e os dados estão espalhados"],3,"O dado do sistema é o mais atual; o problema é concorrer com a operação do dia a dia e juntar fontes diferentes. Por isso os dados são copiados e organizados para análise."],
+["Quais são as duas ferramentas mais usadas no dia a dia de dados?",["Python e Spark","Spark e Airflow","SQL e Python","Docker e Kafka"],2,"O resto da trilha se apoia nas duas. Spark, Airflow, Docker e Kafka vêm depois e dependem delas."]
 ]}
 ]});
 
@@ -210,9 +210,9 @@ ORDER BY valor DESC
 `,
 dica:R`‹WHERE status = 'pago' AND valor >= 100› e ‹ORDER BY valor DESC›. Lembre das aspas simples em ‹'pago'›.`},
 q:[
-["O que ‹SELECT *› traz?",["Todas as colunas","Só as colunas da chave primária","As colunas de todas as tabelas do banco","Só as colunas sem valores nulos"],0,"O ‹*› significa todas as colunas da tabela do FROM. Em consultas de verdade, prefira listar as colunas."],
-["Como escrever texto numa condição SQL?",["Entre aspas duplas: \"pago\"","Sem aspas: pago","Entre aspas simples: 'pago'","Entre colchetes: [pago]"],2,"Aspas duplas e colchetes, em muitos bancos, são para nomes de coluna; sem aspas, pago também vira nome de coluna."],
-["Qual a ordem correta?",["FROM, SELECT, WHERE","SELECT, FROM, WHERE, ORDER BY","SELECT, WHERE, FROM","ORDER BY, SELECT, FROM"],1,"A ordem das cláusulas é fixa."]
+["O que ‹SELECT *› traz?",["Só as colunas da chave primária","As colunas de todas as tabelas do banco","Todas as colunas","Só as colunas sem valores nulos"],2,"O ‹*› significa todas as colunas da tabela do FROM. Em consultas de verdade, prefira listar as colunas."],
+["Como escrever texto numa condição SQL?",["Entre aspas simples: 'pago'","Entre aspas duplas: \"pago\"","Sem aspas: pago","Entre colchetes: [pago]"],0,"Aspas duplas e colchetes, em muitos bancos, são para nomes de coluna; sem aspas, pago também vira nome de coluna."],
+["Qual a ordem correta?",["FROM, SELECT, WHERE","SELECT, WHERE, FROM","ORDER BY, SELECT, FROM","SELECT, FROM, WHERE, ORDER BY"],3,"A ordem das cláusulas é fixa."]
 ]},
 
 {id:"sb-2",t:"Contar e somar: funções e GROUP BY",min:25,
@@ -285,9 +285,9 @@ GROUP BY SUBSTR(data, 1, 7)
 `,
 dica:R`‹SELECT SUBSTR(data, 1, 7) AS mes, COUNT(*) AS qtd, SUM(valor) AS total› com ‹WHERE status = 'pago'› e ‹GROUP BY SUBSTR(data, 1, 7)›.`},
 q:[
-["Qual a diferença entre WHERE e HAVING?",["HAVING filtra antes de agrupar; WHERE filtra depois","WHERE filtra linhas antes de agrupar; HAVING filtra grupos depois","Fazem o mesmo; HAVING só existe por compatibilidade","WHERE filtra colunas; HAVING, os apelidos do AS"],1,"Condição com COUNT ou SUM vai no HAVING."],
-["Para que serve o ‹AS›?",["Renomear a coluna na tabela, de vez","Converter o tipo da coluna","Criar uma coluna nova na tabela","Dar um apelido à coluna no resultado"],3,"Deixa o resultado legível. A tabela não muda; converter tipo é com ‹CAST(x AS tipo)›, onde o AS tem outro papel."],
-["Numa consulta com ‹GROUP BY status›, posso ter ‹SELECT status, cliente_id, COUNT(*)›?",["Sim","Não: cliente_id precisa estar no GROUP BY ou numa função","Só no Oracle","Só com HAVING"],1,"Toda coluna fora de função precisa estar no GROUP BY."]
+["Qual a diferença entre WHERE e HAVING?",["WHERE filtra linhas antes de agrupar; HAVING filtra grupos depois","HAVING filtra antes de agrupar; WHERE filtra depois","Fazem o mesmo; HAVING só existe por compatibilidade","WHERE filtra colunas; HAVING, os apelidos do AS"],0,"Condição com COUNT ou SUM vai no HAVING."],
+["Para que serve o ‹AS›?",["Dar um apelido à coluna no resultado","Renomear a coluna na tabela, de vez","Converter o tipo da coluna","Criar uma coluna nova na tabela"],0,"Deixa o resultado legível. A tabela não muda; converter tipo é com ‹CAST(x AS tipo)›, onde o AS tem outro papel."],
+["Numa consulta com ‹GROUP BY status›, posso ter ‹SELECT status, cliente_id, COUNT(*)›?",["Não: cliente_id precisa estar no GROUP BY ou numa função","Sim: o banco pega o primeiro cliente_id de cada grupo","Sim, desde que haja um HAVING","Só se cliente_id for chave primária"],0,"Toda coluna fora de função precisa estar no GROUP BY. Alguns bancos (MySQL antigo, SQLite) aceitam e devolvem um valor qualquer do grupo, o que é pior do que dar erro."]
 ]},
 
 {id:"sb-3",t:"JOIN: juntando tabelas",min:30,
@@ -348,9 +348,9 @@ GROUP BY c.nome
 `,
 dica:R`‹JOIN clientes c ON c.id = p.cliente_id›, ‹WHERE p.status = 'pago'› e ‹GROUP BY c.nome› com ‹SUM(p.valor)›.`},
 q:[
-["Qual JOIN mantém todas as linhas da tabela da esquerda?",["LEFT JOIN","INNER JOIN","RIGHT JOIN","NATURAL JOIN"],0,"Sem par, as colunas da direita vêm NULL. O RIGHT faz o mesmo pelo lado direito; INNER e NATURAL descartam quem não tem par."],
-["Para que serve o ‹ON› no JOIN?",["Filtrar o resultado final, como um WHERE","Dizer quais colunas ligam as duas tabelas","Escolher qual tabela fica à esquerda","Indicar o índice que o banco deve usar"],1,"Sem ele (ou com ele errado), o resultado explode. No LEFT JOIN, condição no ON e no WHERE dão resultados diferentes."],
-["Como achar clientes sem pedido?",["INNER JOIN e WHERE p.id IS NULL","LEFT JOIN e WHERE p.id = NULL","COUNT(*) = 0 no WHERE","LEFT JOIN e WHERE p.id IS NULL"],3,"As linhas sem par têm as colunas da direita nulas. Com INNER elas nem aparecem, ‹= NULL› nunca é verdadeiro e COUNT não vai no WHERE."]
+["Qual JOIN mantém todas as linhas da tabela da esquerda?",["INNER JOIN","RIGHT JOIN","LEFT JOIN","NATURAL JOIN"],2,"Sem par, as colunas da direita vêm NULL. O RIGHT faz o mesmo pelo lado direito; INNER e NATURAL descartam quem não tem par."],
+["Para que serve o ‹ON› no JOIN?",["Filtrar o resultado final, como um WHERE","Escolher qual tabela fica à esquerda","Dizer quais colunas ligam as duas tabelas","Indicar o índice que o banco deve usar"],2,"Sem ele (ou com ele errado), o resultado explode. No LEFT JOIN, condição no ON e no WHERE dão resultados diferentes."],
+["Como achar clientes sem pedido?",["INNER JOIN e WHERE p.id IS NULL","LEFT JOIN e WHERE p.id = NULL","LEFT JOIN e WHERE p.id IS NULL","COUNT(*) = 0 no WHERE"],2,"As linhas sem par têm as colunas da direita nulas. Com INNER elas nem aparecem, ‹= NULL› nunca é verdadeiro e COUNT não vai no WHERE."]
 ]},
 
 {id:"sb-4",t:"CASE, NULL, subconsulta e alterar dados",min:30,
@@ -436,8 +436,8 @@ GROUP BY c.nome
 dica:R`‹LEFT JOIN pedidos p ON p.cliente_id = c.id› para manter a Eva; ‹COALESCE(SUM(p.valor), 0)› para o total; e um ‹CASE WHEN ... END› usando a mesma expressão.`},
 q:[
 ["Como testar se uma coluna é nula?",["‹= NULL›","‹IS NULL›","‹== NULL›","‹= ''›"],1,"Comparar com NULL usando = nunca é verdadeiro."],
-["O que acontece com ‹DELETE FROM pedidos› sem WHERE?",["Dá erro: o DELETE exige WHERE","Apaga a tabela inteira, estrutura e tudo","Apaga todas as linhas da tabela","Pede confirmação antes de apagar"],2,"A estrutura continua (apagar a tabela é DROP TABLE). Teste o WHERE com um SELECT antes."],
-["No CASE, se duas condições forem verdadeiras, qual vale?",["A primeira","A última, que sobrescreve as anteriores","Dá erro de ambiguidade","A mais específica"],0,"O CASE para na primeira condição verdadeira: ponha as mais específicas antes."]
+["O que acontece com ‹DELETE FROM pedidos› sem WHERE?",["Dá erro: o DELETE exige WHERE","Apaga a tabela inteira, estrutura e tudo","Pede confirmação antes de apagar","Apaga todas as linhas da tabela"],3,"A estrutura continua (apagar a tabela é DROP TABLE). Teste o WHERE com um SELECT antes."],
+["No CASE, se duas condições forem verdadeiras, qual vale?",["A última, que sobrescreve as anteriores","A primeira","Dá erro de ambiguidade","A mais específica"],1,"O CASE para na primeira condição verdadeira: ponha as mais específicas antes."]
 ]}
 ]});
 }

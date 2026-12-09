@@ -133,8 +133,8 @@ print(top2)
 dica:R`‹df["tb"] = (df["gb"] / 1024).round(3)›. Para o top2: selecione as colunas com ‹df[["banco", "gb"]]›, ordene com ‹.sort_values("gb", ascending=False)› e corte com ‹.head(2)›.`},
 q:[
 ["O que ‹df.shape› devolve?",["O tipo de cada coluna","(linhas, colunas)","As 5 primeiras linhas","O nome das colunas"],1,"Uma tupla com a quantidade de linhas e de colunas."],
-["‹df[\"gb\"]› (uma chave só) devolve:",["Um DataFrame","Uma Series","Uma lista","Um número"],1,"Uma coluna é uma Series. ‹df[[\"gb\"]]› (lista) devolveria um DataFrame."],
-["Qual o tipo do pandas para colunas de texto?",["str","text","object","varchar"],2,"Texto aparece como object (ou string, nas versões novas, se você pedir)."]
+["‹df[\"gb\"]› (uma chave só) devolve:",["Um DataFrame","Uma lista","Um número","Uma Series"],3,"Uma coluna é uma Series. ‹df[[\"gb\"]]› (lista) devolveria um DataFrame."],
+["Qual o tipo do pandas para colunas de texto?",["object","str","text","varchar"],0,"Texto aparece como object (ou string, nas versões novas, se você pedir)."]
 ]},
 
 {id:"pd-2",t:"Filtrar: o WHERE do pandas",min:25,st:["pandas"],
@@ -235,9 +235,9 @@ print(antigos_fora)
 `,
 dica:R`Duas condições com ‹&›, cada uma entre parênteses. Para escolher as colunas junto com o filtro: ‹df.loc[condição, ["banco", "gb"]]›.`},
 q:[
-["Como escrever ‹gb > 10 AND sgbd = 'Oracle'› no pandas?",["‹df[df.gb > 10 and df.sgbd == \"Oracle\"]›","‹df[(df[\"gb\"] > 10) & (df[\"sgbd\"] == \"Oracle\")]›","‹df.where(gb > 10, sgbd = \"Oracle\")›","‹df[df[\"gb\"] > 10, \"Oracle\"]›"],1,"No pandas é ‹&› com parênteses em cada condição."],
-["O equivalente de ‹NOT IN› é:",["‹df[not df[c].isin(l)]›","‹df[~df[c].isin(l)]›","‹df[df[c].notin(l)]›","‹df[df[c] != l]›"],1,"O ‹~› inverte a máscara."],
-["Qual o equivalente de ‹LIKE '%PROD%'›?",["‹.str.contains(\"PROD\")›","‹.like(\"PROD\")›","‹.isin(\"PROD\")›","‹== \"%PROD%\"›"],0,"Os métodos de texto ficam em ‹.str›."]
+["Como escrever ‹gb > 10 AND sgbd = 'Oracle'› no pandas?",["‹df[df.gb > 10 and df.sgbd == \"Oracle\"]›","‹df.where(gb > 10, sgbd = \"Oracle\")›","‹df[(df[\"gb\"] > 10) & (df[\"sgbd\"] == \"Oracle\")]›","‹df[df[\"gb\"] > 10, \"Oracle\"]›"],2,"No pandas é ‹&› com parênteses em cada condição."],
+["O equivalente de ‹NOT IN› é:",["‹df[not df[c].isin(l)]›","‹df[df[c].notin(l)]›","‹df[~df[c].isin(l)]›","‹df[df[c] != l]›"],2,"O ‹~› inverte a máscara."],
+["Qual o equivalente de ‹LIKE '%PROD%'›?",["‹.like(\"PROD\")›","‹.isin(\"PROD\")›","‹== \"%PROD%\"›","‹.str.contains(\"PROD\")›"],3,"Os métodos de texto ficam em ‹.str›."]
 ]},
 
 {id:"pd-3",t:"groupby: o GROUP BY",min:25,st:["pandas"],
@@ -328,9 +328,9 @@ print(por_sgbd)
 `,
 dica:R`‹df.groupby("sgbd").agg(qtd=("banco", "count"), total_gb=("gb", "sum"), maior_gb=("gb", "max"))›, depois ‹.reset_index()› e ‹.sort_values("total_gb", ascending=False)›.`},
 q:[
-["Depois de um groupby, a coluna agrupada vira:",["Uma coluna comum","O índice","Uma lista","Ela some de vez"],1,"Vira o índice. ‹reset_index()› devolve como coluna."],
-["Qual função equivale a ‹COUNT(DISTINCT x)›?",["count","size","nunique","unique_count"],2,"‹nunique› conta valores distintos."],
-["Como fazer um HAVING no pandas?",["Parâmetro ‹having=› no groupby","Usar ‹query› antes do groupby","Filtrar o resultado depois do agg","Passar a condição dentro do ‹agg›"],2,"Agrupe, depois filtre o DataFrame resultante. Filtrar antes do groupby é o WHERE, não o HAVING."]
+["Depois de um groupby, a coluna agrupada vira:",["Uma coluna comum","Uma lista","O índice","Ela some de vez"],2,"Vira o índice. ‹reset_index()› devolve como coluna."],
+["Qual função equivale a ‹COUNT(DISTINCT x)›?",["count","size","unique_count","nunique"],3,"‹nunique› conta valores distintos."],
+["Como fazer um HAVING no pandas?",["Parâmetro ‹having=› no groupby","Usar ‹query› antes do groupby","Passar a condição dentro do ‹agg›","Filtrar o resultado depois do agg"],3,"Agrupe, depois filtre o DataFrame resultante. Filtrar antes do groupby é o WHERE, não o HAVING."]
 ]},
 
 {id:"pd-4",t:"merge e concat: JOIN e UNION",min:25,st:["pandas"],
@@ -421,7 +421,7 @@ dica:R`Filtre os backups do dia com sucesso, faça ‹bancos.merge(filtrados[["b
 porque:R`Outra solução de uma linha: ‹sorted(bancos.loc[~bancos["banco"].isin(hoje["banco"]), "banco"])›. O merge com indicator vale mais quando você precisa das colunas das duas tabelas.`},
 q:[
 ["O ‹LEFT JOIN› no pandas é:",["‹a.join_left(b)›","‹a.merge(b, how=\"left\")›","‹pd.left(a, b)›","‹a.concat(b)›"],1,"‹merge› com ‹how=\"left\"›."],
-["O que ‹indicator=True› acrescenta?",["A coluna _merge com a origem de cada linha","Um aviso quando há chaves duplicadas","Uma coluna booleana: True se achou par","Um índice novo numerando as linhas"],0,"Diz se a linha veio de ‹both›, ‹left_only› ou ‹right_only›: são três valores, não só True/False."],
+["O que ‹indicator=True› acrescenta?",["Um aviso quando há chaves duplicadas","Uma coluna booleana: True se achou par","A coluna _merge com a origem de cada linha","Um índice novo numerando as linhas"],2,"Diz se a linha veio de ‹both›, ‹left_only› ou ‹right_only›: são três valores, não só True/False."],
 ["‹pd.concat([a, b])› equivale a:",["JOIN","UNION ALL","INTERSECT","GROUP BY"],1,"Empilha as linhas. Para UNION, acrescente ‹.drop_duplicates()›."]
 ]},
 
@@ -516,8 +516,8 @@ print(falhas, dias_sem_backup)
 `,
 dica:R`Para falhas: ‹(bk["gb"].isna() | (bk["ok"] == 0)).sum()›. Para os dias: ‹bk[bk["ok"] == 1].groupby("banco")["data"].max()› dá a última data; ‹(hoje - ultimo).dt.days.to_dict()› faz o resto.`},
 q:[
-["Qual o equivalente de ‹ISNULL(gb, 0)›?",["‹gb.isna(0)›","‹gb.fillna(0)›","‹gb.dropna()›","‹gb.null(0)›"],1,"‹fillna› preenche os nulos com o valor dado."],
-["Por que passar ‹index=False› no ‹to_csv›?",["Para não gravar o cabeçalho","Para gravar sem reordenar as linhas","Para não gravar os nulos","Para não gravar a coluna de índice"],3,"Sem isso, aparece uma primeira coluna com 0, 1, 2… O cabeçalho é controlado por ‹header=›."],
+["Qual o equivalente de ‹ISNULL(gb, 0)›?",["‹gb.isna(0)›","‹gb.dropna()›","‹gb.fillna(0)›","‹gb.null(0)›"],2,"‹fillna› preenche os nulos com o valor dado."],
+["Por que passar ‹index=False› no ‹to_csv›?",["Para não gravar o cabeçalho","Para não gravar a coluna de índice","Para gravar sem reordenar as linhas","Para não gravar os nulos"],1,"Sem isso, aparece uma primeira coluna com 0, 1, 2… O cabeçalho é controlado por ‹header=›."],
 ["Como ter a diferença em dias entre duas colunas de data?",["‹(b - a).days›","‹(b - a).dt.days›","‹datediff(a, b)›","‹b.days - a.days›"],1,"Na Series, os atributos de data ficam em ‹.dt›."]
 ]},
 
@@ -642,8 +642,8 @@ print(df)
 dica:R`‹np.select([cond1, cond2], ["grande", "medio"], default="pequeno")›. Para o de-para, ‹.map({...})›. Para o número, ‹df["servidor"].str[-2:].astype(int)›.`},
 q:[
 ["Qual o equivalente de ‹CASE WHEN c THEN a ELSE b END›?",["‹np.where(c, a, b)›","‹df.case(c, a, b)›","‹c ? a : b›","‹df.if(c)›"],0,"Para várias faixas, ‹np.select›."],
-["No ‹map› com dicionário, o que acontece com um valor sem par?",["Fica igual","Vira NaN","Dá erro","Vira vazio"],1,"Complete com ‹.fillna(coluna_original)› se quiser manter."],
-["Por que evitar ‹apply(axis=1)› em tabelas grandes?",["Altera o DataFrame original sem avisar","Descarta as linhas que têm NaN","É um laço Python linha a linha, muito mais lento","Processa colunas, não linhas"],2,"Prefira operações de coluna inteira. O apply não altera o original nem descarta NaN, e ‹axis=1› é justamente linha a linha."]
+["No ‹map› com dicionário, o que acontece com um valor sem par?",["Fica igual","Dá erro","Vira vazio","Vira NaN"],3,"Complete com ‹.fillna(coluna_original)› se quiser manter."],
+["Por que evitar ‹apply(axis=1)› em tabelas grandes?",["É um laço Python linha a linha, muito mais lento","Altera o DataFrame original sem avisar","Descarta as linhas que têm NaN","Processa colunas, não linhas"],0,"Prefira operações de coluna inteira. O apply não altera o original nem descarta NaN, e ‹axis=1› é justamente linha a linha."]
 ]},
 
 {id:"pd-7",t:"Janelas no pandas: shift, cumsum, rolling e rank",min:30,st:["pandas"],
@@ -755,9 +755,9 @@ print(d)
 `,
 dica:R`Primeiro ‹d = d.sort_values(["linha", "data"])›. Depois ‹d.groupby("linha")["total"].shift(1)› e ‹.cumsum()›. A posição agrupa por **data**: ‹d.groupby("data")["total"].rank(ascending=False, method="min").astype(int)›.`},
 q:[
-["Qual o equivalente de ‹LAG(x)› por grupo?",["‹g.lag()›","‹g.shift(1)›","‹g.diff()›","‹g.prev()›"],1,"‹shift(-1)› seria o LEAD."],
-["O que ‹transform(\"sum\")› devolve?",["Uma linha por grupo","O total do grupo repetido em cada linha","Um número","Um dicionário"],1,"Mesmo tamanho do DataFrame: ótimo para participação percentual."],
-["Por que ordenar antes do ‹shift› e do ‹cumsum›?",["Eles seguem a ordem atual das linhas, como o ORDER BY do OVER","Não precisa: o groupby já ordena as linhas","Não precisa: eles ordenam pelo índice sozinhos","Para o shift não gerar NaN na primeira linha"],0,"Sem ordenar, o 'anterior' é a linha de cima, seja qual for. O groupby ordena as chaves dos grupos, não as linhas dentro deles."]
+["Qual o equivalente de ‹LAG(x)› por grupo?",["‹g.shift(1)›","‹g.lag()›","‹g.diff()›","‹g.prev()›"],0,"‹shift(-1)› seria o LEAD."],
+["O que ‹transform(\"sum\")› devolve?",["O total do grupo repetido em cada linha","Uma linha por grupo","Um número","Um dicionário"],0,"Mesmo tamanho do DataFrame: ótimo para participação percentual."],
+["Por que ordenar antes do ‹shift› e do ‹cumsum›?",["Não precisa: o groupby já ordena as linhas","Não precisa: eles ordenam pelo índice sozinhos","Para o shift não gerar NaN na primeira linha","Eles seguem a ordem atual das linhas, como o ORDER BY do OVER"],3,"Sem ordenar, o 'anterior' é a linha de cima, seja qual for. O groupby ordena as chaves dos grupos, não as linhas dentro deles."]
 ]},
 
 {id:"pd-8",t:"pivot e melt: virar a tabela",min:20,st:["pandas"],
@@ -856,8 +856,8 @@ print(de_volta)
 `,
 dica:R`‹longo.pivot_table(index="data", columns="linha", values="toneladas", aggfunc="sum", fill_value=0).reset_index()›. Para voltar: ‹largo.melt(id_vars="data", var_name="linha", value_name="toneladas")›.`},
 q:[
-["Qual função transforma linhas em colunas (PIVOT)?",["melt","pivot_table","concat","merge"],1,"‹melt› faz o caminho contrário (UNPIVOT)."],
-["Qual formato é melhor para gravar no banco ou no lake?",["Largo: uma coluna por categoria","Longo: uma linha por categoria","Largo, porque ocupa menos linhas","Tanto faz: o Parquet comprime os dois"],1,"Uma categoria nova vira linha nova, sem mudar o schema. No largo, cada categoria nova exige um ALTER TABLE."],
+["Qual função transforma linhas em colunas (PIVOT)?",["melt","concat","merge","pivot_table"],3,"‹melt› faz o caminho contrário (UNPIVOT)."],
+["Qual formato é melhor para gravar no banco ou no lake?",["Largo: uma coluna por categoria","Largo, porque ocupa menos linhas","Longo: uma linha por categoria","Tanto faz: o Parquet comprime os dois"],2,"Uma categoria nova vira linha nova, sem mudar o schema. No largo, cada categoria nova exige um ALTER TABLE."],
 ["Em ‹melt(id_vars=\"banco\")›, o que acontece com as outras colunas?",["Viram índice, como no groupby","São descartadas e fica só banco","Viram pares nome/valor em linhas","Viram uma coluna por valor distinto"],2,"Cada coluna vira uma linha com o nome e o valor. Uma coluna por valor é o pivot, o caminho inverso."]
 ]}
 ]});

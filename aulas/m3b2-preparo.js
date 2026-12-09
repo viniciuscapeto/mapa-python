@@ -71,9 +71,9 @@ Quando um script diz que "não achou o arquivo", 9 em 10 vezes o terminal está 
 > O módulo **Ferramentas** tem a aula completa de terminal Linux (permissões, ssh, variáveis de ambiente, cron). Para o projeto, o que está aqui basta.
 `,
 q:[
-["O script diz ‹FileNotFoundError: dados/origem.db›, mas o arquivo existe. Qual a causa mais provável?",["O Python está desatualizado","O terminal está em outra pasta e o caminho relativo aponta para o lugar errado","O arquivo está corrompido","Falta instalar o pandas"],1,"Caminho relativo parte da pasta atual. Confira com ‹pwd› e entre na pasta do projeto com ‹cd›."],
-["Como parar um script que está rodando no terminal?",["Fechar o VS Code","Ctrl+C","Ctrl+Z e Enter, sempre","Digitar exit enquanto ele roda"],1,"Ctrl+C interrompe o programa em execução."],
-["Em ‹python extrair.py --dias 30›, o que é ‹--dias 30›?",["Parte do nome do arquivo","Argumentos que o script recebe","Um comando do Windows","Uma opção do pip"],1,"O script lê os argumentos (no projeto, com argparse)."]
+["O script diz ‹FileNotFoundError: dados/origem.db›, mas o arquivo existe. Qual a causa mais provável?",["O Python está desatualizado","O arquivo está corrompido","Falta instalar o pandas","O terminal está em outra pasta e o caminho relativo aponta para o lugar errado"],3,"Caminho relativo parte da pasta atual. Confira com ‹pwd› e entre na pasta do projeto com ‹cd›."],
+["Como parar um script que está rodando no terminal?",["Fechar a janela do editor","Ctrl+C","Ctrl+Z e Enter","Digitar ‹exit› e Enter enquanto ele roda"],1,"Ctrl+C interrompe o programa em execução. No Windows, Ctrl+Z e Enter só fecha o Python interativo."],
+["Em ‹python extrair.py --dias 30›, o que é ‹--dias 30›?",["Uma opção do próprio Python","Argumentos que o script recebe","Uma variável de ambiente","Um parâmetro do terminal, ignorado pelo script"],1,"O script lê os argumentos (no projeto, com argparse)."]
 ],
 faca:["Abrir o PowerShell (ou o terminal do VS Code) e rodar ‹pwd›, ‹dir› e ‹python --version›","Criar uma pasta de teste com ‹mkdir›, entrar nela com ‹cd› e voltar com ‹cd ..›","Criar um arquivo ‹ola.py› com ‹print(\"olá\")› nessa pasta e rodar com ‹python ola.py›"]},
 
@@ -209,10 +209,10 @@ print(gitignore)
 `,
 dica:R`Pastas terminam com ‹/›: ‹.venv/›, ‹__pycache__/›, ‹dados/›, ‹logs/›. O arquivo de senhas é só ‹.env›. Evite padrões largos como ‹*.py›.`},
 q:[
-["Qual a diferença entre ‹git add› e ‹git commit›?",["São a mesma coisa","‹add› escolhe o que entra na próxima foto; ‹commit› tira a foto com uma mensagem","‹commit› manda para o GitHub","‹add› cria o repositório"],1,"Quem manda para o GitHub é o ‹git push›."],
-["Por que a pasta ‹.venv› vai no ‹.gitignore›?",["Porque tem senhas","Porque se recria com ‹pip install -r requirements.txt› e é enorme","Porque o Git não aceita pastas","Porque o GitHub cobra por ela"],1,"O que vai para o Git é a receita (requirements.txt), não o bolo."],
-["Você commitou o ‹.env› com a senha do banco num repositório privado. E agora?",["Tudo bem, é privado","Troque a senha (considere vazada), tire o arquivo do Git e coloque no ‹.gitignore›","Basta apagar o arquivo e commitar de novo","Torne o repositório público"],1,"O histórico guarda a versão antiga: apagar no commit seguinte não remove a senha de lá."],
-["Qual a ordem certa para publicar um projeto novo?",["git push, git init, git commit","git init, git add, git commit, git remote add, git push","git commit, git add, git push","git clone, git push"],1,"‹git clone› é para baixar um repositório que já existe."]
+["Qual a diferença entre ‹git add› e ‹git commit›?",["‹add› escolhe o que entra na próxima foto; ‹commit› tira a foto com uma mensagem","‹add› manda para o GitHub; ‹commit› salva localmente","‹add› cria a branch; ‹commit› grava nela","‹commit› escolhe os arquivos; ‹add› grava a mensagem"],0,"Quem manda para o GitHub é o ‹git push›."],
+["Por que a pasta ‹.venv› vai no ‹.gitignore›?",["Porque guarda as senhas do projeto","Porque o Git não versiona arquivos binários","Porque se recria com ‹pip install -r requirements.txt› e é enorme","Porque cada sistema operacional usa um nome diferente para ela"],2,"O que vai para o Git é a receita (requirements.txt), não o bolo."],
+["Você commitou o ‹.env› com a senha do banco num repositório privado. E agora?",["Troque a senha (considere vazada), tire o arquivo do Git e coloque no ‹.gitignore›","Tudo bem: só o time tem acesso","Basta apagar o arquivo e commitar de novo","Basta pôr o ‹.env› no ‹.gitignore›"],0,"O histórico guarda a versão antiga, e o ‹.gitignore› não tira o que já foi commitado."],
+["Qual a ordem certa para publicar um projeto novo?",["git init, git commit, git add, git push","git clone, git add, git commit, git push","git remote add, git init, git push, git commit","git init, git add, git commit, git remote add, git push"],3,"‹git clone› é para baixar um repositório que já existe."]
 ],
 faca:["Instalar o Git (git-scm.com) e rodar ‹git config --global user.name› e ‹user.email›","Numa pasta de teste: ‹git init›, criar um arquivo, ‹git add .› e ‹git commit -m \"primeiro commit\"›","Mudar o arquivo, ver a diferença com ‹git status› e ‹git diff›, commitar de novo e conferir com ‹git log --oneline›","Criar uma conta no GitHub, um repositório vazio, e dar ‹git push› da pasta de teste"]},
 
@@ -380,8 +380,8 @@ for nome, teste in list(globals().items()):
 `,
 dica:R`O teste: ‹def test_limite():› e, recuado, ‹assert status_backup(24) == "ATRASADO"›. A correção: na função, troque ‹horas > 24› por ‹horas >= 24›.`},
 q:[
-["Como o pytest sabe quais funções são testes?",["Você lista no requirements.txt","Pelos nomes: arquivos ‹test_*.py› e funções que começam com ‹test_›","Toda função com assert é teste","Pelo comentário # teste"],1,"Por isso o nome importa."],
-["Na falha, o pytest mostra ‹E  assert 25.0 == 20›. O que isso diz?",["O teste passou","O código devolveu 25.0 e o teste esperava 20","O pytest travou","Falta instalar o pytest"],1,"Depois decida quem está errado: o código ou o teste."],
+["Como o pytest sabe quais funções são testes?",["Pelos nomes: arquivos ‹test_*.py› e funções que começam com ‹test_›","Você lista no ‹pytest.ini›","Toda função com ‹assert› é teste","Toda função dentro da pasta ‹tests›"],0,"Por isso o nome importa."],
+["Na falha, o pytest mostra ‹E  assert 25.0 == 20›. O que isso diz?",["O teste esperava 25.0 e o código devolveu 20","Os dois valores são iguais, mas de tipos diferentes","O ‹assert› está escrito errado","O código devolveu 25.0 e o teste esperava 20"],3,"O lado esquerdo é o que o código devolveu. Depois decida quem está errado: o código ou o teste."],
 ["A regra é \"a partir de 90% é crítico\". Qual conjunto de testes pega mais bugs?",["Só 50 e 100","89.9, 90 e 90.1","Só 90","Um valor sorteado a cada execução"],1,"Os bugs moram na fronteira. Teste sorteado não é repetível."]
 ],
 faca:["No seu PC: ‹python -m pip install pytest›","Criar ‹contas.py› com uma função e ‹test_contas.py› com dois testes; rodar ‹python -m pytest -q›","Quebrar a função de propósito e rodar de novo: ler a falha e desfazer"]},
@@ -508,9 +508,9 @@ print(volta)
 `,
 dica:R`‹medicoes.to_parquet("bronze/medicoes.parquet", index=False)› grava; ‹pd.read_parquet("bronze/medicoes.parquet", columns=["banco", "gb"])› lê só as duas colunas.`},
 q:[
-["Qual a principal vantagem do Parquet sobre o CSV num pipeline?",["Abre no Bloco de Notas","Guarda os tipos, comprime e permite ler só as colunas necessárias","É texto, fácil de editar à mão","Não precisa de biblioteca nenhuma"],1,"Por isso é o formato padrão dos data lakes."],
-["O pandas precisa de qual biblioteca para ler e gravar Parquet?",["openpyxl","pyarrow (ou fastparquet)","requests","sqlite3"],1,"No seu PC: ‹python -m pip install pyarrow›."],
-["Uma pasta com subpastas ‹data=2026-12-01›, ‹data=2026-12-02›... lida com ‹pd.read_parquet(pasta)› vira:",["Um erro: só lê um arquivo por vez","Uma tabela só, com uma coluna ‹data› vinda do nome das pastas","Uma lista de DataFrames","Só o primeiro arquivo"],1,"É assim que o projeto lê a bronze inteira."]
+["Qual a principal vantagem do Parquet sobre o CSV num pipeline?",["Abre direto no Excel","É texto, fácil de conferir no editor","Guarda os tipos, comprime e permite ler só as colunas necessárias","Aceita linhas com número de colunas diferente"],2,"Por isso é o formato padrão dos data lakes."],
+["O pandas precisa de qual biblioteca para ler e gravar Parquet?",["pyarrow (ou fastparquet)","openpyxl","numpy, só","sqlalchemy"],0,"No seu PC: ‹python -m pip install pyarrow›. O openpyxl é para Excel."],
+["Uma pasta com subpastas ‹data=2026-12-01›, ‹data=2026-12-02›... lida com ‹pd.read_parquet(pasta)› vira:",["Uma tabela só, com uma coluna ‹data› vinda do nome das pastas","Um erro: só lê um arquivo por vez","Um dicionário com um DataFrame por pasta","Uma tabela só, mas sem a coluna ‹data›"],0,"É assim que o projeto lê a bronze de vários dias de uma vez."]
 ]},
 
 {id:"pp-5",t:"Bronze, prata, ouro e idempotência em 10 minutos",min:20,st:["pandas"],tr:["c14","c20"],
@@ -646,10 +646,10 @@ print(len(pd.read_parquet("bronze/medicoes")), "linhas (o certo são 2)")
 `,
 dica:R`Logo depois de montar ‹pasta›: ‹if pasta.exists():› e, recuado, ‹shutil.rmtree(pasta)›. O resto da função pode ficar igual.`},
 q:[
-["Em qual camada os dados ficam exatamente como vieram da origem?",["Ouro","Prata","Bronze","Nenhuma: sempre se limpa na extração"],2,"Guardar o bruto permite reprocessar quando a regra de limpeza mudar."],
-["O que é uma etapa idempotente?",["Uma que roda rápido","Uma que dá o mesmo resultado rodando uma ou várias vezes","Uma que nunca falha","Uma que roda uma vez por dia"],1,"Retries e reprocessos ficam seguros."],
-["Onde fica o resumo que o painel mostra?",["Bronze","Prata","Ouro","Na origem"],2,"O ouro é feito para responder perguntas."],
-["Qual destas cargas NÃO é idempotente?",["Apagar a pasta do dia e regravar","INSERT OR IGNORE com chave primária","Acrescentar (append) as linhas do dia a cada execução","MERGE pela chave"],2,"Cada execução a mais duplica as linhas."]
+["Em qual camada os dados ficam exatamente como vieram da origem?",["Ouro","Prata","Nenhuma: sempre se limpa na extração","Bronze"],3,"Guardar o bruto permite reprocessar quando a regra de limpeza mudar."],
+["O que é uma etapa idempotente?",["Uma que nunca falha","Uma que dá o mesmo resultado rodando uma ou várias vezes","Uma que só processa as linhas novas","Uma que roda uma vez por dia"],1,"Retries e reprocessos ficam seguros."],
+["Onde fica o resumo que o painel mostra?",["Ouro","Bronze","Prata","Direto na origem, por consulta"],0,"O ouro é feito para responder perguntas."],
+["Qual destas cargas NÃO é idempotente?",["Apagar a pasta do dia e regravar","Acrescentar (append) as linhas do dia a cada execução","INSERT OR IGNORE com chave primária","MERGE pela chave"],1,"Cada execução a mais duplica as linhas."]
 ]}
 ]});
 }

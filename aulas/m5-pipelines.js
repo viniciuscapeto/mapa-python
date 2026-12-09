@@ -118,9 +118,9 @@ print(cn.execute("SELECT * FROM producao_dia ORDER BY data, linha").fetchall())
 dica:R`‹cn.execute("DELETE FROM producao_dia WHERE data = ?", (data,))›, depois ‹executemany› do INSERT com ‹[(data, l, t) for l, t in linhas]›, e ‹cn.commit()› uma vez no fim (ou use ‹with cn:›).`,
 porque:R`Se o DELETE e o INSERT ficassem em transações separadas, uma falha entre os dois deixaria o dia vazio. Na mesma transação, ou tudo acontece, ou nada.`},
 q:[
-["O que é uma carga idempotente?",["Uma carga rápida","Rodar várias vezes dá o mesmo resultado que rodar uma","Uma carga sem erro","Uma carga full"],1,"É o que permite reprocessar sem medo."],
-["No ELT, onde acontece a transformação?",["Antes de carregar","Dentro do destino, depois de carregar","Na origem","No relatório"],1,"Carrega o bruto e transforma com o motor do destino."],
-["Por que a data processada deve ser parâmetro e não ‹now()›?",["Por estilo","Para reprocessar um dia antigo e obter o mesmo resultado","Porque now() é lento","Não faz diferença"],1,"A carga fica determinística."]
+["O que é uma carga idempotente?",["Uma carga que só traz as linhas novas","Uma carga que nunca falha","Rodar várias vezes dá o mesmo resultado que rodar uma","Uma carga que roda numa única transação"],2,"É o que permite reprocessar sem medo. Incremental e transacional ajudam, mas não garantem isso sozinhas."],
+["No ELT, onde acontece a transformação?",["Num servidor de ETL, antes de carregar","Na origem, numa view","Na ferramenta de BI","Dentro do destino, depois de carregar"],3,"Carrega o bruto e transforma com o motor do destino (warehouse ou lakehouse)."],
+["Por que a data processada deve ser parâmetro e não ‹now()›?",["Porque ‹now()› devolve a hora em UTC","Porque ‹now()› muda durante a execução","Para a carga rodar mais rápido","Para reprocessar um dia antigo e obter o mesmo resultado"],3,"A carga fica determinística: a mesma data de entrada gera sempre a mesma saída."]
 ]},
 
 {id:"pl-2",t:"Carga incremental com marca d'água",min:30,st:["SQLAlchemy"],tr:["c21"],
@@ -248,9 +248,9 @@ print(d.execute("SELECT * FROM pedidos ORDER BY id").fetchall())
 `,
 dica:R`‹marca = destino.execute("SELECT MAX(alterado_em) FROM pedidos").fetchone()[0] or "1900-01-01"›. O upsert do SQLite é ‹INSERT ... ON CONFLICT(id) DO UPDATE SET status = excluded.status, ...›, e ‹excluded› é a linha que tentou entrar.`},
 q:[
-["O que a carga por marca d'água não enxerga?",["UPDATEs","INSERTs","DELETEs na origem","Linhas novas"],2,"A linha apagada some sem deixar marca. Use exclusão lógica, comparação de chaves ou CDC."],
-["Por que usar upsert em vez de INSERT na carga incremental?",["É mais rápido","Linhas alteradas já existem no destino e não podem duplicar","INSERT não funciona","Por estilo"],1,"Atualiza se existe, insere se não."],
-["De onde o CDC lê as mudanças?",["Da coluna alterado_em","Do log de transações do banco","De triggers sempre","Do backup"],1,"Por isso captura também os DELETEs, sem pesar na tabela."]
+["O que a carga por marca d'água não enxerga?",["UPDATEs","DELETEs na origem","INSERTs","Linhas novas"],1,"A linha apagada some sem deixar marca. Use exclusão lógica, comparação de chaves ou CDC."],
+["Por que usar upsert em vez de INSERT na carga incremental?",["Porque linhas alteradas já existem no destino e não podem duplicar","Porque o upsert é mais rápido que o INSERT","Porque o INSERT não respeita a marca d'água","Porque o upsert também captura os DELETEs"],0,"Atualiza se existe, insere se não. DELETEs continuam invisíveis para a marca d'água."],
+["De onde o CDC lê as mudanças?",["Do log de transações do banco","Da coluna ‹alterado_em›","De triggers que gravam numa tabela de auditoria","De uma comparação diária entre origem e destino"],0,"Por isso captura também os DELETEs, sem pesar na tabela. Triggers são uma alternativa antiga e mais pesada."]
 ]},
 
 {id:"pl-3",t:"Qualidade de dados: testes que impedem desastre",min:25,tr:["c24"],
@@ -350,8 +350,8 @@ print(checar(ok, pd.Timestamp("2026-12-02")))
 dica:R`Cada teste é um ‹if› com ‹.any()›: ‹df["id"].isna().any()›, ‹df["id"].dropna().duplicated().any()›, ‹(df["toneladas"] < 0).any()›. Frescor: ‹df["data"].max() < hoje - pd.Timedelta(days=1)›.`},
 q:[
 ["Qual teste pega a origem que parou de mandar dados?",["Não nulo","Único","Frescor","Valores aceitos"],2,"A carga roda sem erro, mas a maior data fica parada."],
-["Uma chave nula na entrada da prata deveria:",["Ser ignorada","Parar o pipeline e alertar","Virar zero","Ir para o relatório"],1,"Erro grave: melhor parar do que espalhar dado errado."],
-["Como definir o volume mínimo esperado?",["Número fixo para sempre","Comparar com a média dos últimos dias","Não testar volume","Contar as colunas"],1,"Se adapta ao crescimento natural dos dados."]
+["Uma chave nula na entrada da prata deveria:",["Ser descartada em silêncio","Ganhar uma chave gerada na hora","Parar o pipeline e alertar","Seguir e ser corrigida no ouro"],2,"Erro grave: melhor parar do que espalhar dado errado. Descartar em silêncio esconde o problema."],
+["Como definir o volume mínimo esperado?",["Comparar com a média dos últimos dias","Um número fixo, combinado com a área de negócio","Exigir pelo menos uma linha","Usar o volume do mesmo dia do ano passado"],0,"Se adapta ao crescimento natural dos dados. Número fixo envelhece e 'pelo menos uma linha' deixa passar quase tudo."]
 ]},
 
 {id:"pl-4",t:"Orquestração: como o Airflow pensa",min:30,st:["APScheduler"],tr:["c22"],
@@ -478,9 +478,9 @@ print(ordem_execucao(dag))
 `,
 dica:R`Um ‹while len(feitas) < len(dag):›. Dentro: ‹prontas = [t for t, deps in dag.items() if t not in feitas and all(d in feitas for d in deps)]›. Sem prontas, ‹raise ValueError(...)›; com prontas, ‹feitas.append(min(prontas))›.`},
 q:[
-["O que significa o A de DAG?",["Automático","Acíclico: sem ciclos","Assíncrono","Ativo"],1,"Uma tarefa não pode, direta ou indiretamente, depender de si mesma."],
-["Uma carga diária que roda às 06:00 do dia 3 deve processar:",["O dia 3, que ainda está acontecendo","O dia 2, que já fechou","A semana inteira","Tudo de novo"],1,"O dia corrente ainda está incompleto; a carga processa o período que terminou. No Airflow 3 você calcula esse dia a partir do logical_date."],
-["O que é backfill?",["Apagar dados","Rodar execuções de datas passadas","Aumentar a memória","Um tipo de operador"],1,"Por isso as tarefas precisam ser idempotentes e parametrizadas pela data."]
+["O que significa o A de DAG?",["Acíclico: sem ciclos","Assíncrono: as tarefas rodam em paralelo","Automático: roda sem intervenção","Agendado: tem horário fixo"],0,"Uma tarefa não pode, direta ou indiretamente, depender de si mesma."],
+["Uma carga diária que roda às 06:00 do dia 3 deve processar:",["O dia 3, que ainda está acontecendo","As últimas 24 horas, das 06:00 do dia 2 às 06:00 do dia 3","O dia 2, que já fechou","O dia 2 e o dia 3 até agora"],2,"O dia corrente ainda está incompleto; a carga processa o período que terminou. No Airflow 3 você calcula esse dia a partir do logical_date."],
+["O que é backfill?",["Reexecutar só as tarefas que falharam hoje","Preencher valores nulos com o anterior","Carregar a tabela inteira de novo, de uma vez","Rodar execuções de datas passadas"],3,"Por isso as tarefas precisam ser idempotentes e parametrizadas pela data."]
 ]},
 
 {id:"pl-5",t:"dbt: transformação como código",min:25,st:["Jinja2"],tr:["c23"],
@@ -589,9 +589,9 @@ group by data, linha
 `,
 dica:R`‹sum(case when toneladas = 0 then 1 else 0 end) as turnos_parados› e ‹group by data, linha›.`},
 q:[
-["Em dbt, o que é um modelo?",["Uma tabela criada à mão","Um arquivo .sql com um SELECT","Um diagrama","Um teste"],1,"O dbt transforma o SELECT em view ou tabela."],
-["Para que serve o ‹ref()›?",["Comentário","Referenciar outro modelo e registrar a dependência","Criar índice","Chamar Python"],1,"Com os refs, o dbt monta o DAG de execução."],
-["Qual comando roda modelos e testes na ordem do DAG?",["dbt run","dbt test","dbt build","dbt docs"],2,"‹build› constrói e testa cada modelo antes de seguir para os dependentes."]
+["Em dbt, o que é um modelo?",["Uma tabela criada à mão no warehouse","Um arquivo .sql com um SELECT","Um arquivo .yml que descreve uma tabela","Uma macro Jinja reutilizável"],1,"O dbt transforma o SELECT em view ou tabela. O .yml descreve e testa; macros são funções."],
+["Para que serve o ‹ref()›?",["Referenciar outro modelo e registrar a dependência","Apontar para uma tabela da origem","Reaproveitar um trecho de SQL","Fixar o schema onde o modelo é criado"],0,"Com os refs, o dbt monta o DAG de execução. Tabela de origem é ‹source()›."],
+["Qual comando roda modelos e testes na ordem do DAG?",["dbt run","dbt build","dbt test","dbt compile"],1,"‹build› constrói e testa cada modelo antes de seguir para os dependentes."]
 ]},
 
 {id:"pl-6",t:"Retries e backoff: falhar bem",min:25,st:["requests","APScheduler"],tr:["c22"],
@@ -733,9 +733,9 @@ print(com_retry(instavel, dormir=esperas.append), esperas)
 `,
 dica:R`‹for i in range(tentativas):› com ‹try: return func()› e ‹except erros:›. Dentro do except: se ‹i == tentativas - 1›, ‹raise›; senão, ‹dormir(espera * fator ** i)›. Erros fora da tupla nem entram no except.`},
 q:[
-["Qual destes erros vale tentar de novo?",["Senha inválida","Tabela não existe","Timeout de conexão","Divisão por zero"],2,"Erros transitórios passam sozinhos; os permanentes, não."],
-["Para que serve o jitter?",["Deixar mais rápido","Evitar que todos os clientes tentem de novo no mesmo instante","Contar as tentativas","Nada"],1,"Espalha as novas tentativas no tempo."],
-["O que fazer depois da última tentativa falhar?",["Ignorar","Deixar o erro subir para o orquestrador marcar falha","Tentar para sempre","Gravar dado vazio"],1,"Pipeline verde com dado faltando é pior que vermelho."]
+["Qual destes erros vale tentar de novo?",["Senha inválida","Tabela não existe","Divisão por zero","Timeout de conexão"],3,"Erros transitórios passam sozinhos; os permanentes, não."],
+["Para que serve o jitter?",["Aumentar o tempo de espera a cada tentativa","Limitar o número de tentativas","Cancelar a tentativa se demorar demais","Evitar que todos os clientes tentem de novo no mesmo instante"],3,"Espalha as novas tentativas no tempo. Aumentar a espera é o backoff exponencial."],
+["O que fazer depois da última tentativa falhar?",["Registrar no log e seguir com o resto do pipeline","Gravar o lote vazio para não travar o painel","Deixar o erro subir para o orquestrador marcar falha","Tentar de novo com espera maior até dar certo"],2,"Pipeline verde com dado faltando é pior que vermelho."]
 ]},
 
 {id:"pl-7",t:"Observabilidade: o pipeline que avisa antes",min:25,tr:["c24"],
@@ -834,9 +834,9 @@ print(alertas(h))
 `,
 dica:R`‹hoje = historico[-1]› e ‹antes = historico[:-1][-ultimas:]›. Calcule ‹median(h["linhas"] for h in antes)› e o mesmo para a duração. Use ‹if / elif› para "sem dados" e "volume baixo", e um ‹if› separado para "lento".`},
 q:[
-["Por que comparar com a mediana e não com a média?",["É mais rápido","Um dia atípico distorce a média, mas pouco a mediana","A média não existe em Python","Tanto faz"],1,"A mediana é robusta a outliers."],
-["O job terminou sem erro, mas trouxe 1% do volume normal. O pipeline deu certo?",["Sim, ficou verde","Não: é um problema de dados que precisa de alerta","Depende do horário","Só se houver erro no log"],1,"Status técnico não garante o dado."],
-["O que torna um alerta útil?",["Disparar sempre","Ser raro, ter dono e dizer o que e quanto","Ir para um e-mail que ninguém lê","Ter muitas cores"],1,"Alerta frequente vira ruído e é ignorado."]
+["Por que comparar com a mediana e não com a média?",["A mediana é mais fácil de calcular em SQL","Um dia atípico distorce a média, mas pouco a mediana","A média ignora os fins de semana","A mediana acompanha melhor o crescimento"],1,"A mediana é robusta a outliers."],
+["O job terminou sem erro, mas trouxe 1% do volume normal. O pipeline deu certo?",["Não: é um problema de dados que precisa de alerta","Sim: o status técnico é o que importa","Sim, se o próximo dia vier normal","Só dá para saber olhando o log"],0,"Status técnico não garante o dado."],
+["O que torna um alerta útil?",["Ser raro, ter dono e dizer o que e quanto","Disparar a cada execução, para mostrar que está vivo","Ir para o canal do time inteiro","Ter vários níveis de severidade"],0,"Alerta frequente vira ruído e é ignorado."]
 ]},
 
 {id:"pl-8",t:"dbt a fundo: incremental e snapshots",min:25,st:["Jinja2"],tr:["c23"],
@@ -918,9 +918,9 @@ where atualizado_em > (select max(atualizado_em) from fct_pedidos)
 dica:R`‹where atualizado_em > (select max(atualizado_em) from fct_pedidos)›.`,
 porque:R`Vêm 3 linhas: o pagamento do pedido 1, o pedido novo 4 e o cancelamento do 3. Com unique_key='id', o dbt atualiza 1 e 3 e insere o 4.`},
 q:[
-["O que ‹is_incremental()› indica?",["Que é a primeira execução","Que a tabela já existe e esta execução é incremental","Que o modelo é uma view","Que deu erro"],1,"Na primeira execução (ou no full-refresh), o filtro não entra."],
-["Para que serve o ‹unique_key›?",["Criar índice","Atualizar a linha existente em vez de duplicar","Ordenar","Particionar"],1,"Com ele, a estratégia merge faz upsert pela chave."],
-["O que o ‹dbt snapshot› implementa?",["SCD tipo 1","SCD tipo 2","Backups","Testes"],1,"Fecha a versão antiga e abre a nova, com datas de validade."]
+["O que ‹is_incremental()› indica?",["Que o modelo foi configurado como incremental, sempre","Que há linhas novas na origem","Que o modelo é uma view","Que a tabela já existe e esta execução é incremental"],3,"Na primeira execução (ou no full-refresh), o filtro não entra, mesmo com ‹materialized='incremental'›."],
+["Para que serve o ‹unique_key›?",["Criar uma chave primária no warehouse","Garantir que o teste ‹unique› passe","Escolher a coluna de partição","Atualizar a linha existente em vez de duplicar"],3,"Com ele, a estratégia merge faz upsert pela chave. Sem ele, o incremental só acrescenta."],
+["O que o ‹dbt snapshot› implementa?",["SCD tipo 1","Cópia de segurança da tabela","SCD tipo 2","Time travel do warehouse"],2,"Fecha a versão antiga e abre a nova, com datas de validade."]
 ]},
 
 {id:"pl-9",t:"Contratos de dados e evolução de schema",min:25,tr:["c24"],
@@ -1010,9 +1010,9 @@ print(checar_contrato(df, contrato))
 `,
 dica:R`Percorra ‹contrato.items()›: ‹if col not in df.columns› → faltando; ‹elif str(df[col].dtype) != tipo› → tipo. Depois percorra ‹df.columns› procurando o que não está no contrato.`},
 q:[
-["Uma coluna nova apareceu na origem. Reação típica?",["Parar tudo","Aviso; a bronze guarda e a prata incorpora quando fizer sentido","Apagar a coluna da origem","Ignorar para sempre"],1,"Coluna nova raramente quebra; removida ou com tipo trocado, sim."],
-["O tipo de ‹valor› mudou de número para texto. O que fazer na prata?",["Converter de qualquer jeito","Parar e avisar o dono da origem","Gravar como texto","Somar assim mesmo"],1,"É uma mudança de contrato: decisão de quem conhece o dado."],
-["Por que renomear coluna no Iceberg não quebra os arquivos antigos?",["Ele regrava tudo","As colunas têm id interno, não só nome","Porque é proibido renomear","Não é verdade"],1,"O nome é só um rótulo sobre o id."]
+["Uma coluna nova apareceu na origem. Reação típica?",["Aviso; a bronze guarda e a prata incorpora quando fizer sentido","Parar o pipeline até alguém aprovar","Incluir na prata automaticamente","Descartar na bronze"],0,"Coluna nova raramente quebra; removida ou com tipo trocado, sim."],
+["O tipo de ‹valor› mudou de número para texto. O que fazer na prata?",["Parar e avisar o dono da origem","Converter com ‹try_cast› e seguir","Gravar como texto e ajustar o ouro","Descartar as linhas que não converterem"],0,"É uma mudança de contrato: decisão de quem conhece o dado. Converter em silêncio vira nulo ou dado errado."],
+["Por que renomear coluna no Iceberg não quebra os arquivos antigos?",["Ele regrava os arquivos antigos no rename","Os arquivos antigos guardam um alias","As colunas têm id interno, não só nome","O catálogo traduz o nome na leitura, por tabela de apelidos"],2,"O nome é só um rótulo sobre o id."]
 ]}
 ]});
 
@@ -1106,9 +1106,9 @@ print(caminho_particao("producao", "2026-12-02"))
 `,
 dica:R`‹ano, mes, dia = data.split("-")›. Para podar, reconstrua a data de cada caminho (pegue os pedaços com ‹=›) e compare como texto: ‹inicio <= d <= fim› funciona porque o formato é AAAA-MM-DD.`},
 q:[
-["Por que o Parquet é mais rápido para análise?",["É texto","Guarda por coluna, comprime e tem estatísticas por bloco","Não tem tipos","Usa índice B-tree"],1,"Lê só as colunas e os blocos necessários."],
-["O que é partition pruning?",["Apagar partições antigas","Ler só as pastas que podem ter os dados do filtro","Comprimir arquivos","Juntar arquivos"],1,"O filtro na coluna de partição elimina pastas inteiras."],
-["Qual o risco de particionar demais?",["Nenhum","Muitos arquivos pequenos, o que deixa as leituras lentas","Perder dados","Ficar sem compressão"],1,"Abrir arquivo é caro; mire em arquivos grandes."]
+["Por que o Parquet é mais rápido para análise?",["Guarda por coluna, comprime e tem estatísticas por bloco","Porque é texto compacto","Porque tem índice B-tree, como o banco","Porque fica todo na memória"],0,"Lê só as colunas e os blocos necessários."],
+["O que é partition pruning?",["Apagar partições antigas","Juntar partições pequenas","Ler só as pastas que podem ter os dados do filtro","Dividir os dados em mais partições"],2,"O filtro na coluna de partição elimina pastas inteiras."],
+["Qual o risco de particionar demais?",["Perder a ordem das linhas","Duplicar os dados entre partições","Muitos arquivos pequenos, o que deixa as leituras lentas","Os filtros deixarem de funcionar"],2,"Abrir arquivo é caro; mire em arquivos de centenas de MB."]
 ]},
 
 {id:"lk-5",t:"Parquet na prática: gravar, particionar e ler",min:30,st:["pandas","pyiceberg"],tr:["c04","c30"],prep:PQ,
@@ -1231,9 +1231,9 @@ print(total_recente)
 `,
 dica:R`‹d.to_parquet("lake/vendas", partition_cols=["data"], index=False)›. Para ler: ‹pd.read_parquet("lake/vendas", filters=[("data", ">=", "2026-12-03")])›.`},
 q:[
-["O que acontece com a coluna de partição dentro dos arquivos?",["Fica duplicada","Sai do arquivo e vira o nome da pasta","Vira índice","É apagada de vez"],1,"Ao ler a pasta, ela é reconstruída a partir do caminho."],
-["O que são row groups?",["Partições","Blocos de linhas, cada um com estatísticas por coluna","Arquivos de log","Índices B-tree"],1,"As estatísticas min/max permitem pular blocos inteiros."],
-["Qual parâmetro do ‹read_parquet› lê só algumas colunas?",["filters","columns","usecols","select"],1,"‹filters› é para linhas; ‹columns› para colunas."]
+["O que acontece com a coluna de partição dentro dos arquivos?",["Fica duplicada: no arquivo e na pasta","Vira o nome do arquivo","Sai do arquivo e vira o nome da pasta","Vai para um arquivo de metadados à parte"],2,"Ao ler a pasta, ela é reconstruída a partir do caminho."],
+["O que são row groups?",["As pastas das partições","Blocos de linhas, cada um com estatísticas por coluna","As colunas guardadas juntas","Arquivos de índice ao lado do Parquet"],1,"As estatísticas min/max permitem pular blocos inteiros."],
+["Qual parâmetro do ‹read_parquet› lê só algumas colunas?",["filters","usecols","select","columns"],3,"‹filters› é para linhas; ‹columns› para colunas. ‹usecols› é do ‹read_csv›."]
 ]},
 
 {id:"lk-6",t:"polars: DataFrame rápido e preguiçoso",min:30,st:["polars"],tr:["c04"],prep:PQ,
@@ -1364,8 +1364,8 @@ print(resultado)
 `,
 dica:R`‹lf.filter(pl.col("toneladas") > 0).group_by("linha").agg(...)›, com ‹pl.col("toneladas").sum().alias("total")›, ‹pl.len().alias("turnos")› e ‹.max()›. Termine com ‹.sort("linha").collect()›.`},
 q:[
-["O que ‹scan_parquet› faz de diferente de ‹read_parquet›?",["Lê mais rápido","Não lê nada até o collect, e otimiza o plano","Lê só o cabeçalho para sempre","Nada"],1,"É o modo lazy, como no Spark."],
-["Como criar uma coluna nova no polars?",["‹df[\"y\"] = ...›","‹df.with_columns(expr.alias(\"y\"))›","‹df.assign(y=...)›","‹df.add(\"y\")›"],1,"DataFrames polars não são alterados no lugar."],
+["O que ‹scan_parquet› faz de diferente de ‹read_parquet›?",["Não lê nada até o collect, e otimiza o plano","Lê o arquivo em paralelo, mas na hora","Lê só as estatísticas e nunca os dados","Lê em pedaços e devolve um iterador"],0,"É o modo lazy, como no Spark: filtros e colunas descem até a leitura."],
+["Como criar uma coluna nova no polars?",["‹df.with_columns(expr.alias(\"y\"))›","‹df[\"y\"] = ...›","‹df.assign(y=...)›","‹df.insert(\"y\", ...)›"],0,"DataFrames polars não são alterados no lugar. ‹assign› e ‹df[\"y\"] =› são do pandas."],
 ["O equivalente de ‹OVER (PARTITION BY linha)› no polars é:",["‹.over(\"linha\")›","‹.partition(\"linha\")›","‹.window(\"linha\")›","‹.groupby(\"linha\")›"],0,"A expressão é calculada por grupo e devolvida em todas as linhas."]
 ]},
 
@@ -1473,9 +1473,9 @@ print(resultado)
 `,
 dica:R`‹SELECT linha, ROUND(SUM(toneladas), 1) FROM read_parquet(..., hive_partitioning = true) WHERE data >= '2026-12-03' GROUP BY linha ORDER BY linha›, e ‹.fetchall()› no fim.`},
 q:[
-["Onde o DuckDB roda?",["Num servidor separado","Dentro do próprio processo Python","Só na nuvem","No navegador apenas"],1,"Como o SQLite: sem instalar nem subir serviço."],
-["Como o DuckDB lê uma pasta particionada ‹data=...›?",["Não lê","‹read_parquet('pasta/*/*.parquet', hive_partitioning = true)›","Só arquivo por arquivo","Precisa do Trino"],1,"A coluna da pasta vira coluna da tabela e o filtro poda as pastas."],
-["Para que o DuckDB é uma boa escolha?",["Banco transacional de um ERP","Análise e pipelines de até centenas de GB numa máquina","Substituir o Kafka","Guardar sessões web"],1,"É analítico e embutido; não é OLTP."]
+["Onde o DuckDB roda?",["Dentro do próprio processo Python","Num servidor que sobe junto com o Python","Num container Docker","Na nuvem, com cache local"],0,"Como o SQLite: sem instalar nem subir serviço."],
+["Como o DuckDB lê uma pasta particionada ‹data=...›?",["Só arquivo por arquivo, num laço","‹read_parquet('pasta/*/*.parquet', hive_partitioning = true)›","‹read_csv('pasta')› descobre o formato sozinho","Precisa de um catálogo (Hive ou Glue)"],1,"A coluna da pasta vira coluna da tabela e o filtro poda as pastas."],
+["Para que o DuckDB é uma boa escolha?",["Análise e pipelines de até centenas de GB numa máquina","Banco transacional de um ERP","Vários usuários gravando ao mesmo tempo","Fila de eventos em tempo real"],0,"É analítico e embutido; não é OLTP nem substitui o Kafka."]
 ]},
 
 {id:"lk-2",t:"Iceberg: tabela de verdade sobre arquivos",min:25,st:["pyiceberg","trino"],tr:["c31"],
@@ -1678,9 +1678,9 @@ faca:[
 "Rodar ‹EXECUTE optimize› numa tabela com muitos arquivos e comparar ‹SELECT COUNT(*) FROM \"tabela$files\"› antes e depois"
 ],
 q:[
-["O que é um snapshot no Iceberg?",["Um backup completo","A lista exata de arquivos que formam a tabela num momento","Uma view","Um índice"],1,"Cada gravação cria um; o catálogo aponta para o atual."],
-["Como o Iceberg garante que um leitor não veja metade de uma carga?",["Bloqueando a tabela","Trocando o snapshot atual de forma atômica","Copiando a tabela","Não garante"],1,"Leitores veem o snapshot antigo inteiro até o novo ser publicado."],
-["Por que rodar ‹expire_snapshots›?",["Para apagar a tabela","Para liberar os arquivos que só snapshots antigos usam","Para criar partições","Para acelerar o INSERT"],1,"Sem isso, o armazenamento cresce para sempre."]
+["O que é um snapshot no Iceberg?",["Uma cópia completa dos dados","A lista exata de arquivos que formam a tabela num momento","Um log de cada linha alterada","Uma view materializada"],1,"Cada gravação cria um; o catálogo aponta para o atual."],
+["Como o Iceberg garante que um leitor não veja metade de uma carga?",["Bloqueando a tabela durante a gravação","Gravando tudo num arquivo só","Trocando o snapshot atual de forma atômica","Fazendo o leitor esperar a carga terminar"],2,"Leitores veem o snapshot antigo inteiro até o novo ser publicado, sem trava."],
+["Por que rodar ‹expire_snapshots›?",["Para liberar os arquivos que só snapshots antigos usam","Para compactar arquivos pequenos","Para desfazer as últimas cargas","Para reescrever as partições"],0,"Sem isso, o armazenamento cresce para sempre. Compactar é ‹rewrite_data_files›."]
 ]},
 
 {id:"lk-8",t:"MERGE no lakehouse: upsert, deletes e compactação",min:30,st:["trino","pyiceberg"],tr:["c31"],
@@ -1829,9 +1829,9 @@ print(aplicar_merge(alvo, lote))
 dica:R`Três passos: 1) ‹lote.sort_values("alterado_em").drop_duplicates("id", keep="last")›; 2) tire do alvo todos os ids que aparecem no lote (‹~alvo["id"].isin(...)›); 3) junte de volta (‹pd.concat›) as linhas do lote que não são ‹D›, sem a coluna ‹op›.`,
 porque:R`"Tira tudo o que o lote mexe e põe de volta o que não é delete" é exatamente a lógica do copy-on-write: regravar o pedaço afetado.`},
 q:[
-["Por que deduplicar o lote antes do MERGE?",["Para economizar espaço","Com id repetido, o MERGE falha ou aplica a versão errada","Não precisa","Por causa do particionamento"],1,"Fique com a versão mais recente de cada chave."],
-["No merge-on-read, o que um UPDATE grava?",["Regrava o arquivo inteiro","Arquivos de delete mais as linhas novas","Nada","Um backup"],1,"A leitura combina os dados com os deletes."],
-["O que resolve o acúmulo de arquivos de delete e arquivos pequenos?",["Recriar a tabela","Compactação periódica (optimize / rewrite)","Aumentar a memória","Apagar snapshots"],1,"É a manutenção de rotina do lakehouse."]
+["Por que deduplicar o lote antes do MERGE?",["Com id repetido, o MERGE falha ou aplica a versão errada","Para o MERGE gravar menos arquivos","Porque o MERGE só aceita lotes ordenados","Para manter o histórico das versões"],0,"Fique com a versão mais recente de cada chave."],
+["No merge-on-read, o que um UPDATE grava?",["Arquivos de delete mais as linhas novas","Regrava os arquivos afetados inteiros","Só um log da alteração, aplicado na compactação","Uma partição nova com a tabela atualizada"],0,"A leitura combina os dados com os deletes. Regravar o arquivo inteiro é o copy-on-write."],
+["O que resolve o acúmulo de arquivos de delete e arquivos pequenos?",["Compactação periódica (optimize / rewrite)","Expirar os snapshots antigos","Mudar para copy-on-write e esperar","Particionar por mais colunas"],0,"É a manutenção de rotina do lakehouse; expirar snapshots só apaga o que já não é usado."]
 ]},
 
 {id:"lk-3",t:"Spark: processamento distribuído",min:30,tr:["c32"],
@@ -2061,9 +2061,9 @@ faca:[
 "Refazer no PySpark uma consulta do laboratório SQL → DataFrame do mapa"
 ],
 q:[
-["Qual destas é uma ação no Spark?",["filter","withColumn","count","groupBy"],2,"Ações disparam a execução; as outras só montam o plano."],
-["O que é shuffle?",["Ordenar colunas","Redistribuir dados entre máquinas pela rede, por chave","Comprimir arquivos","Um tipo de join"],1,"É a operação mais cara: groupBy, join e orderBy causam shuffle."],
-["Quando usar broadcast join?",["Duas tabelas enormes","Uma tabela pequena com uma grande","Nunca","Só com CSV"],1,"A pequena vai inteira para cada executor e a grande não precisa ser reembaralhada."]
+["Qual destas é uma ação no Spark?",["filter","count","withColumn","groupBy"],1,"Ações disparam a execução; as outras só montam o plano."],
+["O que é shuffle?",["Trocar a ordem das colunas no plano","Dividir um arquivo grande em partições","Redistribuir dados entre máquinas pela rede, por chave","Embaralhar as linhas para amostragem"],2,"É a operação mais cara: groupBy, join e orderBy causam shuffle."],
+["Quando usar broadcast join?",["Duas tabelas enormes","Quando as duas estão particionadas pela mesma chave","Uma tabela pequena com uma grande","Quando a junção é por mais de uma coluna"],2,"A pequena vai inteira para cada executor e a grande não precisa ser reembaralhada."]
 ]},
 
 {id:"lk-4",t:"Motores SQL de lake e streaming",min:20,st:["trino"],tr:["c33","c34"],
@@ -2217,9 +2217,9 @@ faca:[
 "Subir um Kafka com docker compose (imagem oficial, modo KRaft), criar um tópico e produzir/consumir mensagens pelo terminal"
 ],
 q:[
-["No Athena, o que mais reduz o custo de uma consulta?",["Usar ORDER BY","Selecionar só as colunas necessárias e filtrar pela partição","Usar SELECT *","Rodar de madrugada"],1,"O custo é pelo volume lido."],
-["No Kafka, a ordem dos eventos é garantida:",["No tópico inteiro","Dentro de cada partição","Nunca","Só com um consumidor"],1,"Eventos da mesma chave vão para a mesma partição e mantêm a ordem."],
-["Com entrega at-least-once, o consumidor deve ser:",["Rápido","Idempotente","Síncrono","Único"],1,"Mensagens podem chegar repetidas; o efeito tem de ser o mesmo."]
+["No Athena, o que mais reduz o custo de uma consulta?",["Selecionar só as colunas necessárias e filtrar pela partição","Usar ‹LIMIT› no fim","Rodar fora do horário comercial","Ordenar o resultado"],0,"O custo é pelo volume lido; ‹LIMIT› não reduz o que é varrido na maioria das consultas."],
+["No Kafka, a ordem dos eventos é garantida:",["No tópico inteiro","Só com entrega exactly-once","Dentro de cada partição","Por consumidor, em qualquer partição"],2,"Eventos da mesma chave vão para a mesma partição e mantêm a ordem."],
+["Com entrega at-least-once, o consumidor deve ser:",["Único no grupo","Idempotente","Síncrono","Mais rápido que o produtor"],1,"Mensagens podem chegar repetidas; o efeito tem de ser o mesmo."]
 ]}
 ]});
 }

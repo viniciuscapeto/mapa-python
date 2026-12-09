@@ -132,9 +132,9 @@ cn.close()
 `,
 dica:R`Dentro da função: ‹cur = cn.cursor()›, ‹cur.execute("SELECT servidor, SUM(gb) ... GROUP BY servidor ORDER BY 2 DESC")› e ‹return cur.fetchall()›. Use aspas triplas para SQL de várias linhas.`},
 q:[
-["O que é a DBAPI (PEP 249)?",["Um driver único que conecta em qualquer banco","Uma camada do SQLAlchemy que traduz o SQL","O contrato de métodos que cada driver segue","Um padrão SQL que todo banco precisa aceitar"],2,"Não é driver nem tradutor de SQL: cada banco tem o seu driver, mas todos seguem o mesmo contrato (connect, cursor, execute, fetch). O SQL continua sendo o dialeto de cada banco."],
+["O que é a DBAPI (PEP 249)?",["Um driver único que conecta em qualquer banco","Uma camada do SQLAlchemy que traduz o SQL","Um padrão SQL que todo banco precisa aceitar","O contrato de métodos que cada driver segue"],3,"Não é driver nem tradutor de SQL: cada banco tem o seu driver, mas todos seguem o mesmo contrato (connect, cursor, execute, fetch). O SQL continua sendo o dialeto de cada banco."],
 ["Cada linha devolvida pelo ‹fetchall()› é:",["Uma tupla, na ordem do SELECT","Um dicionário com o nome das colunas","Uma lista com os valores já em texto","Um objeto Row do pandas"],0,"Por padrão vem tupla; nome de coluna só com ‹cursor.description› ou configurando row factory. E os tipos vêm convertidos (número, data), não texto."],
-["Onde guardar a senha do banco?",["Num arquivo config.py versionado no Git","Em variável de ambiente ou .env fora do Git","No código, mas num repositório privado","Codificada em base64 dentro do script"],1,"Repositório privado também vaza (clone, fork, histórico) e base64 não é criptografia, qualquer um decodifica. A senha fica fora do que vai para o Git."]
+["Onde guardar a senha do banco?",["Em variável de ambiente ou .env fora do Git","Num arquivo config.py versionado no Git","No código, mas num repositório privado","Codificada em base64 dentro do script"],0,"Repositório privado também vaza (clone, fork, histórico) e base64 não é criptografia, qualquer um decodifica. A senha fica fora do que vai para o Git."]
 ]},
 
 {id:"bd-2",t:"Parâmetros (bind) e transações",min:25,st:["pyodbc","oracledb"],
@@ -262,8 +262,8 @@ print(backups_do_banco(cn, "FIN"))
 `,
 dica:R`‹cn.executemany("INSERT INTO backups(banco, data, tipo, gb, ok) VALUES (?, ?, ?, ?, ?)", linhas)›, depois ‹cn.commit()› e ‹return len(linhas)›. Na consulta, ‹WHERE banco = ?› com ‹(banco,)›.`},
 q:[
-["Por que usar ‹?› em vez de f-string no SQL?",["A f-string não aceita aspas dentro do SQL","Evita SQL injection e reaproveita o plano","Com ‹?› o Python valida o tipo antes de enviar","Basta tratar as aspas com ‹replace› que dá no mesmo"],1,"Escapar aspas na mão sempre deixa brecha; com parâmetro o valor viaja separado do comando, nunca vira código, e o banco reaproveita o plano."],
-["Qual o marcador de parâmetro do oracledb?",["‹?›","‹%s›","‹:nome›","‹@nome›"],2,"O Oracle usa bind com dois-pontos: ‹:nome› ou ‹:1›."],
+["Por que usar ‹?› em vez de f-string no SQL?",["A f-string não aceita aspas dentro do SQL","Com ‹?› o Python valida o tipo antes de enviar","Evita SQL injection e reaproveita o plano","Basta tratar as aspas com ‹replace› que dá no mesmo"],2,"Escapar aspas na mão sempre deixa brecha; com parâmetro o valor viaja separado do comando, nunca vira código, e o banco reaproveita o plano."],
+["Qual o marcador de parâmetro do oracledb?",["‹?›","‹:nome›","‹%s›","‹@nome›"],1,"O Oracle usa bind com dois-pontos: ‹:nome› ou ‹:1›."],
 ["Sem ‹commit()›, o que acontece com um INSERT?",["Grava, porque o driver faz autocommit","Grava quando o ‹cursor.close()› é chamado","Fica só na transação e é desfeito ao fechar","Grava, mas só a sua sessão enxerga para sempre"],2,"Os drivers DBAPI abrem transação e não fazem autocommit por padrão; fechar o cursor não confirma nada. Sem commit, tudo é desfeito quando a conexão fecha."]
 ]},
 
@@ -369,8 +369,8 @@ dica:R`‹pd.read_sql("SELECT * FROM backups WHERE data >= ?", cn, params=("2026
 porque:R`Também daria para fazer o resumo inteiro em SQL (COUNT e SUM(CASE WHEN ok = 0 THEN 1 ELSE 0 END)). Regra prática: o que o banco faz bem (filtrar, agrupar volumes grandes) fica no SQL; o pandas entra para o que é chato em SQL.`},
 q:[
 ["O que ‹pd.read_sql› devolve?",["Uma lista de tuplas","Um DataFrame","Um cursor","Um arquivo CSV"],1,"A consulta já vira DataFrame, com nome das colunas."],
-["Qual ‹if_exists› acrescenta linhas sem apagar a tabela?",["fail","replace","append","insert"],2,"‹append› insere no fim; ‹replace› apaga e recria."],
-["Para SQL Server e Oracle, o pandas espera receber:",["Um engine do SQLAlchemy","Um cursor já aberto do driver","A string ODBC direto no ‹read_sql›","Uma conexão pyodbc, sem aviso nenhum"],0,"O pandas só suporta oficialmente engine SQLAlchemy (ou conexão sqlite3); cursor não serve, e conexão pyodbc crua funciona com UserWarning. O engine fala o dialeto e mantém o pool."]
+["Qual ‹if_exists› acrescenta linhas sem apagar a tabela?",["fail","replace","insert","append"],3,"‹append› insere no fim; ‹replace› apaga e recria."],
+["Para SQL Server e Oracle, o pandas espera receber:",["Um cursor já aberto do driver","Um engine do SQLAlchemy","A string ODBC direto no ‹read_sql›","Uma conexão pyodbc, sem aviso nenhum"],1,"O pandas só suporta oficialmente engine SQLAlchemy (ou conexão sqlite3); cursor não serve, e conexão pyodbc crua funciona com UserWarning. O engine fala o dialeto e mantém o pool."]
 ]},
 
 {id:"bd-4",t:"Volumes grandes: lotes com fetchmany e chunksize",min:25,st:["oracledb","pandas"],
@@ -599,9 +599,9 @@ logging.info("Coleta finalizada")
 `,
 dica:R`‹logging.basicConfig(filename="coleta.log", level=logging.INFO, format="%(levelname)s %(message)s")›. No laço: ‹if gb is None: logging.warning("Sem tamanho: %s", banco)›.`},
 q:[
-["Por que logging em vez de print num script agendado?",["O Agendador grava o print num log sozinho","Grava em arquivo com data, hora e nível","print some quando o script dá erro","logging trata as exceções sozinho"],1,"O Agendador não guarda a saída da tela, e logging não captura exceção sozinho: você ainda precisa do try/except. O ganho é o arquivo com data, hora e nível."],
-["Com ‹level=logging.INFO›, o que NÃO é gravado?",["warning","error","debug","info"],2,"Só entra o que for do nível INFO para cima."],
-["Qual chamada grava o traceback completo dentro de um except?",["‹logging.error()›","‹logging.exception()›","‹logging.trace()›","‹print(e)›"],1,"‹exception› grava a mensagem e o traceback, no nível ERROR."]
+["Por que logging em vez de print num script agendado?",["Grava em arquivo com data, hora e nível","O Agendador grava o print num log sozinho","print some quando o script dá erro","logging trata as exceções sozinho"],0,"O Agendador não guarda a saída da tela, e logging não captura exceção sozinho: você ainda precisa do try/except. O ganho é o arquivo com data, hora e nível."],
+["Com ‹level=logging.INFO›, o que NÃO é gravado?",["warning","debug","error","info"],1,"Só entra o que for do nível INFO para cima."],
+["Qual chamada grava o traceback completo dentro de um except?",["‹logging.error()›","‹logging.trace()›","‹print(e)›","‹logging.exception()›"],3,"‹exception› grava a mensagem e o traceback, no nível ERROR."]
 ]},
 
 {id:"au-2",t:"Datas e horas com datetime",min:20,st:["python"],
@@ -706,9 +706,9 @@ print(horas, atrasados)
 `,
 dica:R`‹datetime.strptime(txt, "%d/%m/%Y %H:%M")› converte. ‹(agora - quando).total_seconds() / 3600› dá as horas.`},
 q:[
-["Qual função transforma texto em data?",["strftime","strptime","todate","parse_date"],1,"strptime = parse. strftime = format."],
-["‹(b - a)› entre dois datetime devolve:",["Um número de dias","Um timedelta","Um texto","Um datetime"],1,"Um timedelta, com ‹.days› e ‹.total_seconds()›."],
-["Por que usar ‹%Y-%m-%d› em nome de arquivo?",["‹%d-%m-%Y› ordena igual, é só costume","Ordenar por nome já dá a ordem cronológica","Para o Python conseguir ler a data depois","Porque a barra de ‹%d/%m/%Y› é o único problema"],1,"‹%d-%m-%Y› ordena pelo dia (01-02 antes de 15-01). Qualquer formato é lido com strptime, e trocar a barra resolve só o caractere inválido, não a ordem."]
+["Qual função transforma texto em data?",["strptime","strftime","todate","parse_date"],0,"strptime = parse. strftime = format."],
+["‹(b - a)› entre dois datetime devolve:",["Um timedelta","Um número de dias","Um texto","Um datetime"],0,"Um timedelta, com ‹.days› e ‹.total_seconds()›."],
+["Por que usar ‹%Y-%m-%d› em nome de arquivo?",["‹%d-%m-%Y› ordena igual, é só costume","Para o Python conseguir ler a data depois","Ordenar por nome já dá a ordem cronológica","Porque a barra de ‹%d/%m/%Y› é o único problema"],2,"‹%d-%m-%Y› ordena pelo dia (01-02 antes de 15-01). Qualquer formato é lido com strptime, e trocar a barra resolve só o caractere inválido, não a ordem."]
 ]},
 
 {id:"au-3",t:"JSON e APIs com requests",min:20,st:["requests"],
@@ -816,8 +816,8 @@ print(falhas, tempo_total)
 dica:R`‹dados = json.loads(resposta)› e percorra ‹dados["jobs"]›. O código do erro está em ‹j["erro"]["codigo"]›.`},
 q:[
 ["O que acontece num ‹requests.get› sem ‹timeout› se a API não responde?",["Dá erro em 30 s","Espera para sempre","Tenta de novo sozinho","Devolve None"],1,"O requests não tem timeout padrão."],
-["‹r.json()› devolve:",["Texto","Dicionários e listas do Python","Um DataFrame","Bytes"],1,"O JSON vira dict e list."],
-["Status 401 ou 403 indica:",["Erro no servidor da API, tente de novo","Parâmetro inválido na requisição","Problema de autenticação ou permissão","Limite de requisições estourado"],2,"Erro do servidor é 5xx, parâmetro inválido costuma ser 400/422 e limite estourado é 429. 401/403: confira o token ou a permissão; repetir não resolve."]
+["‹r.json()› devolve:",["Texto","Um DataFrame","Dicionários e listas do Python","Bytes"],2,"O JSON vira dict e list."],
+["Status 401 ou 403 indica:",["Erro no servidor da API, tente de novo","Parâmetro inválido na requisição","Limite de requisições estourado","Problema de autenticação ou permissão"],3,"Erro do servidor é 5xx, parâmetro inválido costuma ser 400/422 e limite estourado é 429. 401/403: confira o token ou a permissão; repetir não resolve."]
 ]},
 
 {id:"au-4",t:"Agendar: o script que roda sozinho",min:15,st:["APScheduler"],
@@ -891,8 +891,8 @@ faca:[
 ],
 q:[
 ["No Agendador de Tarefas, qual Python usar?",["O ‹python› do PATH, já que o venv estava ativo","O ‹python.exe› de dentro do ‹.venv› do projeto","O ‹activate.bat› do venv como programa","O Python global, com as libs via ‹pip install›"],1,"O Agendador não herda o venv ativado no seu terminal, e activate.bat sozinho não roda o script. Apontar direto para o python.exe do venv garante as bibliotecas do projeto."],
-["Para que serve ‹sys.exit(1)› num script agendado?",["Fazer o Agendador repetir a tarefa na hora","Encerrar sem gravar o que ficou no log","Avisar ao agendador que a execução falhou","Desfazer a transação aberta no banco"],2,"Saída diferente de zero só sinaliza falha (aparece no Último Resultado); repetir depende de configuração, o log já gravado fica, e rollback é com você."],
-["O que é ‹Path(__file__).parent›?",["A pasta atual do terminal","A pasta onde está o script","A pasta do Python","A pasta do usuário"],1,"Garante caminhos certos, de onde quer que o script seja chamado."]
+["Para que serve ‹sys.exit(1)› num script agendado?",["Avisar ao agendador que a execução falhou","Fazer o Agendador repetir a tarefa na hora","Encerrar sem gravar o que ficou no log","Desfazer a transação aberta no banco"],0,"Saída diferente de zero só sinaliza falha (aparece no Último Resultado); repetir depende de configuração, o log já gravado fica, e rollback é com você."],
+["O que é ‹Path(__file__).parent›?",["A pasta atual do terminal","A pasta do Python","A pasta onde está o script","A pasta do usuário"],2,"Garante caminhos certos, de onde quer que o script seja chamado."]
 ]},
 
 {id:"au-5",t:"E-mails do Outlook e expressões regulares",min:30,st:["pywin32"],
@@ -1013,9 +1013,9 @@ print(resultado)
 `,
 dica:R`‹re.search(r"banco (\w+)", corpo)› acha o banco (e devolve ‹None› se não houver). Para o tamanho, ‹r"(\d+[,.]?\d*)\s*GB"›. Para o ok, junte assunto e corpo e use ‹.lower()›.`},
 q:[
-["O que ‹\\d+› casa?",["Uma letra","Um ou mais dígitos","Qualquer coisa","Um espaço"],1,"‹\\d› é dígito; ‹+› é um ou mais."],
-["O que ‹re.search› devolve quando não acha?",["Erro","None","Lista vazia","Texto vazio"],1,"Sempre teste antes de usar ‹.group()›."],
-["O pywin32 funciona com qual Outlook?",["O clássico, instalado no Windows","O novo Outlook para Windows","Qualquer um logado na mesma conta","O da web, se o navegador estiver aberto"],0,"A automação COM só existe no Outlook clássico; o novo Outlook e o da web não expõem COM, mesmo com a mesma conta."]
+["O que ‹\\d+› casa?",["Um ou mais dígitos","Uma letra","Qualquer coisa","Um espaço"],0,"‹\\d› é dígito; ‹+› é um ou mais."],
+["O que ‹re.search› devolve quando não acha?",["None","Erro","Lista vazia","Texto vazio"],0,"Sempre teste antes de usar ‹.group()›."],
+["O pywin32 funciona com qual Outlook?",["O novo Outlook para Windows","Qualquer um logado na mesma conta","O da web, se o navegador estiver aberto","O clássico, instalado no Windows"],3,"A automação COM só existe no Outlook clássico; o novo Outlook e o da web não expõem COM, mesmo com a mesma conta."]
 ]}
 ]});
 }

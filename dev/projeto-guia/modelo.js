@@ -50,9 +50,9 @@ De 6 a 10 horas, em várias sessões. Faça um passo por dia e um commit no fim 
 > Trabalha com SQL Server ou Oracle? Faça primeiro como está (com o banco simulado), e depois troque a origem pelo seu banco de verdade: é o primeiro desafio do fim.
 `,
 q:[
-["Onde o projeto-guia deve ser feito?",["Só nesta página","No seu computador, com as ferramentas de verdade","No celular","Em qualquer site"],1,"A página é só o guia."],
-["Travou num passo. O que fazer primeiro?",["Copiar a solução de algum lugar","Ler o erro, procurar e tentar antes de pedir ajuda","Desistir do passo","Pular para o próximo"],1,"É esse esforço que fixa o aprendizado."],
-["Terminou o projeto. Qual o próximo passo ideal?",["Nada","Fazer de novo, sem o guia, com uma ideia sua","Apagar tudo","Fazer o mesmo de novo igual"],1,"Sem o guia é que se vê o que foi aprendido."]
+["Onde o projeto-guia deve ser feito?",["No seu computador, com as ferramentas de verdade","Nesta página, no editor de cada passo","Num notebook online, para não instalar nada","Em qualquer um: o resultado é o mesmo"],0,"A página é só o guia. Instalar, configurar e errar no seu PC faz parte do aprendizado."],
+["Travou num passo. O que fazer primeiro?",["Ler o erro, procurar e tentar antes de pedir ajuda","Abrir a solução do passo e copiar","Pular para o próximo e voltar depois","Recomeçar o projeto do zero"],0,"É esse esforço que fixa o aprendizado."],
+["Terminou o projeto. Qual o próximo passo ideal?",["Refazer o mesmo projeto seguindo o guia","Começar outro curso","Fazer de novo, sem o guia, com uma ideia sua","Publicar e não mexer mais"],2,"Sem o guia é que se vê o que foi aprendido."]
 ]},
 
 {id:"pg-1",t:"Passo 1: preparar o ambiente",min:60,st:["python"],
@@ -146,9 +146,9 @@ faca:[
 "Fazer o primeiro commit"
 ],
 q:[
-["Por que usar um caminho curto para a pasta do projeto?",["Por estética","Caminhos longos fazem a instalação de algumas bibliotecas falhar no Windows","O Python exige","Para o Git funcionar"],1,"É um limite antigo do Windows para o tamanho dos caminhos."],
+["Por que usar um caminho curto para a pasta do projeto?",["Para o terminal abrir mais rápido","Porque o venv só funciona na raiz do disco","Para o Git aceitar a pasta","Caminhos longos fazem a instalação de algumas bibliotecas falhar no Windows"],3,"É um limite antigo do Windows para o tamanho dos caminhos."],
 ["O que NÃO deve ir para o Git?",["O código","O requirements.txt","A pasta .venv e os dados gerados","O README"],2,"O ambiente e os dados se recriam."],
-["Como saber se o venv está ativo?",["Não dá","O terminal mostra (.venv) no começo da linha","O VS Code fecha","O Python avisa por e-mail"],1,"E o conferidor também checa."]
+["Como saber se o venv está ativo?",["O VS Code mostra um aviso toda vez","O terminal mostra (.venv) no começo da linha","O comando ‹pip› passa a funcionar","O ‹python --version› muda"],1,"E o conferidor também checa."]
 ]},
 
 {id:"pg-2",t:"Passo 2: os dados de origem",min:30,st:["python"],
@@ -197,9 +197,9 @@ faca:[
 "‹python conferir.py› mostra o passo 2 ok; commit feito"
 ],
 q:[
-["Por que rodar o gerar_dados.py duas vezes não duplica as medições?",["Sorte","A chave primária (data, banco) com INSERT OR IGNORE","O SQLite não deixa gravar","Porque apaga tudo antes"],1,"É uma carga idempotente."],
-["Para que serve o argparse?",["Desenhar gráficos","Receber opções da linha de comando","Ler Parquet","Conectar no banco"],1,"Ex.: ‹--dias 90›."],
-["Antes de construir o pipeline, vale:",["Nada","Explorar a origem com consultas","Apagar a origem","Criar o painel"],1,"Conhecer os dados evita surpresas depois."]
+["Por que rodar o gerar_dados.py duas vezes não duplica as medições?",["A chave primária (data, banco) com INSERT OR IGNORE","Porque o script apaga o banco antes de gravar","Porque o SQLite não aceita duas gravações no mesmo dia","Porque a segunda execução não encontra dados novos"],0,"É uma carga idempotente."],
+["Para que serve o argparse?",["Receber opções da linha de comando","Ler variáveis de ambiente","Ler o arquivo de configuração","Validar os tipos das colunas"],0,"Ex.: ‹--dias 90›."],
+["Antes de construir o pipeline, vale:",["Criar logo o painel, para ver o resultado","Escrever todos os testes","Definir a frequência do agendamento","Explorar a origem com consultas"],3,"Conhecer os dados evita surpresas depois."]
 ]},
 
 {id:"pg-3",t:"Passo 3: extração para a bronze",min:45,st:["pandas","logging","pathlib"],
@@ -256,9 +256,9 @@ faca:[
 "‹python conferir.py› mostra o passo 3 ok; commit feito"
 ],
 q:[
-["Por que a extração apaga a pasta do dia antes de gravar?",["Para economizar espaço","Para ser idempotente: reprocessar substitui em vez de duplicar","Por segurança","Não precisa"],1,"Rodar uma ou dez vezes dá o mesmo resultado."],
-["O que é o backfill?",["Apagar o histórico","Carregar de uma vez os dias passados","Um tipo de log","Um erro"],1,"Aqui, ‹--desde›."],
-["Por que o dia é um parâmetro e não sempre 'hoje'?",["Estilo","Para poder reprocessar qualquer dia com o mesmo resultado","O Python exige","Para ficar mais rápido"],1,"É o mesmo princípio do Airflow."]
+["Por que a extração apaga a pasta do dia antes de gravar?",["Para economizar espaço em disco","Porque o Parquet não permite acrescentar linhas","Para ser idempotente: reprocessar substitui em vez de duplicar","Para não misturar dias diferentes no mesmo arquivo"],2,"Rodar uma ou dez vezes dá o mesmo resultado."],
+["O que é o backfill?",["Reprocessar só o dia que falhou","Preencher os valores nulos","Carregar de uma vez os dias passados","Recriar a origem a partir do lake"],2,"Aqui, ‹--desde›."],
+["Por que o dia é um parâmetro e não sempre 'hoje'?",["Para o script rodar mais rápido","Porque o agendador não sabe a data","Porque 'hoje' muda de fuso horário","Para poder reprocessar qualquer dia com o mesmo resultado"],3,"É o mesmo princípio do Airflow."]
 ]},
 
 {id:"pg-4",t:"Passo 4: prata, ouro e qualidade",min:60,st:["pandas","numpy"],
@@ -368,9 +368,9 @@ faca:[
 "‹python conferir.py› mostra o passo 4 ok; commit feito"
 ],
 q:[
-["Por que o transformar.py para (sys.exit(1)) quando a qualidade falha?",["Para economizar memória","Para não publicar dado errado no painel","Por exigência do pandas","Não deveria parar"],1,"Melhor vermelho do que verde com número errado."],
-["Por que separar limpar, resumo e checar em funções?",["Estilo","Para testar cada uma isoladamente","Para rodar mais rápido","O Python exige"],1,"É o que o passo 5 usa."],
-["O que vai para a camada prata?",["O dado bruto","O dado limpo, tipado e sem duplicatas","O resumo por banco","O painel"],1,"O resumo é o ouro."]
+["Por que o transformar.py para (sys.exit(1)) quando a qualidade falha?",["Para liberar a memória do pandas","Para o agendador tentar de novo na hora","Para não publicar dado errado no painel","Para apagar a prata do dia"],2,"Melhor vermelho do que verde com número errado. O código de saída diferente de 0 é o que o agendador enxerga como falha."],
+["Por que separar limpar, resumo e checar em funções?",["Para o script rodar mais rápido","Para poder rodar cada uma num processo","Para testar cada uma isoladamente","Porque o pandas exige"],2,"É o que o passo 5 usa."],
+["O que vai para a camada prata?",["O dado limpo, tipado e sem duplicatas","O dado bruto, como veio","O resumo por banco","Só as linhas com problema"],0,"O resumo é o ouro."]
 ]},
 
 {id:"pg-5",t:"Passo 5: testes automatizados",min:40,st:["python"],tr:[],
@@ -412,9 +412,9 @@ faca:[
 "‹python conferir.py› mostra o passo 5 ok; commit feito"
 ],
 q:[
-["O que um teste bom faz?",["Sempre passa","Falha quando o código quebra a regra","Deixa o código mais rápido","Substitui o log"],1,"Se nunca falha, não protege nada."],
-["Por que os testes usam tabelinhas pequenas e não os dados reais?",["Por preguiça","Resultado conhecido e teste rápido e estável","Os dados reais são secretos","O pytest não lê Parquet"],1,"O teste não pode depender do dia em que roda."],
-["Qual comando roda os testes?",["python test.py","python -m pytest","pip test","git test"],1,"O pytest acha os arquivos test_*.py sozinho."]
+["O que um teste bom faz?",["Falha quando o código quebra a regra","Passa sempre que o código roda sem erro","Cobre todas as linhas do arquivo","Roda contra os dados de produção"],0,"Se nunca falha, não protege nada."],
+["Por que os testes usam tabelinhas pequenas e não os dados reais?",["Porque o pytest não lê Parquet","Porque os dados reais têm informação sensível","Para o teste caber na tela","Resultado conhecido e teste rápido e estável"],3,"O teste não pode depender do dia em que roda."],
+["Qual comando roda os testes?",["python test_transformar.py","pip test","python -m pytest","python -m unittest pytest"],2,"O pytest acha os arquivos test_*.py sozinho. Rodar o arquivo direto só define as funções, não executa os testes."]
 ]},
 
 {id:"pg-6",t:"Passo 6: o painel",min:40,st:["Streamlit"],
@@ -451,9 +451,9 @@ faca:[
 "‹python conferir.py› mostra o passo 6 ok; commit feito"
 ],
 q:[
-["Por que o painel lê o ouro e não a origem?",["Por estética","É rápido e não pesa no sistema de origem","O Streamlit não lê SQLite","Por segurança apenas"],1,"Cada camada tem o seu consumidor."],
-["Como parar o painel?",["Fechar o navegador","Ctrl+C no terminal","Apagar o arquivo","Reiniciar o PC"],1,"O navegador é só a tela; o servidor roda no terminal."],
-["Onde aprender a fazer uma melhoria nova?",["Só aqui","Na documentação oficial (docs.streamlit.io)","Em lugar nenhum","No log"],1,"Ler documentação é uma habilidade que se treina."]
+["Por que o painel lê o ouro e não a origem?",["Porque o Streamlit não lê SQLite","É rápido e não pesa no sistema de origem","Porque a origem não tem as colunas do painel","Por segurança apenas"],1,"Cada camada tem o seu consumidor."],
+["Como parar o painel?",["Ctrl+C no terminal","Fechar a aba do navegador","Clicar em Stop no menu do Streamlit","Fechar o VS Code"],0,"O navegador é só a tela; o servidor roda no terminal."],
+["Onde aprender a fazer uma melhoria nova?",["Num curso pago sobre Streamlit","No código-fonte do Streamlit","Na documentação oficial (docs.streamlit.io)","Copiando painéis prontos do GitHub"],2,"Ler documentação é uma habilidade que se treina."]
 ]},
 
 {id:"pg-7",t:"Passo 7: automatizar e publicar",min:60,st:["APScheduler"],
@@ -537,9 +537,9 @@ faca:[
 "‹python conferir.py› mostra os 7 passos ok"
 ],
 q:[
-["No agendador, qual Python usar?",["O do sistema","O python.exe de dentro do .venv do projeto","Qualquer um","O da Microsoft Store"],1,"É ele que tem as bibliotecas do projeto."],
-["O que o README precisa responder primeiro?",["A sua biografia","Qual problema o projeto resolve","A versão do Python","Nada"],1,"Depois: arquitetura, como rodar e decisões."],
-["Por que a pasta dados/ não vai para o GitHub?",["É secreta","Os dados se recriam com o pipeline, e repositório não é lugar de dados","O GitHub não aceita Parquet","Por tamanho apenas"],1,"Código no Git; dados no lake."]
+["No agendador, qual Python usar?",["O do sistema, que está no PATH","O ‹py› do lançador do Windows","O python.exe de dentro do .venv do projeto","O do Anaconda, se instalado"],2,"É ele que tem as bibliotecas do projeto."],
+["O que o README precisa responder primeiro?",["Como instalar o Python","Qual problema o projeto resolve","Quais bibliotecas foram usadas","Quem fez o projeto"],1,"Depois: arquitetura, como rodar e decisões."],
+["Por que a pasta dados/ não vai para o GitHub?",["Os dados se recriam com o pipeline, e repositório não é lugar de dados","Porque o GitHub não aceita Parquet","Só por causa do tamanho","Porque o Git não versiona binários"],0,"Código no Git; dados no lake."]
 ]},
 
 {id:"pg-8",t:"Agora sem guia: desafios",min:15,
@@ -575,8 +575,8 @@ faca:[
 "Contar o projeto em voz alta como numa entrevista: problema, arquitetura, decisões e o que faria diferente"
 ],
 q:[
-["Qual a melhor forma de fazer os desafios?",["Copiar soluções prontas","Pesquisar na documentação, errar e corrigir sozinho","Pular","Esperar uma aula"],1,"É o que transforma conhecimento em habilidade."],
-["O que mais impressiona num portfólio?",["Muitos certificados","Projetos próprios, resolvendo problemas reais, bem documentados","Um repositório com tudo copiado","Nenhum"],1,"E saber contar as decisões."]
+["Qual a melhor forma de fazer os desafios?",["Seguir um tutorial pronto que faça o mesmo","Pesquisar na documentação, errar e corrigir sozinho","Pedir a solução e estudar o código","Fazer só os que já sabe resolver"],1,"É o que transforma conhecimento em habilidade."],
+["O que mais impressiona num portfólio?",["Projetos próprios, resolvendo problemas reais, bem documentados","Muitos certificados","Muitos repositórios de cursos","Um projeto enorme com todas as ferramentas da moda"],0,"E saber contar as decisões."]
 ]}
 ]});
 }

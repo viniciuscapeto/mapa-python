@@ -90,9 +90,9 @@ print(f"Disco E: {pct_usado:.1f}% usado")
 `,
 dica:R`Usado é ‹total_gb - livre_gb›. Divida pelo total e multiplique por 100. No print, use ‹{pct_usado:.1f}› dentro da f-string.`},
 q:[
-["Quanto dá ‹7 / 2› em Python?",["3","3.5","4","Erro"],1,"‹/› sempre devolve decimal. Para a divisão inteira, use ‹7 // 2›, que dá 3."],
-["Qual é o NULL do Python?",["‹0›","‹\"\"›","‹None›","‹False›"],2,"‹None› é a ausência de valor. Teste com ‹x is None›."],
-["O que imprime ‹print(f\"{3.14159:.2f}\")›?",["3.14159","3.14","3.1","{3.14159:.2f}"],1,"‹.2f› formata com duas casas decimais."]
+["Quanto dá ‹7 / 2› em Python?",["3.5","3","4","Erro"],0,"‹/› sempre devolve decimal. Para a divisão inteira, use ‹7 // 2›, que dá 3."],
+["Qual é o NULL do Python?",["‹0›","‹None›","‹\"\"›","‹False›"],1,"‹None› é a ausência de valor. Teste com ‹x is None›."],
+["O que imprime ‹print(f\"{3.14159:.2f}\")›?",["3.14159","3.1","{3.14159:.2f}","3.14"],3,"‹.2f› formata com duas casas decimais."]
 ]},
 
 {id:"py-2",t:"Listas e dicionários: colunas e linhas",min:25,st:["python"],
@@ -205,7 +205,7 @@ print(atrasados, total_gb)
 dica:R`Use uma compreensão com filtro: ‹[b["banco"] for b in backups if ...]› e envolva com ‹sorted(...)›. Para o total, ‹sum(b["gb"] for b in backups)›.`},
 q:[
 ["‹bancos[-1]› devolve:",["o primeiro item","o último item","um erro","a lista invertida"],1,"Índices negativos contam do fim da lista."],
-["Que estrutura parece uma linha com o nome das colunas?",["list","tuple","dict","set"],2,"O dicionário guarda pares chave e valor, como coluna e valor."],
+["Que estrutura parece uma linha com o nome das colunas?",["list","dict","tuple","set"],1,"O dicionário guarda pares chave e valor, como coluna e valor."],
 ["Como tirar duplicatas de uma lista, como um DISTINCT?",["‹list.unique()›","‹set(lista)›","‹lista.distinct()›","‹del lista›"],1,"O set não aceita repetidos. Se precisar de lista de novo, ‹sorted(set(lista))›."]
 ]},
 
@@ -332,9 +332,9 @@ print(classif, n_problemas)
 `,
 dica:R`Dentro do for: um ‹if / elif / else› gravando ‹classif[nome] = ...›. Depois, ‹if classif[nome] != "OK": n_problemas += 1›. Troque o ‹pass›.`},
 q:[
-["O que define o que está dentro de um ‹if› em Python?",["As chaves { }","BEGIN e END","A indentação","O ponto e vírgula"],2,"O bloco é tudo o que está indentado abaixo da linha com dois-pontos."],
-["Qual operador testa igualdade?",["‹is›","‹=›","‹==›","‹===›"],2,"‹=› atribui valor; ‹==› compara. ‹is› testa se é o mesmo objeto (use só com None) e ‹===› não existe em Python."],
-["‹for i in range(3)› passa por quais valores?",["1, 2, 3","0, 1, 2","0, 1, 2, 3","3"],1,"O range começa em 0 e para antes do número final."]
+["O que define o que está dentro de um ‹if› em Python?",["As chaves { }","A indentação","BEGIN e END","O ponto e vírgula"],1,"O bloco é tudo o que está indentado abaixo da linha com dois-pontos."],
+["Qual operador testa igualdade?",["‹==›","‹is›","‹=›","‹===›"],0,"‹=› atribui valor; ‹==› compara. ‹is› testa se é o mesmo objeto (use só com None) e ‹===› não existe em Python."],
+["‹for i in range(3)› passa por quais valores?",["1, 2, 3","0, 1, 2, 3","3","0, 1, 2"],3,"O range começa em 0 e para antes do número final."]
 ]},
 
 {id:"py-4",t:"Funções: as suas procedures",min:25,st:["python"],tr:["c03"],
@@ -453,9 +453,9 @@ print(dias_ate_encher(80, 100, 3))
 `,
 dica:R`Para as diferenças, percorra ‹range(1, len(tamanhos))› fazendo ‹tamanhos[i] - tamanhos[i - 1]›. Teste ‹len(tamanhos) < 2› antes. Em ‹dias_ate_encher›, ‹math.ceil((limite - atual) / cresc_dia)›.`},
 q:[
-["Uma função sem ‹return› devolve:",["0","‹None›","Um erro","O último valor calculado"],1,"Sem return, o resultado é None."],
-["Em ‹def f(x, limite=24)›, o que é ‹limite=24›?",["Uma variável global","Um valor padrão do parâmetro","Um erro de sintaxe","Uma constante"],1,"Se quem chama não passar limite, ele vale 24."],
-["Como ordenar uma lista de tuplas pelo segundo item, do maior para o menor?",["‹sorted(l, reverse=True)›","‹sorted(l, key=lambda t: t[1], reverse=True)›","‹l.order(2)›","‹sorted(l[1])›"],1,"O ‹key› diz por qual valor ordenar."]
+["Uma função sem ‹return› devolve:",["0","Um erro","O último valor calculado","‹None›"],3,"Sem return, o resultado é None."],
+["Em ‹def f(x, limite=24)›, o que é ‹limite=24›?",["Uma variável global","Um erro de sintaxe","Uma constante","Um valor padrão do parâmetro"],3,"Se quem chama não passar limite, ele vale 24."],
+["Como ordenar uma lista de tuplas pelo segundo item, do maior para o menor?",["‹sorted(l, reverse=True)›","‹l.order(2)›","‹sorted(l, key=lambda t: t[1], reverse=True)›","‹sorted(l[1])›"],2,"O ‹key› diz por qual valor ordenar."]
 ]},
 
 {id:"py-5",t:"Erros: ler o traceback e tratar com try",min:20,st:["python"],tr:["c03"],
@@ -571,9 +571,9 @@ print(valores, total)
 dica:R`‹texto.strip().replace(",", ".")› limpa o texto; ‹float(...)› converte. Pegue dois erros de uma vez: ‹except (ValueError, AttributeError):›. O ‹AttributeError› acontece com ‹None.strip()›.`,
 porque:R`Pegar só ValueError e AttributeError é intencional: qualquer outro erro inesperado continua aparecendo, em vez de sumir em silêncio.`},
 q:[
-["Num traceback, onde está o motivo do erro?",["Na última linha","Na primeira linha, onde tudo começou","Na linha do seu arquivo mais acima","Na linha marcada com ^"],0,"A última linha traz o tipo e a mensagem. As de cima mostram o caminho até o erro, e o ^ só aponta o trecho."],
-["Para que serve o ‹finally›?",["Roda só se deu erro","Roda só se não deu erro","Roda sempre","Encerra o programa"],2,"É o lugar de fechar conexão e arquivo, com ou sem erro."],
-["Por que evitar ‹except Exception: pass›?",["O ‹pass› relança o erro no fim do bloco","Só captura erros de sintaxe","Esconde qualquer erro em silêncio","Deixa o programa bem mais lento"],2,"O ‹pass› não faz nada: o erro some e o problema aparece muito depois, longe da causa. Erro de sintaxe nem chega a rodar."]
+["Num traceback, onde está o motivo do erro?",["Na primeira linha, onde tudo começou","Na linha do seu arquivo mais acima","Na linha marcada com ^","Na última linha"],3,"A última linha traz o tipo e a mensagem. As de cima mostram o caminho até o erro, e o ^ só aponta o trecho."],
+["Para que serve o ‹finally›?",["Roda só se deu erro","Roda sempre","Roda só se não deu erro","Encerra o programa"],1,"É o lugar de fechar conexão e arquivo, com ou sem erro."],
+["Por que evitar ‹except Exception: pass›?",["O ‹pass› relança o erro no fim do bloco","Só captura erros de sintaxe","Deixa o programa bem mais lento","Esconde qualquer erro em silêncio"],3,"O ‹pass› não faz nada: o erro some e o problema aparece muito depois, longe da causa. Erro de sintaxe nem chega a rodar."]
 ]},
 
 {id:"py-6",t:"Arquivos e módulos: pathlib, CSV e JSON",min:25,st:["pathlib"],tr:["c03"],
@@ -702,9 +702,9 @@ print(por_servidor)
 `,
 dica:R`Dentro do laço do ‹csv.DictReader›: ‹por_servidor[s] = por_servidor.get(s, 0.0) + float(linha["gb"])›. O ‹.get(s, 0.0)› começa do zero quando o servidor ainda não está no dicionário.`},
 q:[
-["Por que abrir arquivos com ‹with open(...) as f:›?",["Fecha o arquivo sozinho, mesmo com erro","Sem ele o arquivo não abre para escrita","Lê o arquivo todo para a memória de uma vez","Trava o arquivo para outros programas"],0,"O with garante o fechamento, como um finally automático. Ele não muda o modo de abertura, não lê tudo de uma vez nem trava o arquivo."],
-["O ‹csv.DictReader› devolve os números como:",["int","float","texto (str)","Decimal"],2,"CSV é texto. Converta com int() ou float() antes de fazer conta."],
-["Como achar todos os .log, incluindo subpastas?",["‹Path(p).glob(\"*.log\")›","‹Path(p).rglob(\"*.log\")›","‹os.find(\"*.log\")›","‹open(\"*.log\")›"],1,"‹rglob› é o glob recursivo."]
+["Por que abrir arquivos com ‹with open(...) as f:›?",["Sem ele o arquivo não abre para escrita","Fecha o arquivo sozinho, mesmo com erro","Lê o arquivo todo para a memória de uma vez","Trava o arquivo para outros programas"],1,"O with garante o fechamento, como um finally automático. Ele não muda o modo de abertura, não lê tudo de uma vez nem trava o arquivo."],
+["O ‹csv.DictReader› devolve os números como:",["int","texto (str)","float","Decimal"],1,"CSV é texto. Converta com int() ou float() antes de fazer conta."],
+["Como achar todos os .log, incluindo subpastas?",["‹Path(p).glob(\"*.log\")›","‹os.find(\"*.log\")›","‹open(\"*.log\")›","‹Path(p).rglob(\"*.log\")›"],3,"‹rglob› é o glob recursivo."]
 ]},
 
 {id:"py-7",t:"Classes e dataclasses: organizar o código",min:25,st:["python"],tr:["c03"],
@@ -825,8 +825,8 @@ print(criticas)
 `,
 dica:R`Declare os três campos com tipo dentro de ‹@dataclass class Tablespace:›. Os métodos recebem ‹self› e usam ‹self.usado_mb›. Para montar a lista: ‹[Tablespace(n, u, t) for n, u, t in dados]›.`},
 q:[
-["O que o ‹@dataclass› gera sozinho?",["A validação dos tipos ao criar o objeto","Uma tabela no banco com os mesmos campos","Getters e setters para cada campo","O construtor, a comparação e o print legível"],3,"Você só declara os campos. Tipo errado passa sem erro (validar é papel do pydantic), e em Python o campo é acessado direto, sem getter."],
-["Dentro de um método, o que é ‹self›?",["A classe","O próprio objeto","O módulo","Um parâmetro opcional"],1,"É por ele que o método enxerga os campos: ‹self.gb›."],
+["O que o ‹@dataclass› gera sozinho?",["A validação dos tipos ao criar o objeto","O construtor, a comparação e o print legível","Uma tabela no banco com os mesmos campos","Getters e setters para cada campo"],1,"Você só declara os campos. Tipo errado passa sem erro (validar é papel do pydantic), e em Python o campo é acessado direto, sem getter."],
+["Dentro de um método, o que é ‹self›?",["A classe","O módulo","Um parâmetro opcional","O próprio objeto"],3,"É por ele que o método enxerga os campos: ‹self.gb›."],
 ["Os tipos declarados (‹gb: float›) são verificados ao rodar?",["Sim: passar texto em ‹gb› dá TypeError","Sim, e o valor é convertido para float","Não; servem para o editor e para ferramentas","Só em dataclass"],2,"São anotações. O FastAPI e o pydantic usam para validar, mas o Python puro não."]
 ]},
 
@@ -877,9 +877,9 @@ faca:[
 "Selecionar o interpretador do venv no VS Code e rodar um script pelo botão ▶"
 ],
 q:[
-["Para que serve o venv?",["Isolar as bibliotecas e versões de cada projeto","Instalar o Python na máquina","Guardar o código-fonte do projeto","Atualizar as bibliotecas sozinho"],0,"Cada projeto com o seu ambiente: um não quebra o outro. O venv usa um Python já instalado e não guarda o seu código."],
-["O que vai para o Git?",["A pasta .venv, para ninguém reinstalar","Os dois, para garantir as versões","Só o requirements.txt","Nenhum: cada um instala o que precisar"],2,"O ambiente é recriado a partir da receita. A .venv é pesada, depende do sistema e quebra em outra máquina."],
-["Por que preferir ‹python -m pip›?",["Instala para todos os usuários da máquina","Garante que instala no Python que você está usando","Baixa sempre a versão mais nova","Dispensa o uso do venv"],1,"Evita instalar num Python e rodar em outro. Com o venv ativo, ‹python› é o do venv."]
+["Para que serve o venv?",["Instalar o Python na máquina","Guardar o código-fonte do projeto","Isolar as bibliotecas e versões de cada projeto","Atualizar as bibliotecas sozinho"],2,"Cada projeto com o seu ambiente: um não quebra o outro. O venv usa um Python já instalado e não guarda o seu código."],
+["O que vai para o Git?",["A pasta .venv, para ninguém reinstalar","Os dois, para garantir as versões","Nenhum: cada um instala o que precisar","Só o requirements.txt"],3,"O ambiente é recriado a partir da receita. A .venv é pesada, depende do sistema e quebra em outra máquina."],
+["Por que preferir ‹python -m pip›?",["Instala para todos os usuários da máquina","Baixa sempre a versão mais nova","Dispensa o uso do venv","Garante que instala no Python que você está usando"],3,"Evita instalar num Python e rodar em outro. Com o venv ativo, ‹python› é o do venv."]
 ]}
 ]});
 }

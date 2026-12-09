@@ -83,9 +83,9 @@ print("2 + 2 =", 2 + 2)
 `,
 dica:R`Use três ‹print›, um embaixo do outro. Texto vai entre aspas: ‹print("Bom dia!")›.`},
 q:[
-["Em que ordem o Python executa as linhas de um arquivo?",["Primeiro as linhas com ‹print›, depois as outras","De cima para baixo, uma de cada vez","Todas ao mesmo tempo","Da mais curta para a mais longa"],1,"Uma por vez, de cima para baixo. Por isso a ordem das linhas muda o resultado."],
+["Em que ordem o Python executa as linhas de um arquivo?",["Primeiro as linhas com ‹print›, depois as outras","Todas ao mesmo tempo","Da mais curta para a mais longa","De cima para baixo, uma de cada vez"],3,"Uma por vez, de cima para baixo. Por isso a ordem das linhas muda o resultado."],
 ["O que mostra ‹print(\"3 + 4\")›?",["7","3 + 4","Um erro, porque não dá para somar texto","\"7\""],1,"Entre aspas é texto: o Python mostra como está. Sem aspas, ‹print(3 + 4)› mostraria 7."],
-["Um programa de 5 linhas tem ‹prin› (erro de digitação) na linha 2. O que acontece?",["O Python pula a linha 2 e roda o resto","A linha 1 roda e o programa para na linha 2 com um erro","O Python corrige para ‹print› sozinho","Nada roda, nem a linha 1"],1,"Erro de nome aparece quando o Python chega na linha. Já um erro de sintaxe (aspas sem fechar) impede tudo de rodar."]
+["Um programa de 5 linhas tem ‹prin› (erro de digitação) na linha 2. O que acontece?",["A linha 1 roda e o programa para na linha 2 com um erro","O Python pula a linha 2 e roda o resto","O Python corrige para ‹print› sozinho","Nada roda, nem a linha 1"],0,"Erro de nome aparece quando o Python chega na linha. Já um erro de sintaxe (aspas sem fechar) impede tudo de rodar."]
 ],
 faca:["(Opcional, para quem quer já ter o Python no PC) Instalar o Python em python.org, marcando “Add python.exe to PATH”","Abrir o IDLE (vem com o Python), criar um arquivo novo (File › New File), colar a solução do exercício, salvar como ‹primeiro.py› e rodar com F5"]},
 
@@ -190,9 +190,9 @@ print(total)
 `,
 dica:R`‹float("12.50")› vira o número 12.5. Depois, ‹total = preco_num * quantidade›.`},
 q:[
-["Depois de ‹x = 5›, ‹x = x + 2› e ‹x = x * 2›, quanto vale ‹x›?",["7","14","12","10"],1,"5 + 2 = 7; depois 7 × 2 = 14. Cada linha usa o valor guardado pela anterior."],
-["Qual é o tipo de ‹\"42\"›?",["‹int›, porque é um número","‹str›, porque está entre aspas","‹float›","‹bool›"],1,"Aspas fazem ser texto. Para virar número: ‹int(\"42\")›."],
-["Qual destes é um nome de variável válido?",["‹total vendas›","‹2total›","‹total_vendas›","‹total-vendas›"],2,"Sem espaço, sem começar com número e sem hífen (o hífen seria lido como subtração)."]
+["Depois de ‹x = 5›, ‹x = x + 2› e ‹x = x * 2›, quanto vale ‹x›?",["7","12","10","14"],3,"5 + 2 = 7; depois 7 × 2 = 14. Cada linha usa o valor guardado pela anterior."],
+["Qual é o tipo de ‹\"42\"›?",["‹int›, porque é um número","‹float›","‹bool›","‹str›, porque está entre aspas"],3,"Aspas fazem ser texto. Para virar número: ‹int(\"42\")›."],
+["Qual destes é um nome de variável válido?",["‹total vendas›","‹total_vendas›","‹2total›","‹total-vendas›"],1,"Sem espaço, sem começar com número e sem hífen (o hífen seria lido como subtração)."]
 ]},
 
 {id:"lg-3",t:"Operadores e f-string",min:20,st:["python"],tr:["c08"],
@@ -282,10 +282,10 @@ print(f"{minutos} minutos = {horas} h {resto} min")
 `,
 dica:R`‹horas = minutos // 60› e ‹resto = minutos % 60›. No print: ‹f"{minutos} minutos = {horas} h {resto} min"›.`},
 q:[
-["Quanto dão ‹7 // 2› e ‹7 % 2›?",["3 e 1","3.5 e 0","3 e 0.5","4 e 1"],0,"‹//› é a divisão inteira (3) e ‹%› é o resto (1)."],
-["Quanto dá ‹2 + 3 * 4›?",["20","14","24","9"],1,"A multiplicação vem antes: 3 × 4 = 12, mais 2 = 14. Use parênteses quando quiser outra ordem."],
-["Qual a diferença entre ‹=› e ‹==›?",["Nenhuma, são sinônimos","‹=› guarda um valor; ‹==› pergunta se dois valores são iguais","‹==› guarda; ‹=› compara","‹==› só funciona com texto"],1,"‹x = 5› guarda; ‹x == 5› devolve True ou False."],
-["O que mostra ‹print(f\"{10 / 4:.1f}\")›?",["2.5","2.50","2","{10 / 4:.1f}"],0,"10 / 4 = 2.5, e ‹:.1f› mostra uma casa decimal. Sem o ‹f› antes das aspas, sairia o texto com as chaves."]
+["Quanto dão ‹7 // 2› e ‹7 % 2›?",["3.5 e 0","3 e 0.5","3 e 1","4 e 1"],2,"‹//› é a divisão inteira (3) e ‹%› é o resto (1)."],
+["Quanto dá ‹2 + 3 * 4›?",["20","24","14","9"],2,"A multiplicação vem antes: 3 × 4 = 12, mais 2 = 14. Use parênteses quando quiser outra ordem."],
+["Qual a diferença entre ‹=› e ‹==›?",["Nenhuma, são sinônimos","‹==› guarda; ‹=› compara","‹==› só funciona com texto","‹=› guarda um valor; ‹==› pergunta se dois valores são iguais"],3,"‹x = 5› guarda; ‹x == 5› devolve True ou False."],
+["O que mostra ‹print(f\"{10 / 4:.1f}\")›?",["2.50","2","2.5","{10 / 4:.1f}"],2,"10 / 4 = 2.5, e ‹:.1f› mostra uma casa decimal. Sem o ‹f› antes das aspas, sairia o texto com as chaves."]
 ]},
 
 {id:"lg-4",t:"Condições: if, elif e else",min:25,st:["python"],tr:["c08"],
@@ -396,8 +396,8 @@ sol:R`for temperatura in [36.8, 37.5, 38.9, 39.0, 40.1]:
 dica:R`Comece pela mais restrita: ‹if temperatura >= 39:› → ‹"febre alta"›; ‹elif temperatura >= 37.5:› → ‹"febre"›; ‹else:› → ‹"normal"›. Cada linha dentro do ‹if› tem 8 espaços de recuo (4 do for + 4 do if).`},
 q:[
 ["Com ‹x = 15›, o que este código mostra? ‹if x > 10: print(\"A\")›, ‹elif x > 5: print(\"B\")›, ‹else: print(\"C\")›",["A","B","A e B","C"],0,"15 > 10 é verdadeiro: mostra A e para. O ‹elif› nem é testado, mesmo sendo verdadeiro também."],
-["Quanto vale ‹not (3 > 2 and 1 > 5)›?",["True","False","Erro","None"],0,"3 > 2 é True, 1 > 5 é False; True and False dá False; ‹not False› é True."],
-["O que falta em ‹if idade >= 18 print(\"maior\")›?",["Parênteses em volta da condição","Os dois-pontos depois da condição (e o print na linha de baixo, recuado)","A palavra ‹then›","Um ponto e vírgula no fim"],1,"Em Python: ‹if condição:›, e o bloco recuado embaixo."]
+["Quanto vale ‹not (3 > 2 and 1 > 5)›?",["False","True","Erro","None"],1,"3 > 2 é True, 1 > 5 é False; True and False dá False; ‹not False› é True."],
+["O que falta em ‹if idade >= 18 print(\"maior\")›?",["Parênteses em volta da condição","A palavra ‹then›","Um ponto e vírgula no fim","Os dois-pontos depois da condição (e o print na linha de baixo, recuado)"],3,"Em Python: ‹if condição:›, e o bloco recuado embaixo."]
 ]},
 
 {id:"lg-5",t:"Repetição: for, range e while",min:25,st:["python"],tr:["c08"],
@@ -515,7 +515,7 @@ print("meses:", meses)
 `,
 dica:R`Parte 1: ‹for n in range(1, 101):› e, recuado, ‹soma = soma + n›. Parte 2: ‹while valor < 2000:› e, recuado, as duas linhas que mudam ‹valor› e ‹meses›.`},
 q:[
-["O que ‹range(1, 5)› gera?",["1, 2, 3, 4, 5","1, 2, 3, 4","0, 1, 2, 3, 4","Só o 1 e o 5"],1,"O fim não entra: vai de 1 até 4."],
+["O que ‹range(1, 5)› gera?",["1, 2, 3, 4","1, 2, 3, 4, 5","0, 1, 2, 3, 4","Só o 1 e o 5"],0,"O fim não entra: vai de 1 até 4."],
 ["Qual o problema de ‹n = 10› seguido de ‹while n > 0: print(n)›?",["Não mostra nada","Nunca termina, porque ‹n› não muda dentro do while","Mostra de 10 até 1","Dá erro de sintaxe"],1,"Faltou algo como ‹n = n - 1› dentro do bloco."],
 ["Quando o ‹while› é mais natural que o ‹for›?",["Nunca: o for sempre resolve melhor","Quando você não sabe quantas voltas serão, só a condição de parada","Quando a lista é muito grande","Quando há números envolvidos"],1,"Com uma lista ou um range conhecido, use for; com \"até acontecer tal coisa\", while."]
 ]},
@@ -631,9 +631,9 @@ print("situação:", situacao(m))
 `,
 dica:R`‹return (a + b + c) / 3› (sem os parênteses, só o ‹c› seria dividido). Na outra: ‹if nota >= 7: return "aprovado"›, depois ‹elif nota >= 5:›, depois ‹else:›.`},
 q:[
-["Qual a diferença entre ‹print› e ‹return› dentro de uma função?",["Nenhuma","‹print› mostra na tela; ‹return› devolve o valor para quem chamou","‹return› mostra na tela","‹print› devolve o valor e também mostra"],1,"Com ‹return› você pode guardar o resultado numa variável e usar numa conta."],
+["Qual a diferença entre ‹print› e ‹return› dentro de uma função?",["‹return› mostra o valor na tela e encerra a função","‹print› devolve o valor e também mostra","Só dá para usar um dos dois por função","‹print› mostra na tela; ‹return› devolve o valor para quem chamou"],3,"Com ‹return› você pode guardar o resultado numa variável e usar depois; o ‹print› só mostra."],
 ["Com ‹def soma(a, b): a + b› (sem return), quanto vale ‹x = soma(2, 3)›?",["5","None","Erro","‹a + b›"],1,"A conta é feita, mas ninguém devolve: a função devolve None."],
-["Por que criar funções?",["Funções sempre deixam o programa mais rápido","Para dar nome a um pedaço de lógica e reusar sem copiar e colar","Porque o Python exige","Só servem para matemática"],1,"E quando precisar corrigir, corrige num lugar só."]
+["Por que criar funções?",["Funções sempre deixam o programa mais rápido","Para o código poder ter variáveis","Para dar nome a um pedaço de lógica e reusar sem copiar e colar","Para o Python rodar as linhas fora de ordem"],2,"E quando precisar corrigir, corrige num lugar só."]
 ]},
 
 {id:"lg-7",t:"Listas: guardar vários valores",min:25,st:["python"],tr:["c08"],
@@ -740,9 +740,9 @@ print(total, maior, acima_100, dias_sem_venda)
 `,
 dica:R`Dentro do for, quatro coisas independentes: some ‹v› ao total; um ‹if v > maior›; um ‹if v > 100› com ‹append›; e um ‹if v == 0› que soma 1. Use ‹if› separados (não ‹elif›), porque um mesmo valor pode cair em mais de um.`},
 q:[
-["Com ‹nomes = [\"Ana\", \"Bia\", \"Caio\"]›, o que é ‹nomes[1]›?",["Ana","Bia","Caio","Erro"],1,"A contagem começa em 0: posição 0 é Ana, 1 é Bia."],
-["E ‹nomes[3]›?",["Caio","None","IndexError: a posição 3 não existe","Ana (volta ao começo)"],2,"Com 3 itens, as posições vão de 0 a 2. O último é ‹nomes[-1]›."],
-["Qual o jeito seguro de filtrar uma lista à mão?",["Apagar os itens que não servem enquanto percorre a lista","Criar uma lista vazia e dar ‹append› só nos que passam no ‹if›","Usar print nos que servem","Ordenar a lista primeiro"],1,"Apagar itens da lista enquanto o for passa por ela faz o for pular itens. Uma lista nova não tem esse problema."]
+["Com ‹nomes = [\"Ana\", \"Bia\", \"Caio\"]›, o que é ‹nomes[1]›?",["Bia","Ana","Caio","Erro"],0,"A contagem começa em 0: posição 0 é Ana, 1 é Bia."],
+["E ‹nomes[3]›?",["Caio","None","Ana (volta ao começo)","IndexError: a posição 3 não existe"],3,"Com 3 itens, as posições vão de 0 a 2. O último é ‹nomes[-1]›."],
+["Qual o jeito seguro de filtrar uma lista à mão?",["Apagar os itens que não servem enquanto percorre a lista","Usar print nos que servem","Criar uma lista vazia e dar ‹append› só nos que passam no ‹if›","Ordenar a lista primeiro"],2,"Apagar itens da lista enquanto o for passa por ela faz o for pular itens. Uma lista nova não tem esse problema."]
 ]},
 
 {id:"lg-8",t:"Dicionários: valores com nome",min:25,st:["python"],tr:["c08"],
@@ -860,9 +860,9 @@ print("mais pedido:", mais_pedido)
 `,
 dica:R`A contagem é igual ao exemplo das cores. Para o mais pedido, use duas variáveis (‹maior = 0› e ‹mais_pedido = ""›) e percorra ‹contagem.items()›: quando ‹qtd > maior›, atualize as duas.`},
 q:[
-["Com ‹estoque = {\"caneta\": 10}›, o que dá ‹estoque[\"lápis\"]›?",["0","None","KeyError","Cria a chave lápis com 0"],2,"Chave que não existe dá KeyError. Para ter um padrão, use ‹.get›."],
-["E ‹estoque.get(\"lápis\", 0)›?",["KeyError","0","None","lápis"],1,"‹.get› devolve o padrão quando a chave falta, sem erro."],
-["Quando usar dicionário em vez de lista?",["Quando você quer achar um valor por um nome (chave), não pela posição","Sempre: dicionário substitui lista","Só quando os valores são números","Quando a ordem dos itens é o mais importante"],0,"Lista: posição e ordem. Dicionário: busca por nome."]
+["Com ‹estoque = {\"caneta\": 10}›, o que dá ‹estoque[\"lápis\"]›?",["0","None","Cria a chave lápis com 0","KeyError"],3,"Chave que não existe dá KeyError. Para ter um padrão, use ‹.get›."],
+["E ‹estoque.get(\"lápis\", 0)›?",["KeyError","None","0","lápis"],2,"‹.get› devolve o padrão quando a chave falta, sem erro."],
+["Quando usar dicionário em vez de lista?",["Sempre: dicionário substitui lista","Quando você quer achar um valor por um nome (chave), não pela posição","Só quando os valores são números","Quando a ordem dos itens é o mais importante"],1,"Lista: posição e ordem. Dicionário: busca por nome."]
 ]},
 
 {id:"lg-9",t:"Textos: limpar, cortar e juntar",min:25,st:["python"],tr:["c08"],
@@ -966,10 +966,10 @@ print(" | ".join([nome, cidade, uf]))
 `,
 dica:R`‹partes[0]› é o nome com espaços: ‹partes[0].strip().title()›. Para o valor: ‹float(partes[3].strip().replace(",", "."))›.`},
 q:[
-["O que dá ‹\"a,b,,c\".split(\",\")›?",["‹['a', 'b', 'c']›","‹['a', 'b', '', 'c']›","‹'a b c'›","Erro"],1,"Entre as duas vírgulas há um texto vazio, e ele vira um item da lista."],
-["O que dá ‹\"-\".join([\"2026\", \"12\", \"08\"])›?",["‹2026-12-08›","‹['2026', '12', '08']›","‹-2026-12-08-›","‹20261208›"],0,"O separador vai só entre os itens."],
-["O que o ‹input()› devolve quando a pessoa digita 42?",["O número 42","O texto \"42\": para fazer conta, use ‹int()›","Uma lista","None"],1,"input sempre devolve texto."],
-["Com ‹s = \" oi \"›, o que mostra ‹s.strip()› seguido de ‹print(len(s))›?",["2","4","Erro","0"],1,"‹strip› devolveu um texto novo que ninguém guardou; ‹s› continua com 4 caracteres. O certo seria ‹s = s.strip()›."]
+["O que dá ‹\"a,b,,c\".split(\",\")›?",["‹['a', 'b', 'c']›","‹'a b c'›","Erro","‹['a', 'b', '', 'c']›"],3,"Entre as duas vírgulas há um texto vazio, e ele vira um item da lista."],
+["O que dá ‹\"-\".join([\"2026\", \"12\", \"08\"])›?",["‹['2026', '12', '08']›","‹-2026-12-08-›","‹20261208›","‹2026-12-08›"],3,"O separador vai só entre os itens."],
+["O que o ‹input()› devolve quando a pessoa digita 42?",["O número 42 (int)","O número 42.0 (float)","O texto \"42\": para fazer conta, use ‹int()›","Depende do que a pessoa digitar: número ou texto"],2,"input sempre devolve texto, mesmo quando a pessoa digita só algarismos."],
+["Com ‹s = \" oi \"›, o que mostra ‹s.strip()› seguido de ‹print(len(s))›?",["4","2","3","Erro: falta guardar o resultado"],0,"‹strip› devolveu um texto novo que ninguém guardou; ‹s› continua com 4 caracteres. O certo seria ‹s = s.strip()›."]
 ]},
 
 {id:"lg-10",t:"Como pensar um problema (e ler os erros)",min:30,st:["python"],tr:["c08"],
@@ -1104,10 +1104,10 @@ print(f"média {media:.2f}, inválidas: {invalidas}")
 `,
 dica:R`Bug 1: a condição deixa o 0 e o 10 de fora (troque por ‹>=› e ‹<=›). Bug 2: a média divide por ‹len(notas)› (todas, inclusive as inválidas); divida por ‹validas›. Calcular a média fora do for (sem recuo) também é mais claro.`},
 q:[
-["Num traceback, onde olhar primeiro?",["Na primeira linha","Na última: o tipo do erro e a mensagem; depois, a linha indicada logo acima","No meio, onde está o nome do arquivo","Em lugar nenhum: é melhor reescrever o código"],1,"De baixo para cima: o que aconteceu, depois onde."],
-["Por que ‹int(\"12,5\")› dá ‹ValueError›?",["int não aceita texto de jeito nenhum","O texto não representa um número inteiro válido (tem vírgula e casa decimal)","Falta um import","int só funciona com input"],1,"‹int(\"12\")› funciona. Para decimais, ‹float(\"12.5\")›, com ponto."],
-["O programa roda sem erro, mas o total sai errado. Qual o melhor próximo passo?",["Reescrever tudo do zero","Colocar print dos valores dentro do for para ver onde o cálculo desvia","Trocar for por while","Rodar de novo várias vezes"],1,"Erro de lógica não tem traceback: você precisa ver os valores."],
-["O que é pseudocódigo?",["Código Python com erros","Os passos do programa escritos em português, antes de programar","Uma biblioteca do Python","Os comentários obrigatórios do arquivo"],1,"Pensar primeiro, traduzir depois."]
+["Num traceback, onde olhar primeiro?",["Na primeira linha, onde aparece ‹Traceback›","Na linha do meio que mostra o nome do arquivo","Na linha com o maior número","Na última: o tipo do erro e a mensagem; depois, a linha indicada logo acima"],3,"De baixo para cima: o que aconteceu, depois onde."],
+["Por que ‹int(\"12,5\")› dá ‹ValueError›?",["‹int› não aceita texto, só números","A vírgula precisa vir entre aspas simples","O texto não representa um número inteiro válido (tem vírgula e casa decimal)","‹int› só converte o que veio do ‹input›"],2,"‹int(\"12\")› funciona. Para decimais, ‹float(\"12.5\")›, com ponto."],
+["O programa roda sem erro, mas o total sai errado. Qual o melhor próximo passo?",["Colocar print dos valores dentro do for para ver onde o cálculo desvia","Trocar o ‹for› por um ‹while›","Apagar o trecho do cálculo e escrever de novo","Procurar a mensagem de erro no Google"],0,"Erro de lógica não tem traceback: você precisa ver os valores mudando para achar onde desvia."],
+["O que é pseudocódigo?",["Código Python que ainda tem erros","Comentários com ‹#› explicando cada linha","Os passos do programa escritos em português, antes de programar","Código copiado da internet"],2,"Pensar primeiro, traduzir depois."]
 ]},
 
 {id:"lg-11",t:"Mini-projeto: controle de gastos",min:40,st:["python"],tr:["c08"],
@@ -1279,9 +1279,9 @@ if m:
 dica:R`Em ‹ler_gastos›: ‹for linha in texto.split("\n"):›, pule com ‹if linha.strip() == "": continue›, depois ‹data, categoria, valor = linha.split(";")› e monte o dicionário limpando cada parte. Em ‹total_por_categoria›: ‹totais[cat] = totais.get(cat, 0) + g["valor"]›. Em ‹maior_gasto›: ‹if maior is None or g["valor"] > maior["valor"]: maior = g›.`,
 parabens:"Você escreveu um programa completo, com funções testáveis. Agora está pronto para o módulo Python do zero."},
 q:[
-["Por que dividir o programa em funções que devolvem valores?",["Porque fica mais curto","Cada parte pode ser testada e corrigida separadamente","O Python roda funções mais rápido","Para não precisar de variáveis"],1,"Foi o que a verificação fez: testou cada função com dados diferentes."],
-["A verificação usou dados que você não via. Por quê?",["Para dificultar","Para garantir que o código resolve o problema em geral, e não só decorou a resposta destes dados","Porque os dados do exercício estavam errados","Por acaso"],1,"Programa bom funciona para qualquer entrada do mesmo formato."],
-["Para que serve o ‹continue› dentro de um for?",["Sair do for de vez","Pular o resto desta volta e ir para o próximo item","Repetir o item atual","Parar o programa"],1,"Já o ‹break› sai do for inteiro."]
+["Por que dividir o programa em funções que devolvem valores?",["Porque o Python só deixa usar ‹for› dentro de funções","Porque função que só usa ‹print› roda mais devagar","Para não precisar de variáveis","Cada parte pode ser testada e corrigida separadamente"],3,"Foi o que a verificação fez: testou cada função com dados diferentes."],
+["A verificação usou dados que você não via. Por quê?",["Para garantir que o código resolve o problema em geral, e não só decorou a resposta destes dados","Porque os dados do enunciado tinham erros","Para o exercício rodar mais rápido","Para testar se o código usa ‹print›"],0,"Programa bom funciona para qualquer entrada do mesmo formato."],
+["Para que serve o ‹continue› dentro de um for?",["Sair do for de vez","Repetir a volta atual com o mesmo item","Voltar ao primeiro item da lista","Pular o resto desta volta e ir para o próximo item"],3,"Já o ‹break› sai do for inteiro."]
 ],
 faca:["Salvar a solução como ‹gastos.py› numa pasta sua e rodar no terminal com ‹python gastos.py›","Trocar o texto fixo por um arquivo: criar ‹gastos.txt› com as linhas e ler com ‹texto = open(\"gastos.txt\", encoding=\"utf-8\").read()›","Acrescentar um limite por categoria (por exemplo, mercado até R$ 250) e mostrar um aviso quando passar"]}
 ]});

@@ -133,8 +133,8 @@ faca:[
 "Mostrar os alertas da semana 3 numa aba própria (‹st.tabs›), destacando os bancos sem backup"
 ],
 q:[
-["O que acontece no Streamlit a cada clique num filtro?",["Só os componentes ligados ao filtro rodam","Só a função do filtro é chamada de novo","O script inteiro roda de novo, de cima a baixo","O navegador filtra os dados já carregados"],2,"Não há callback isolado nem filtro no navegador: o script todo roda de novo. Por isso a leitura de dados vai em ‹@st.cache_data›."],
-["Para que serve ‹@st.cache_data›?",["Guardar o resultado entre interações, por argumento","Manter a conexão com o banco aberta e compartilhada","Guardar o filtro que cada usuário escolheu","Atualizar os dados sozinho quando o banco muda"],0,"Conexão é recurso, vai em ‹@st.cache_resource›; escolha do usuário fica em ‹st.session_state›. E o cache não percebe mudança no banco: use ‹ttl› para expirar."],
+["O que acontece no Streamlit a cada clique num filtro?",["Só os componentes ligados ao filtro rodam","O script inteiro roda de novo, de cima a baixo","Só a função do filtro é chamada de novo","O navegador filtra os dados já carregados"],1,"Não há callback isolado nem filtro no navegador: o script todo roda de novo. Por isso a leitura de dados vai em ‹@st.cache_data›."],
+["Para que serve ‹@st.cache_data›?",["Manter a conexão com o banco aberta e compartilhada","Guardar o resultado entre interações, por argumento","Guardar o filtro que cada usuário escolheu","Atualizar os dados sozinho quando o banco muda"],1,"Conexão é recurso, vai em ‹@st.cache_resource›; escolha do usuário fica em ‹st.session_state›. E o cache não percebe mudança no banco: use ‹ttl› para expirar."],
 ["Onde publicar um painel com dados internos da empresa?",["Streamlit Community Cloud, num app privado","Num servidor interno da empresa","No GitHub Pages, num repositório privado","Na nuvem pública, com senha no próprio app"],1,"Dado interno não deve sair da rede sem aval da segurança; e o GitHub Pages só serve arquivos estáticos, não roda Python."]
 ]},
 
@@ -255,7 +255,7 @@ faca:[
 q:[
 ["Onde o FastAPI gera a documentação interativa?",["/help","/docs","/api","/swagger.json apenas"],1,"Dá para testar cada rota pelo navegador."],
 ["Uma rota espera ‹dias: int› e recebe ‹abc›. O que acontece?",["A função roda e ‹dias› chega como texto","Dá erro 500 dentro da função","O FastAPI devolve 422 explicando o erro","O valor vira None e a função decide"],2,"Ao contrário de um script comum, a dica de tipo aqui é validada: o FastAPI barra antes de chamar a função e responde 422 com o campo e o motivo."],
-["Qual código devolver quando o banco pedido não existe?",["200","404","500","201"],1,"Não encontrado."]
+["Qual código devolver quando o banco pedido não existe?",["200","500","404","201"],2,"Não encontrado."]
 ]}
 ]});
 }
