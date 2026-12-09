@@ -257,5 +257,412 @@ q:[
 ["Uma rota espera ‹dias: int› e recebe ‹abc›. O que acontece?",["A função roda e ‹dias› chega como texto","Dá erro 500 dentro da função","O FastAPI devolve 422 explicando o erro","O valor vira None e a função decide"],2,"Ao contrário de um script comum, a dica de tipo aqui é validada: o FastAPI barra antes de chamar a função e responde 422 com o campo e o motivo."],
 ["Qual código devolver quando o banco pedido não existe?",["200","500","404","201"],2,"Não encontrado."]
 ]}
+,
+{id:"tl-3",t:"Pydantic: validar o que entra na API",min:30,st:["FastAPI"],
+body:R`
+Na aula do FastAPI, uma rota que espera ‹dias: int› recusa ‹abc› com erro 422 sem você escrever nada. Quem faz isso por baixo é o **pydantic**: você descreve o formato do dado com tipos, e ele **converte** o que dá para converter e **recusa** o resto, dizendo o campo e o motivo.
+
+Para engenharia de dados, isso vale em qualquer fronteira: o JSON de uma API, o corpo de um POST, uma linha de CSV que chega de outro time. É o **contrato** do dado, escrito em Python.
+
+## Um modelo
+
+~~~py
+from datetime import date
+from pydantic import BaseModel
+
+class Medicao(BaseModel):
+    servidor: str
+    banco: str
+    gb: float
+    data: date
+
+m = Medicao(servidor="SRVSQL01", banco="ERP_PROD", gb="410.2", data="2026-12-01")
+print(m)
+print(type(m.gb), type(m.data))
+print(m.model_dump())
+~~~
+
+Repare: ‹gb› chegou como texto e virou ‹float›; ‹data› chegou como ‹"2026-12-01"› e virou ‹date›. O pydantic converte quando a conversão é segura.
+
+## Quando o dado não serve
+
+~~~py
+from datetime import date
+from pydantic import BaseModel, ValidationError
+
+class Medicao(BaseModel):
+    servidor: str
+    banco: str
+    gb: float
+    data: date
+
+try:
+    Medicao(servidor="SRVSQL01", banco="ERP_PROD", gb="muito", data="01/12/2026")
+except ValidationError as e:
+    print(e.error_count(), "erros")
+    for erro in e.errors():
+        print(erro["loc"], "->", erro["msg"])
+~~~
+
+Cada erro traz o **campo** (‹loc›) e a **mensagem**. Uma API devolveria isso no 422; um pipeline gravaria numa tabela de **quarentena**, com o registro original, para alguém olhar.
+
+## Regras além do tipo
+
+‹Field› acrescenta limites, e ‹field_validator› roda uma função sua:
+
+~~~py
+from datetime import date
+from pydantic import BaseModel, Field, ValidationError, field_validator
+
+class Medicao(BaseModel):
+    servidor: str
+    banco: str = Field(min_length=1)
+    gb: float = Field(ge=0)          # ge: maior ou igual
+    data: date
+
+    @field_validator("servidor")
+    @classmethod
+    def padroniza(cls, v: str) -> str:
+        return v.strip().upper()
+
+print(Medicao(servidor=" srvsql01 ", banco="DW", gb=197.9, data="2026-12-01").servidor)
+try:
+    Medicao(servidor="x", banco="", gb=-1, data="2026-12-01")
+except ValidationError as e:
+    print([erro["loc"][0] for erro in e.errors()])
+~~~
+
+| Recurso | Para quê |
+| ‹Field(ge=0, le=100)› | limites numéricos |
+| ‹Field(min_length=1, max_length=50)› | tamanho de texto (e de listas) |
+| ‹Field(pattern=r"^[A-Z]{3}$")› | formato com expressão regular |
+| ‹@field_validator("campo")› | regra sua: padronizar, conferir, recusar com ‹raise ValueError(...)› |
+| ‹model_dump()› / ‹model_dump_json()› | de volta para dict / JSON |
+
+Campo opcional se escreve como no Python comum: ‹apelido: str | None = None›.
+
+## No FastAPI
+
+O mesmo modelo vira o corpo de um POST, e a validação sai de graça:
+
+~~~pyx
+@app.post("/medicoes", status_code=201)
+def registrar(m: Medicao):
+    salvar(m.model_dump())
+    return {"ok": True}
+~~~
+
+Um agente que mandar ‹gb: -1› recebe 422 com ‹loc: ["body", "gb"]›, e a sua função nem é chamada.
+
+> ‹@dataclass› (aula de classes) só declara os campos; **não valida** nada. Use dataclass para organizar o seu código, e pydantic na fronteira, onde o dado vem de fora.
+`,
+ex:{mode:"py",
+enun:R`
+Os agentes de coleta mandam medições em JSON, e nem todas vêm certas. Complete o modelo ‹Medicao›:
+
+- ‹servidor›: texto, gravado **sem espaços nas pontas e em maiúsculas** (‹" srvsql01 "› vira ‹"SRVSQL01"›);
+- ‹banco›: texto com pelo menos 1 caractere;
+- ‹gb›: número maior ou igual a 0;
+- ‹data›: uma data (‹date›).
+
+Depois escreva ‹validar_lote(registros)›, que devolve uma tupla ‹(validos, quarentena)›: ‹validos› é a lista de ‹Medicao› criadas; ‹quarentena› é a lista de tuplas ‹(posicao, campo)›, com a posição do registro na lista (começando em 0) e o **campo do primeiro erro** (‹e.errors()[0]["loc"][0]›). Guarde o resultado para ‹LOTE› em ‹validos› e ‹quarentena›.
+`,
+start:R`from datetime import date
+from pydantic import BaseModel, Field, ValidationError, field_validator
+
+class Medicao(BaseModel):
+    servidor: str
+    banco: str
+    gb: float
+    data: str   # TODO: tipos, limites e o validador do servidor
+
+def validar_lote(registros):
+    validos, quarentena = [], []
+    # TODO: tente criar cada Medicao; se der ValidationError, vá para a quarentena
+    return validos, quarentena
+
+LOTE = [
+    {"servidor": " srvsql01 ", "banco": "ERP_PROD", "gb": "412.7", "data": "2026-12-02"},
+    {"servidor": "SRVSQL02", "banco": "DW", "gb": -3, "data": "2026-12-02"},
+    {"servidor": "srvora01", "banco": "MES", "gb": 250.0, "data": "2026-12-02"},
+    {"servidor": "SRVORA01", "banco": "", "gb": 91.5, "data": "2026-12-02"},
+    {"servidor": "SRVSQL01", "banco": "RH", "gb": 45.1, "data": "02/12/2026"},
+]
+validos, quarentena = validar_lote(LOTE)
+print(len(validos), "válidos; quarentena:", quarentena)
+`,
+check:R`from datetime import date
+m = Medicao(servidor=" srvsql01 ", banco="ERP", gb="410.5", data="2026-12-01")
+assert m.servidor == "SRVSQL01", f"servidor deveria virar 'SRVSQL01' (strip + upper); veio {m.servidor!r}."
+assert m.data == date(2026, 12, 1), f"data deveria virar date(2026, 12, 1); veio {m.data!r}. Use o tipo date."
+assert isinstance(m.gb, float) and m.gb == 410.5, "gb deveria virar o float 410.5."
+for ruim, campo in [({"gb": -1}, "gb"), ({"banco": ""}, "banco"), ({"data": "ontem"}, "data")]:
+    dados = {"servidor": "A", "banco": "B", "gb": 1, "data": "2026-12-01", **ruim}
+    try:
+        Medicao(**dados)
+        assert False, f"Medicao com {ruim} deveria ser recusada (ValidationError)."
+    except ValidationError:
+        pass
+assert [v.banco for v in validos] == ["ERP_PROD", "MES"], f"Os válidos do LOTE são ERP_PROD e MES; veio {[getattr(v, 'banco', v) for v in validos]}."
+assert all(isinstance(v, Medicao) for v in validos), "validos deve ter objetos Medicao."
+assert quarentena == [(1, "gb"), (3, "banco"), (4, "data")], f"quarentena deveria ser [(1, 'gb'), (3, 'banco'), (4, 'data')]; veio {quarentena}."
+`,
+sol:R`from datetime import date
+from pydantic import BaseModel, Field, ValidationError, field_validator
+
+class Medicao(BaseModel):
+    servidor: str
+    banco: str = Field(min_length=1)
+    gb: float = Field(ge=0)
+    data: date
+
+    @field_validator("servidor")
+    @classmethod
+    def padroniza(cls, v: str) -> str:
+        return v.strip().upper()
+
+def validar_lote(registros):
+    validos, quarentena = [], []
+    for i, r in enumerate(registros):
+        try:
+            validos.append(Medicao(**r))
+        except ValidationError as e:
+            quarentena.append((i, e.errors()[0]["loc"][0]))
+    return validos, quarentena
+
+LOTE = [
+    {"servidor": " srvsql01 ", "banco": "ERP_PROD", "gb": "412.7", "data": "2026-12-02"},
+    {"servidor": "SRVSQL02", "banco": "DW", "gb": -3, "data": "2026-12-02"},
+    {"servidor": "srvora01", "banco": "MES", "gb": 250.0, "data": "2026-12-02"},
+    {"servidor": "SRVORA01", "banco": "", "gb": 91.5, "data": "2026-12-02"},
+    {"servidor": "SRVSQL01", "banco": "RH", "gb": 45.1, "data": "02/12/2026"},
+]
+validos, quarentena = validar_lote(LOTE)
+print(len(validos), "válidos; quarentena:", quarentena)
+`,
+dica:R`No modelo: ‹banco: str = Field(min_length=1)›, ‹gb: float = Field(ge=0)› e ‹data: date›. O validador: ‹@field_validator("servidor")›, ‹@classmethod› e ‹return v.strip().upper()›. No lote: ‹for i, r in enumerate(registros)› com ‹try: Medicao(**r)› e ‹except ValidationError as e›.`},
+faca:[
+"Instalar o pydantic no seu PC (‹python -m pip install pydantic›) e rodar os exemplos da aula",
+"Pôr o modelo ‹Medicao› como corpo de um POST no ‹api.py› da aula do FastAPI e mandar um ‹gb› negativo pelo ‹/docs›",
+"Gravar a quarentena do exercício num CSV, com o registro original e o motivo"
+],
+q:[
+["‹gb: float› recebe o texto ‹\"410.2\"›. O que o pydantic faz?",["Recusa: texto não é float","Converte para 410.2, porque a conversão é segura","Guarda o texto e avisa no log","Converte para 410"],1,"Ele converte o que dá para converter com segurança; ‹\"muito\"› seria recusado."],
+["Qual a diferença entre ‹@dataclass› e um modelo pydantic?",["Nenhuma: os dois validam tipos","A dataclass valida, o pydantic só organiza","A dataclass só declara os campos; o pydantic valida e converte","O pydantic só funciona dentro do FastAPI"],2,"Por isso o pydantic fica na fronteira, onde o dado vem de fora."],
+["Num pipeline, o que fazer com o registro que falhou na validação?",["Apagar e seguir","Parar o pipeline inteiro sempre","Gravar na quarentena, com o motivo, e seguir com os válidos","Corrigir o valor para 0 e gravar"],2,"Quem cuida da origem olha a quarentena; o resto do lote não espera."]
+]},
+
+{id:"tl-4",t:"Consumir uma API paginada: do JSON à tabela validada",min:30,st:["requests"],
+prep:R`import json as _json
+
+class _Resposta:
+    def __init__(self, status_code, corpo=None, headers=None):
+        self.status_code, self._corpo, self.headers = status_code, corpo, headers or {}
+    def json(self):
+        return _json.loads(_json.dumps(self._corpo))
+    def raise_for_status(self):
+        if self.status_code >= 400:
+            raise RuntimeError(f"HTTP {self.status_code}")
+
+_PAGINAS = {
+    None: {"dados": [
+        {"id": 1, "servidor": "srvsql01", "banco": "ERP_PROD", "gb": "412.7", "data": "2026-12-02"},
+        {"id": 2, "servidor": "SRVSQL02", "banco": "DW", "gb": 198.3, "data": "2026-12-02"}], "proximo": "c2"},
+    "c2": {"dados": [
+        {"id": 3, "servidor": "SRVORA01", "banco": "MES", "gb": 250.0, "data": "2026-12-02"},
+        {"id": 4, "servidor": "SRVORA01", "banco": "FIN", "gb": -91.5, "data": "2026-12-02"}], "proximo": "c3"},
+    "c3": {"dados": [
+        {"id": 5, "servidor": "srvsql01", "banco": "RH", "gb": 45.1, "data": "2026-12-02"},
+        {"id": 6, "servidor": "SRVSQL02", "banco": "BI", "gb": 12.0, "data": "ontem"}], "proximo": None},
+}
+
+def nova_api():
+    """Uma API de medições, paginada por cursor. Devolve (get, chamadas).
+    get(cursor) imita requests.get(URL, params={"cursor": cursor}).
+    Na 1ª vez que pedem a página "c2", ela responde 429 (limite de requisições) com Retry-After: 2."""
+    chamadas = []
+    def get(cursor=None):
+        chamadas.append(cursor)
+        if len(chamadas) > 20:
+            raise RuntimeError("Mais de 20 chamadas à API: o laço não termina? Pare quando proximo for None.")
+        if cursor == "c2" and chamadas.count("c2") == 1:
+            return _Resposta(429, {"erro": "muitas requisições"}, {"Retry-After": "2"})
+        if cursor not in _PAGINAS:
+            return _Resposta(404, {"erro": "cursor inválido"})
+        return _Resposta(200, _PAGINAS[cursor])
+    return get, chamadas
+`,
+body:R`
+Na aula de requests (au-3), a API devolvia tudo de uma vez. APIs de verdade não fazem isso: devolvem **uma página** por vez e dizem como pedir a próxima. E, se você pedir rápido demais, respondem **429 Too Many Requests**. Uma ingestão de API bem feita junta três coisas: **paginar**, **respeitar o limite** e **validar** cada registro.
+
+## Paginação
+
+Os dois formatos mais comuns:
+
+| Tipo | Como pede a próxima | Cuidado |
+| por número | ‹?page=2&per_page=100› | se entrar registro novo no meio, um item pode pular de página |
+| por cursor | ‹?cursor=c2› (a resposta traz o próximo cursor) | o mais seguro: continue até o cursor vir vazio |
+
+Nesta aula, a API simulada já está carregada: ‹get, chamadas = nova_api()› cria uma, e ‹get(cursor)› faz o papel de ‹requests.get(URL, params={"cursor": cursor}, timeout=10)›. Rode e veja a primeira página:
+
+~~~py
+get, chamadas = nova_api()
+r = get(None)
+print(r.status_code)
+print(r.json())
+~~~
+
+## O laço
+
+~~~py
+get, chamadas = nova_api()
+cursor, total = None, 0
+while True:
+    r = get(cursor)
+    print("cursor", cursor, "->", r.status_code)
+    if r.status_code != 200:
+        break                      # ainda não tratamos o 429: veja abaixo
+    corpo = r.json()
+    total += len(corpo["dados"])
+    cursor = corpo["proximo"]
+    if cursor is None:
+        break
+print(total, "registros; chamadas:", chamadas)
+~~~
+
+O laço parou no 429 e perdeu metade dos dados. Em produção, isso é um pipeline "verde" com dados faltando: o pior tipo de erro.
+
+## Respeitar o limite (429 e Retry-After)
+
+Quando a API responde 429, ela costuma dizer **quanto esperar** no cabeçalho ‹Retry-After› (em segundos). O certo é esperar esse tempo e **pedir a mesma página de novo**. É o primo do retry com backoff da aula pl-6, só que o tempo vem do servidor.
+
+~~~pyx
+if r.status_code == 429:
+    time.sleep(int(r.headers.get("Retry-After", "1")))
+    continue                     # mesma página, mesmo cursor
+r.raise_for_status()             # 4xx/5xx que não sabemos tratar: falha alto
+~~~
+
+>! Receba a função de esperar como parâmetro (‹dormir=time.sleep›), como na aula pl-6. Assim, o teste passa uma função que só anota o tempo, e não espera de verdade.
+
+## Validar e separar
+
+Cada registro passa pelo modelo pydantic da aula tl-3. Os válidos viram a tabela; os inválidos vão para a quarentena com o ‹id› e o motivo, e o pipeline segue.
+
+> Em produção, some a isso: ‹timeout› em toda chamada, um ‹User-Agent› que identifique o seu sistema, o cursor salvo como **marca d'água** (para retomar de onde parou) e a gravação em Parquet na bronze. O projeto-guia 2 (p2) faz exatamente isso.
+`,
+ex:{mode:"py",
+enun:R`
+Escreva ‹baixar_tudo(get, dormir=time.sleep)›: percorre todas as páginas a partir do cursor ‹None› e devolve a lista com **todos os registros**, na ordem. Regras:
+
+- resposta **429**: chame ‹dormir(segundos)› com o valor do cabeçalho ‹Retry-After› (convertido para ‹int›) e peça **a mesma página** de novo;
+- outra resposta que não seja 200: ‹r.raise_for_status()›;
+- pare quando ‹proximo› vier ‹None›.
+
+Depois, com o modelo ‹Medicao› já escrito, separe os registros: ‹tabela› é um ‹DataFrame› com os válidos (‹m.model_dump()› de cada um, mais a coluna ‹id›) e ‹quarentena› é a lista de tuplas ‹(id, campo do primeiro erro)›.
+`,
+start:R`import time
+import pandas as pd
+from datetime import date
+from pydantic import BaseModel, Field, ValidationError, field_validator
+
+class Medicao(BaseModel):
+    servidor: str
+    banco: str = Field(min_length=1)
+    gb: float = Field(ge=0)
+    data: date
+
+    @field_validator("servidor")
+    @classmethod
+    def padroniza(cls, v: str) -> str:
+        return v.strip().upper()
+
+def baixar_tudo(get, dormir=time.sleep):
+    registros = []
+    # TODO: laço com o cursor; trate o 429 com Retry-After
+    return registros
+
+esperas = []
+get, chamadas = nova_api()
+registros = baixar_tudo(get, dormir=esperas.append)
+
+linhas, quarentena = [], []
+# TODO: valide cada registro com Medicao (o "id" não faz parte do modelo)
+tabela = pd.DataFrame(linhas)
+print(tabela)
+print("quarentena:", quarentena, "| esperas:", esperas, "| chamadas:", chamadas)
+`,
+check:R`assert esperas == [2], f"No 429 da página c2, espere o Retry-After (2 s) uma vez: dormir(2). Esperas registradas: {esperas}."
+assert chamadas == [None, "c2", "c2", "c3"], f"As chamadas deveriam ser [None, 'c2', 'c2', 'c3'] (a c2 de novo depois do 429); foram {chamadas}."
+assert [r["id"] for r in registros] == [1, 2, 3, 4, 5, 6], f"baixar_tudo deveria trazer os 6 registros, na ordem; veio ids {[r.get('id') for r in registros]}."
+assert quarentena == [(4, "gb"), (6, "data")], f"quarentena deveria ser [(4, 'gb'), (6, 'data')]; veio {quarentena}."
+assert len(tabela) == 4 and list(tabela["id"]) == [1, 2, 3, 5], f"tabela deveria ter os ids 1, 2, 3 e 5; veio {list(tabela['id']) if 'id' in tabela else list(tabela.columns)}."
+assert list(tabela["servidor"]) == ["SRVSQL01", "SRVSQL02", "SRVORA01", "SRVSQL01"], "Use m.model_dump(): os servidores saem padronizados pelo modelo."
+g2, ch2 = nova_api()
+def so_404(cursor=None):
+    return _Resposta(404, {"erro": "x"})
+try:
+    baixar_tudo(so_404, dormir=lambda s: None)
+    assert False, "Uma resposta 404 deveria levantar erro (r.raise_for_status())."
+except RuntimeError:
+    pass
+`,
+sol:R`import time
+import pandas as pd
+from datetime import date
+from pydantic import BaseModel, Field, ValidationError, field_validator
+
+class Medicao(BaseModel):
+    servidor: str
+    banco: str = Field(min_length=1)
+    gb: float = Field(ge=0)
+    data: date
+
+    @field_validator("servidor")
+    @classmethod
+    def padroniza(cls, v: str) -> str:
+        return v.strip().upper()
+
+def baixar_tudo(get, dormir=time.sleep):
+    registros, cursor = [], None
+    while True:
+        r = get(cursor)
+        if r.status_code == 429:
+            dormir(int(r.headers.get("Retry-After", "1")))
+            continue
+        if r.status_code != 200:
+            r.raise_for_status()
+        corpo = r.json()
+        registros.extend(corpo["dados"])
+        cursor = corpo["proximo"]
+        if cursor is None:
+            return registros
+
+esperas = []
+get, chamadas = nova_api()
+registros = baixar_tudo(get, dormir=esperas.append)
+
+linhas, quarentena = [], []
+for r in registros:
+    dados = {k: v for k, v in r.items() if k != "id"}
+    try:
+        linhas.append({"id": r["id"], **Medicao(**dados).model_dump()})
+    except ValidationError as e:
+        quarentena.append((r["id"], e.errors()[0]["loc"][0]))
+tabela = pd.DataFrame(linhas)
+print(tabela)
+print("quarentena:", quarentena, "| esperas:", esperas, "| chamadas:", chamadas)
+`,
+dica:R`O laço: ‹r = get(cursor)›; ‹if r.status_code == 429: dormir(int(r.headers["Retry-After"])); continue›; depois ‹corpo = r.json()›, ‹registros.extend(corpo["dados"])› e ‹cursor = corpo["proximo"]›. Na validação, tire o ‹id› antes (‹{k: v for k, v in r.items() if k != "id"}›) e junte de volta: ‹{"id": r["id"], **Medicao(**dados).model_dump()}›.`},
+faca:[
+"Escolher uma API pública paginada (por exemplo, a do GitHub: ‹/repos/DONO/REPO/issues?per_page=100›) e baixar todas as páginas com ‹requests›, seguindo o cabeçalho ‹Link›",
+"Salvar o último cursor num arquivo e fazer o script retomar dali (a marca d'água)",
+"Gravar a tabela em Parquet e a quarentena em CSV, com a data da carga no nome"
+],
+q:[
+["A API respondeu 429 com ‹Retry-After: 30›. O que fazer?",["Pular para a próxima página","Esperar 30 segundos e pedir a mesma página","Tentar de novo imediatamente, várias vezes","Parar o pipeline e avisar que a API caiu"],1,"429 é ‹espere›, não ‹erro›; pular a página perde dados."],
+["Por que paginação por cursor é mais segura que por número de página?",["Porque é mais rápida","Porque registros novos no meio não fazem itens pularem ou repetirem","Porque não precisa de autenticação","Porque devolve páginas maiores"],1,"Com ‹page=2›, um registro inserido no começo empurra tudo uma posição."],
+["O laço da ingestão terminou num 500 e ninguém percebeu. Qual o erro de projeto?",["Não ter usado cursor","Não ter chamado ‹raise_for_status()› (ou tratado o código) para falhar alto","Não ter validado com pydantic","Ter usado ‹while True›"],1,"Pipeline que engole erro fica ‹verde› com dados faltando."]
+]}
 ]});
 }
