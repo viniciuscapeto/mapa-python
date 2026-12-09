@@ -7,6 +7,7 @@ services:
     volumes:
       - ..:/workspaces/projeto:cached
     environment:
+      DEVCONTAINER: "true"   # o conferir.py não pede venv aqui: o container já isola os pacotes
       # só valem quando você usar BRONZE_URI=s3://loja/bronze e dbt build --target s3
       S3_ENDPOINT_URL: http://rustfs:9000
       AWS_ACCESS_KEY_ID: rustfsadmin

@@ -4,6 +4,7 @@ Ele para no primeiro passo que ainda não está pronto e diz o que falta.
 """
 import importlib.util
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -22,7 +23,9 @@ def ler(p):
 
 
 def ambiente():
-    if sys.prefix == sys.base_prefix:
+    # no Codespaces (ou num devcontainer) o próprio container isola os pacotes: lá não precisa de venv
+    no_container = os.environ.get("CODESPACES") == "true" or os.environ.get("DEVCONTAINER") == "true"
+    if sys.prefix == sys.base_prefix and not no_container:
         return "o venv não está ativo: rode .venv\\Scripts\\activate (Linux/Mac: source .venv/bin/activate)"
     def instalado(modulo):
         try:

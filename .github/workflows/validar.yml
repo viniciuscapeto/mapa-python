@@ -164,7 +164,7 @@ jobs:
           anota() { echo "::error title=$1::$(sed -e 's/%/%25/g' | tr -d '\r' | sed -e ':a;N;$!ba;s/\n/%0A/g')"; }
           # a saída vai para um arquivo na pasta montada (e o código de saída também): assim dá para separar
           # um erro da pipeline de um problema do próprio "devcontainer exec" com a saída
-          npx -y "$CLI" exec --workspace-folder "$PASTA" bash -c 'python -X faulthandler pipeline.py --desde 2026-11-01 > ci-pipe.log 2>&1; echo "pipeline=$?" > ci-rc.txt; python conferir.py > ci-conf.log 2>&1; echo "conferir=$?" >> ci-rc.txt' > exec.log 2>&1 || echo "exec saiu com $?" >> exec.log
+          npx -y "$CLI" exec --workspace-folder "$PASTA" bash -c 'git init -q 2>/dev/null; python -X faulthandler pipeline.py --desde 2026-11-01 > ci-pipe.log 2>&1; echo "pipeline=$?" > ci-rc.txt; python conferir.py > ci-conf.log 2>&1; echo "conferir=$?" >> ci-rc.txt' > exec.log 2>&1 || echo "exec saiu com $?" >> exec.log
           cd "$PASTA"
           cat ci-rc.txt || true
           if ! grep -q "pipeline=0" ci-rc.txt || ! grep -q "conferir=0" ci-rc.txt; then
