@@ -50,9 +50,9 @@ print(df.dtypes)       # o tipo de cada coluna
 print(df.columns.tolist())
 ~~~
 
-Tipos que você vai ver: ‹int64›, ‹float64›, ‹object› (texto), ‹datetime64› (data) e ‹bool›.
+Tipos que você vai ver: ‹int64›, ‹float64›, ‹str› (texto), ‹datetime64› (data) e ‹bool›.
 
-> As aulas rodam o pandas 2.x no navegador. Se você instalar hoje no seu PC, vai vir o **pandas 3**, que tem duas diferenças visíveis: texto aparece com o tipo ‹str› em vez de ‹object›, e o *Copy-on-Write* fica sempre ligado. Um filtro nunca altera o DataFrame original, então o aviso ‹SettingWithCopyWarning› deixa de existir. O resto das aulas vale igual.
+> As aulas rodam o **pandas 3** no navegador, a mesma versão que o ‹pip install pandas› instala hoje. Em código e tutoriais mais antigos (pandas 2), você vai ver duas diferenças: texto aparecia com o tipo ‹object› em vez de ‹str›, e o *Copy-on-Write* era opcional. No pandas 3 ele fica sempre ligado: um filtro nunca altera o DataFrame original, então o aviso ‹SettingWithCopyWarning› deixou de existir. Se você abrir este site direto do arquivo no seu PC (endereço ‹file://›), o navegador usa o pandas 2.2, e você vai ver ‹object›.
 
 ## Colunas: Series e seleção
 
@@ -135,7 +135,7 @@ dica:R`‹df["tb"] = (df["gb"] / 1024).round(3)›. Para o top2: selecione as co
 q:[
 ["O que ‹df.shape› devolve?",["O tipo de cada coluna","(linhas, colunas)","As 5 primeiras linhas","O nome das colunas"],1,"Uma tupla com a quantidade de linhas e de colunas."],
 ["‹df[\"gb\"]› (uma chave só) devolve:",["Um DataFrame","Uma lista","Um número","Uma Series"],3,"Uma coluna é uma Series. ‹df[[\"gb\"]]› (lista) devolveria um DataFrame."],
-["Qual o tipo do pandas para colunas de texto?",["object","str","text","varchar"],0,"Texto aparece como object (ou string, nas versões novas, se você pedir)."]
+["No pandas 3, qual tipo aparece numa coluna de texto?",["object","str","text","varchar"],1,"‹str›. Até o pandas 2, texto aparecia como ‹object›: é o que você vai ver em código e tutoriais mais antigos."]
 ]},
 
 {id:"pd-2",t:"Filtrar: o WHERE do pandas",min:25,st:["pandas"],
@@ -197,7 +197,7 @@ limite = 100
 print(df.query("sgbd == 'SQL Server' and gb > @limite"))
 ~~~
 
-> Filtrar devolve um pedaço do DataFrame. Se for alterar esse pedaço depois, use ‹.copy()› (‹grandes = df[df["gb"] > 100].copy()›) para não levar o aviso ‹SettingWithCopyWarning› (no pandas 3 o aviso some, mas o ‹.copy()› continua deixando a intenção clara).
+> Filtrar devolve um pedaço do DataFrame. Se for alterar esse pedaço depois, use ‹.copy()› (‹grandes = df[df["gb"] > 100].copy()›). No pandas 3 a alteração já não afeta o original, mas o ‹.copy()› deixa a intenção clara e evita o aviso ‹SettingWithCopyWarning› em quem ainda usa o pandas 2.
 `,
 ex:{mode:"py",
 enun:R`

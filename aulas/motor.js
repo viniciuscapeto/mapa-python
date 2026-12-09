@@ -55,8 +55,12 @@ function md(src){
 }
 
 /* ---------- Python no navegador (Pyodide em Web Worker) ---------- */
-const PYO="https://cdn.jsdelivr.net/pyodide/v0.27.7/full/";
-const WSRC=`importScripts("${PYO}pyodide.js");
+/* O Pyodide 314 (Python 3.14, pandas 3) só roda em worker de módulo, e o Chrome não abre worker de módulo
+   numa página aberta direto do disco (file://). Nesse caso, usa o Pyodide 0.27 (Python 3.12, pandas 2.2)
+   num worker clássico. Os exercícios são testados nas duas versões (dev/testar_exercicios.mjs e o CI). */
+const MODULO=location.protocol!=="file:";
+const PYO=MODULO?"https://cdn.jsdelivr.net/pyodide/v314.0.8/full/":"https://cdn.jsdelivr.net/pyodide/v0.27.8/full/";
+const WSRC=(MODULO?`import {loadPyodide} from "${PYO}pyodide.mjs";`:`importScripts("${PYO}pyodide.js");`)+`
 const ready=loadPyodide({indexURL:"${PYO}"});
 ready.then(()=>postMessage({boot:1}),e=>postMessage({bootErr:String(e&&e.message||e)}));
 self.onmessage=async e=>{
@@ -82,7 +86,7 @@ self.onmessage=async e=>{
 let W=null,booted=false,seq=0;const pend={};
 function worker(){
   if(W)return W;
-  W=new Worker(URL.createObjectURL(new Blob([WSRC],{type:"text/javascript"})));
+  W=new Worker(URL.createObjectURL(new Blob([WSRC],{type:"text/javascript"})),MODULO?{type:"module"}:undefined);
   W.onmessage=e=>{
     const d=e.data;
     if(d.boot){booted=true;pyStatus("pronto");return}

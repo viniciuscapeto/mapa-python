@@ -420,7 +420,7 @@ print("do CSV:")
 print(pd.read_csv("medicoes.csv").dtypes)
 ~~~
 
-Repare: do Parquet, ‹data› volta como ‹datetime64›; do CSV, volta como texto (‹object›), e você teria de converter de novo.
+Repare: do Parquet, ‹data› volta como ‹datetime64›; do CSV, volta como texto (‹str›), e você teria de converter de novo.
 
 ## Uma pasta de Parquets é uma tabela só
 

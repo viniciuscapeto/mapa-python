@@ -1,7 +1,6 @@
 # Bibliotecas usadas pelos exercícios, para testá-los fora do navegador (node dev/testar_exercicios.mjs).
-# O site roda no Pyodide 0.27.7 (Python 3.12). pandas e numpy estão fixados nas versões dele.
-pandas==2.2.3
-numpy==2.0.2
+# pandas e numpy ficam de fora: o CI instala as versões de cada Pyodide (veja .github/workflows/validar.yml).
 pyarrow
 polars
 duckdb
+pytest

@@ -943,20 +943,31 @@ O time do sistema renomeou uma coluna, mudou ‹valor› de número para texto, 
 
 ~~~py
 import pandas as pd
+from pandas.api.types import is_float_dtype, is_integer_dtype, is_string_dtype
 
-contrato = {"id": "int64", "status": "object", "valor": "float64"}
+def tipo_logico(serie):
+    """Traduz o dtype do pandas para um tipo do contrato. Dá o mesmo resultado no pandas 2 e no 3."""
+    if is_integer_dtype(serie):
+        return "inteiro"
+    if is_float_dtype(serie):
+        return "decimal"
+    if is_string_dtype(serie):
+        return "texto"
+    return str(serie.dtype)
+
+contrato = {"id": "inteiro", "status": "texto", "valor": "decimal"}
 chegou = pd.DataFrame({"id": [1, 2], "status": ["pago", "aberto"], "valor": ["100,0", "80"], "canal": ["web", "loja"]})
 
 print(chegou.dtypes.astype(str).to_dict())
 for col, tipo in contrato.items():
     if col not in chegou.columns:
         print("FALTANDO:", col)
-    elif str(chegou[col].dtype) != tipo:
-        print(f"TIPO: {col} esperado {tipo}, veio {chegou[col].dtype}")
+    elif tipo_logico(chegou[col]) != tipo:
+        print(f"TIPO: {col} esperado {tipo}, veio {tipo_logico(chegou[col])}")
 print("novas:", [c for c in chegou.columns if c not in contrato])
 ~~~
 
-Atenção à versão: no pandas 3, colunas de texto aparecem com o tipo ‹str›, e não mais ‹object› (o pandas destas aulas é o 2.x). Um contrato escrito para uma versão precisa ser revisto ao atualizar: mais um motivo para fixar versões no ‹requirements.txt›.
+Por que **tipos lógicos** (‹inteiro›, ‹decimal›, ‹texto›) e não o nome do dtype? Porque o nome muda com a versão e com o motor: no pandas 2, texto aparece como ‹object›; no pandas 3, como ‹str›; no Arrow, ‹large_string›. Se o contrato dissesse ‹"object"›, atualizar o pandas quebraria o pipeline sem a origem ter mudado nada. As funções de ‹pandas.api.types› respondem à pergunta que interessa ("é texto?") em qualquer versão.
 
 ## Contrato como código
 
@@ -966,49 +977,73 @@ O contrato fica num arquivo versionado (YAML ou JSON) junto do pipeline, revisad
 `,
 ex:{mode:"py",
 enun:R`
-Escreva ‹checar_contrato(df, contrato)›. ‹contrato› é um dicionário coluna → tipo esperado (como texto: ‹"int64"›, ‹"float64"›, ‹"object"›). Devolva um dicionário ‹{"erros": [...], "avisos": [...]}›:
+Escreva ‹checar_contrato(df, contrato)›. ‹contrato› é um dicionário coluna → tipo lógico esperado (‹"inteiro"›, ‹"decimal"› ou ‹"texto"›). Use a função ‹tipo_logico›, que já está no código, para saber o tipo de cada coluna. Devolva um dicionário ‹{"erros": [...], "avisos": [...]}›:
 
 - para cada coluna do contrato, **na ordem do contrato**: se faltar no ‹df›, erro ‹"faltando: COL"›; se o tipo for diferente, erro ‹"tipo: COL (esperado X, veio Y)"›;
 - para cada coluna do ‹df› que não está no contrato, **na ordem do df**: aviso ‹"nova: COL"›.
 `,
 start:R`import pandas as pd
+from pandas.api.types import is_float_dtype, is_integer_dtype, is_string_dtype
+
+def tipo_logico(serie):
+    """Traduz o dtype do pandas para um tipo do contrato. Dá o mesmo resultado no pandas 2 e no 3."""
+    if is_integer_dtype(serie):
+        return "inteiro"
+    if is_float_dtype(serie):
+        return "decimal"
+    if is_string_dtype(serie):
+        return "texto"
+    return str(serie.dtype)
+
 
 def checar_contrato(df, contrato):
     pass
 
-contrato = {"id": "int64", "status": "object", "valor": "float64", "alterado_em": "object"}
+contrato = {"id": "inteiro", "status": "texto", "valor": "decimal", "alterado_em": "texto"}
 df = pd.DataFrame({"id": [1, 2], "status": ["pago", "aberto"], "valor": ["100,0", "80"], "canal": ["web", "loja"]})
 print(checar_contrato(df, contrato))
 `,
 check:R`import pandas as pd
-c = {"id": "int64", "status": "object", "valor": "float64", "alterado_em": "object"}
+c = {"id": "inteiro", "status": "texto", "valor": "decimal", "alterado_em": "texto"}
 ok = pd.DataFrame({"id": [1], "status": ["pago"], "valor": [1.5], "alterado_em": ["2026-12-02"]})
 r = checar_contrato(ok, c)
 assert r == {"erros": [], "avisos": []}, f"Um DataFrame conforme deveria dar erros e avisos vazios; veio {r}."
 ruim = pd.DataFrame({"id": [1], "status": ["pago"], "valor": ["100,0"], "canal": ["web"], "loja": [3]})
 r = checar_contrato(ruim, c)
-assert r["erros"] == ["tipo: valor (esperado float64, veio object)", "faltando: alterado_em"], f"Erros esperados (na ordem do contrato): ['tipo: valor (esperado float64, veio object)', 'faltando: alterado_em']. Veio {r['erros']}."
+assert r["erros"] == ["tipo: valor (esperado decimal, veio texto)", "faltando: alterado_em"], f"Erros esperados (na ordem do contrato): ['tipo: valor (esperado decimal, veio texto)', 'faltando: alterado_em']. Veio {r['erros']}."
 assert r["avisos"] == ["nova: canal", "nova: loja"], f"Avisos esperados: ['nova: canal', 'nova: loja']. Veio {r['avisos']}."
 `,
 sol:R`import pandas as pd
+from pandas.api.types import is_float_dtype, is_integer_dtype, is_string_dtype
+
+def tipo_logico(serie):
+    """Traduz o dtype do pandas para um tipo do contrato. Dá o mesmo resultado no pandas 2 e no 3."""
+    if is_integer_dtype(serie):
+        return "inteiro"
+    if is_float_dtype(serie):
+        return "decimal"
+    if is_string_dtype(serie):
+        return "texto"
+    return str(serie.dtype)
+
 
 def checar_contrato(df, contrato):
     erros, avisos = [], []
     for col, tipo in contrato.items():
         if col not in df.columns:
             erros.append(f"faltando: {col}")
-        elif str(df[col].dtype) != tipo:
-            erros.append(f"tipo: {col} (esperado {tipo}, veio {df[col].dtype})")
+        elif tipo_logico(df[col]) != tipo:
+            erros.append(f"tipo: {col} (esperado {tipo}, veio {tipo_logico(df[col])})")
     for col in df.columns:
         if col not in contrato:
             avisos.append(f"nova: {col}")
     return {"erros": erros, "avisos": avisos}
 
-contrato = {"id": "int64", "status": "object", "valor": "float64", "alterado_em": "object"}
+contrato = {"id": "inteiro", "status": "texto", "valor": "decimal", "alterado_em": "texto"}
 df = pd.DataFrame({"id": [1, 2], "status": ["pago", "aberto"], "valor": ["100,0", "80"], "canal": ["web", "loja"]})
 print(checar_contrato(df, contrato))
 `,
-dica:R`Percorra ‹contrato.items()›: ‹if col not in df.columns› → faltando; ‹elif str(df[col].dtype) != tipo› → tipo. Depois percorra ‹df.columns› procurando o que não está no contrato.`},
+dica:R`Percorra ‹contrato.items()›: ‹if col not in df.columns› → faltando; ‹elif tipo_logico(df[col]) != tipo› → tipo. Depois percorra ‹df.columns› procurando o que não está no contrato.`},
 q:[
 ["Uma coluna nova apareceu na origem. Reação típica?",["Aviso; a bronze guarda e a prata incorpora quando fizer sentido","Parar o pipeline até alguém aprovar","Incluir na prata automaticamente","Descartar na bronze"],0,"Coluna nova raramente quebra; removida ou com tipo trocado, sim."],
 ["O tipo de ‹valor› mudou de número para texto. O que fazer na prata?",["Parar e avisar o dono da origem","Converter com ‹try_cast› e seguir","Gravar como texto e ajustar o ouro","Descartar as linhas que não converterem"],0,"É uma mudança de contrato: decisão de quem conhece o dado. Converter em silêncio vira nulo ou dado errado."],

@@ -6,20 +6,31 @@ on:
 
 jobs:
   exercicios:
-    name: Exercícios, total.json e arquivos gerados
+    name: Exercícios (${{ matrix.nome }}), total.json e arquivos gerados
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # o site publicado usa o Pyodide 314.0.8 (aulas/motor.js)
+          - nome: Pyodide 314, pandas 3
+            python: "3.14"
+            pandas: "pandas==3.0.2 numpy==2.4.*"
+          # aberto direto do disco (file://), o site usa o Pyodide 0.27.8
+          - nome: Pyodide 0.27, pandas 2
+            python: "3.12"
+            pandas: "pandas==2.2.3 numpy==2.0.2"
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-      # mesmo Python do Pyodide 0.27.7, que o site usa
       - uses: actions/setup-python@v6
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python }}
           cache: pip
           cache-dependency-path: dev/requirements-exercicios.txt
-      - run: python -m pip install -r dev/requirements-exercicios.txt
+      - run: python -m pip install ${{ matrix.pandas }} -r dev/requirements-exercicios.txt
 
       - name: Solução de cada exercício passa e o código inicial falha
         run: node dev/testar_exercicios.mjs
@@ -90,7 +101,9 @@ jobs:
           bash .devcontainer/airflow.sh dags list-import-errors -o plain | tee erros.txt
           ! grep -q pipeline_loja erros.txt
       - name: Uma execução do DAG (carrega 2026-06-02 e roda o dbt build)
-        run: bash .devcontainer/airflow.sh dags test pipeline_loja 2026-06-03
+        run: |
+          set -o pipefail
+          bash .devcontainer/airflow.sh dags test pipeline_loja 2026-06-03 2>&1 | tee dagtest.log
       - name: A ouro tem dados do dia
         run: |
           python - <<'PY'
@@ -100,3 +113,17 @@ jobs:
           print("linhas em ouro.vendas_diarias no dia 2026-06-02:", n)
           assert n > 0
           PY
+      - name: Diagnóstico (só quando algo falha)
+        if: failure()
+        run: |
+          echo "::warning::bronze: $(find dados -maxdepth 3 -type d 2>/dev/null | sort | head -20 | tr '\n' ' ')"
+          python - <<'PY' || true
+          import duckdb
+          with duckdb.connect("dados/loja.duckdb", read_only=True) as cn:
+              for s, t in cn.execute("select table_schema, table_name from information_schema.tables order by 1, 2").fetchall():
+                  n = cn.execute(f'select count(*) from "{s}"."{t}"').fetchone()[0]
+                  print(f"::warning::{s}.{t}: {n} linhas")
+              print("::warning::dias na ouro:", cn.execute("select min(dia), max(dia), count(*) from ouro.vendas_diarias").fetchall())
+          PY
+          grep -E "state|ERROR|Error|dia|linhas|Marking|failed|success" dagtest.log 2>/dev/null | tail -20 | while read -r l; do echo "::warning::dagtest: ${l:0:300}"; done
+          grep -rhE "ERROR|Error|error:|Traceback|exit code|returned non-zero" "$HOME/airflow/logs" 2>/dev/null | tail -15 | while read -r l; do echo "::warning::log: ${l:0:300}"; done
