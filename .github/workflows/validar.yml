@@ -104,6 +104,100 @@ jobs:
       - name: Solução passa e código inicial falha, no Chrome
         run: node dev/testar_navegador.mjs ${{ matrix.modo }}
 
+  codespaces:
+    # o .devcontainer de verdade (o mesmo que o Codespaces usa): container "dev" + MinIO, com o preparar.sh
+    name: Codespaces (.devcontainer com MinIO) e o DAG dentro dele
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      PASTA: dev/projeto-guia2/projeto
+      CLI: "@devcontainers/cli@0.92.0"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Sobe o devcontainer como o Codespaces (roda o preparar.sh)
+        run: npx -y "$CLI" up --workspace-folder "$PASTA"
+      - name: O MinIO responde de dentro do container
+        run: npx -y "$CLI" exec --workspace-folder "$PASTA" python -c "import urllib.request as u; print('MinIO:', u.urlopen('http://minio:9000/minio/health/live').status)"
+      - name: Pipeline e conferidor (passos 1 a 7) dentro do container
+        run: npx -y "$CLI" exec --workspace-folder "$PASTA" bash -c "python pipeline.py --desde 2026-11-01 && python conferir.py"
+      - name: O DAG no Airflow do venv separado (airflow dags test)
+        run: npx -y "$CLI" exec --workspace-folder "$PASTA" bash -c 'bash .devcontainer/airflow.sh dags test pipeline_loja "$(date -u +%F)"'
+
+  airflow-docker:
+    # o caminho da aula p2-6 para quem tem Docker: o docker-compose.yaml oficial do Airflow 3, com os dois ajustes
+    name: Airflow 3 no Docker (compose oficial, como na aula p2-6)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: dev/projeto-guia2/projeto
+    steps:
+      - uses: actions/checkout@v5
+      - name: Passos 2 e 3 da aula (compose oficial, pastas, _PIP_ADDITIONAL_REQUIREMENTS e o volume do projeto)
+        run: |
+          curl -sfLo docker-compose.yaml https://airflow.apache.org/docs/apache-airflow/3.4.0/docker-compose.yaml
+          mkdir -p logs plugins config
+          echo "AIRFLOW_UID=$(id -u)" > .env
+          sed -i 's|_PIP_ADDITIONAL_REQUIREMENTS: ${_PIP_ADDITIONAL_REQUIREMENTS:-}|_PIP_ADDITIONAL_REQUIREMENTS: "dbt-duckdb pyarrow requests"|' docker-compose.yaml
+          sed -i 's|^    - ${AIRFLOW_PROJ_DIR:-.}/dags:/opt/airflow/dags$|&\n    - ./:/opt/projeto|' docker-compose.yaml
+          grep -q '_PIP_ADDITIONAL_REQUIREMENTS: "dbt-duckdb' docker-compose.yaml || { echo "::error::o compose oficial mudou: não achei a linha do _PIP_ADDITIONAL_REQUIREMENTS"; exit 1; }
+          grep -q -- '- ./:/opt/projeto' docker-compose.yaml || { echo "::error::o compose oficial mudou: não achei o volume das dags"; exit 1; }
+          docker compose config -q
+      - name: Passo 4 (airflow-init e docker compose up -d)
+        run: |
+          docker compose up airflow-init
+          docker compose up -d
+          for i in $(seq 1 90); do curl -sf http://localhost:8080/api/v2/monitor/health > /dev/null && break; sleep 10; done
+          curl -sf http://localhost:8080/api/v2/monitor/health
+      - name: Passo 5 (ativar o DAG e disparar uma execução manual, sem data lógica, como pela interface)
+        run: |
+          TOKEN=$(curl -sf -X POST http://localhost:8080/auth/token -H 'Content-Type: application/json' -d '{"username":"airflow","password":"airflow"}' | python3 -c 'import json,sys; print(json.load(sys.stdin)["access_token"])')
+          api() { curl -sf -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' "$@"; }
+          for i in $(seq 1 60); do api http://localhost:8080/api/v2/dags/pipeline_loja > /dev/null && break; sleep 10; done
+          api -X PATCH http://localhost:8080/api/v2/dags/pipeline_loja -d '{"is_paused": false}' > /dev/null
+          api -X POST http://localhost:8080/api/v2/dags/pipeline_loja/dagRuns -d '{"logical_date": null}'
+          echo
+          for i in $(seq 1 100); do
+            sleep 15
+            r=$(api "http://localhost:8080/api/v2/dags/pipeline_loja/dagRuns?limit=20")
+            estados=$(echo "$r" | python3 -c 'import json,sys; print(" ".join(x["state"] for x in json.load(sys.stdin)["dag_runs"]))')
+            echo "execuções: $estados"
+            case " $estados " in *" queued "*|*" running "*) continue;; esac
+            break
+          done
+          echo "$r" | python3 -c '
+          import json, sys
+          runs = json.load(sys.stdin)["dag_runs"]
+          for x in runs:
+              print(x["dag_run_id"], x["run_type"], x["logical_date"], x["state"])
+          assert any(x["run_type"] == "manual" for x in runs), "a execução manual não apareceu"
+          assert all(x["state"] == "success" for x in runs), "alguma execução do DAG não terminou em success"
+          '
+      - name: A ouro tem dados de ontem
+        run: |
+          python3 -m pip install -q duckdb
+          python3 - <<'PY'
+          import duckdb
+          with duckdb.connect("dados/loja.duckdb", read_only=True) as cn:
+              n = cn.execute("select count(*) from ouro.vendas_diarias where dia = current_date - 1").fetchone()[0]
+          print("linhas em ouro.vendas_diarias de ontem:", n)
+          assert n > 0
+          PY
+      - name: Diagnóstico (só quando algo falha)
+        if: failure()
+        run: |
+          anota() { echo "::warning title=$1::$(sed -e 's/%/%25/g' | tr -d '\r' | sed -e ':a;N;$!ba;s/\n/%0A/g')"; }
+          docker compose ps -a 2>&1 | anota containers || true
+          docker compose logs --no-color --tail 40 airflow-apiserver airflow-scheduler 2>&1 | cut -c1-300 | tail -60 | anota servidor || true
+          docker compose logs --no-color airflow-worker airflow-dag-processor 2>&1 | grep -E "ERROR|Error|Traceback|pip" | cut -c1-300 | tail -30 | anota worker || true
+          grep -rhE "ERROR|Error|error:|Traceback|exit code|returned non-zero" logs 2>/dev/null | cut -c1-300 | tail -30 | anota tarefas || true
+      - name: Desliga
+        if: always()
+        run: docker compose down -v || true
+
   airflow:
     name: Projeto-guia 2 no Airflow 3 (o mesmo preparo do devcontainer)
     runs-on: ubuntu-latest

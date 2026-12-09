@@ -24,12 +24,16 @@ PROJETO = os.environ.get("PROJETO_LOJA", "/opt/projeto")
 def pipeline_loja():
 
     @task
-    def ingerir_dia(logical_date=None):
-        """Carrega o dia anterior ao disparo: às 06:00 do dia 3, carrega o dia 2, que já fechou."""
+    def ingerir_dia(logical_date=None, dag_run=None):
+        """Carrega o dia anterior ao disparo: às 06:00 do dia 3, carrega o dia 2, que já fechou.
+
+        No Airflow 3, uma execução manual pode vir sem logical_date: aí vale o momento do disparo (run_after).
+        """
         sys.path.insert(0, PROJETO)
         import ingerir
 
-        dia = (logical_date - timedelta(days=1)).date()
+        momento = logical_date or dag_run.run_after
+        dia = (momento - timedelta(days=1)).date()
         r = ingerir.ingerir(desde=dia, ate=dia + timedelta(days=1))
         if r["linhas"]["pedidos"] == 0:
             raise ValueError(f"nenhum pedido em {dia}: a fonte parou de mandar dados?")

@@ -472,7 +472,7 @@ Isso já resolve muita coisa: dá para agendar no Agendador de Tarefas (como no 
 
 ## Com Airflow: o DAG
 
-O DAG faz o mesmo, com o que o Airflow acrescenta: horário, retries, histórico de cada execução, backfill pela interface e alerta de falha. Repare no ‹logical_date›: no Airflow 3, ele é o horário do disparo, então o dia a carregar é o **anterior**.
+O DAG faz o mesmo, com o que o Airflow acrescenta: horário, retries, histórico de cada execução, backfill pela interface e alerta de falha. Repare no ‹logical_date›: no Airflow 3, ele é o horário do disparo, então o dia a carregar é o **anterior**. Uma execução manual pode vir **sem** ‹logical_date› (no Airflow 3 ele é opcional); por isso o código cai para ‹dag_run.run_after›, o momento em que a execução foi pedida.
 
 ~~~pyx
 @@ARQ:dags/pipeline_loja.py@@
