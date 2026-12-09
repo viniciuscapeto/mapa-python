@@ -205,4 +205,4 @@ Depois dos 7:
   - Pontos fracos que ficam (candidatos a uma próxima rodada):
     - Mapa Python: Streamlit e FastAPI (tl-1, tl-2) ainda são só lógica, sem rodar a tela. O RustFS é um projeto novo, e se sumir como o MinIO, o CI avisa. O teste usa o `@devcontainers/cli`, não o Codespaces do GitHub em si. Quatro aulas conceituais seguem sem exercício: in-2, py-8, au-4 e pp-1. Os projetos-guia (pg, p2) não têm exercício no site de propósito: o `conferir.py` cobre esse papel no PC do aluno.
     - Planta Web: comece-5 e producao-1 seguem sem lab. O lab de Playwright usa um mini-Playwright no navegador, não o de verdade. O conferidor do Projeto-guia depende do PC do aluno.
-- [ ] Juntar a `wip-melhorias` na `main` nos dois repositórios, com o CI verde.
+- [x] Juntar a `wip-melhorias` na `main` nos dois repositórios, com o CI verde (09/12, fast-forward: mapa-python 0cbbff0, planta-web 51fc610). Conferido no ar: Mapa com 112 aulas e 93 exercícios, Planta com 111 labs. A página central não mudou nesta rodada.
