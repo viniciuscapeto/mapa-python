@@ -29,6 +29,7 @@ js/dados.js           dados do mapa: linhas, estações e o conteúdo de cada um
 js/app.js             mapa SVG, laboratório, roteiro, trilha (const PH), timer, quiz e glossário
 aulas/motor.js        motor das aulas: leitor, markdown, Pyodide num Web Worker, correção, progresso
 streamlit.html        abre os blocos ~~~stl das aulas (painel do Streamlit) no navegador, com o stlite
+sw.js                 service worker: guarda o site, o Pyodide e os pacotes no navegador (modo sem internet)
 aulas/m0-inicio.js    módulos de aulas, cada um faz window.AULAS.push({...})
 aulas/m0b-logica.js   lógica de programação do zero (id lg)
 aulas/m1-python.js … m6-ferramentas.js
@@ -37,6 +38,7 @@ dev/total.mjs         gera o total.json
 dev/testar_exercicios.mjs  confere cada exercício com o Python de verdade (sol passa, start falha)
 dev/testar_navegador.mjs   o mesmo no site, no Chrome headless com o Pyodide (HTTP, ou --file para file://),
                            e os painéis do Streamlit da tl-1, da tl-5 e do pg-6 (na execução completa, ou com --streamlit)
+dev/testar_offline.mjs     o modo sem internet: prepara com internet e resolve exercícios com a rede cortada
 .github/workflows/    CI: exercícios (Python e navegador), arquivos gerados, projetos-guia e o DAG no Airflow
 dev/projeto-guia/     projeto de referência do módulo Projeto-guia e o gerador da aula m3c
 dev/projeto-guia2/    projeto de referência do Projeto-guia 2 (API, ingestão, dbt, Airflow, CI); gera aulas/m6b-projeto2.js
@@ -60,6 +62,7 @@ dev/projeto-guia2/    projeto de referência do Projeto-guia 2 (API, ingestão, 
 
 - **Python no navegador**: Pyodide do `cdn.jsdelivr.net`, num Web Worker: o 314 (Python 3.14, pandas 3) pelo site publicado e o 0.27.8 (Python 3.12, pandas 2.2) quando a página é aberta direto do disco. Na primeira execução ele baixa o Python, o que leva alguns segundos; depois a execução é imediata. O pandas é carregado sob demanda. O FastAPI e o Streamlit vêm do PyPI pelo `micropip` quando uma aula usa.
 - **Correção**: o motor roda o código do aluno e depois o `check`. Um `assert` que falha vira a mensagem mostrada ao aluno. Nos exercícios `stl`, o código do aluno é o `painel.py` inteiro: ele roda pelo `AppTest` do Streamlit (sem servidor; o `STL_PRE` do motor faz ele rodar sem threads no Pyodide), e o `check` lê a tela e simula cliques com o `at`.
+- **Sem internet**: com o site servido por HTTP(S), o `sw.js` guarda tudo o que o site baixa (o site e as listas do PyPI da rede primeiro; o Pyodide, o stlite e os pacotes, que têm versão no endereço, do cache primeiro). O botão "⤓ Preparar para usar sem internet", no topo das Aulas, baixa de uma vez o Python e todas as bibliotecas que as aulas importam (uns 75 MB). Aberto direto do disco (`file://`), o navegador não usa service worker, e o site continua precisando de internet.
 - **Progresso**: fica no `localStorage` do navegador, não em servidor. Dá para baixar e importar o progresso em JSON.
 
 | Chave | Conteúdo |
@@ -69,6 +72,8 @@ dev/projeto-guia2/    projeto de referência do Projeto-guia 2 (API, ingestão, 
 | `mapa-python-carreira` | tópicos marcados na trilha |
 | `mapa-python-roteiro`, `-estudadas`, `-quiz` | roteiro, estações estudadas e teste rápido |
 | `mapa-python-timer`, `-timer-som` | estado do timer e som ligado/desligado |
+| `mapa-python-offline` | dia em que o "Preparar para usar sem internet" terminou |
+| `mapa-python-revisao` | revisão espaçada: itens errados e a próxima data de cada um |
 
 ## Rodar localmente
 

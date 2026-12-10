@@ -127,11 +127,11 @@ function worker(){
   return W;
 }
 function failAll(msg){for(const k in pend){const p=pend[k];delete pend[k];p.done({ok:0,stage:"boot",out:"",err:msg})}W&&W.terminate();W=null;booted=false}
-function runPy(parts,onRunning){
+function runPy(parts,onRunning,lim={carga:120000,exec:20000}){
   return new Promise(res=>{
-    const id=++seq,w=worker();let t=setTimeout(()=>kill("Demorou demais para carregar o Python (mais de 2 min). Confira a internet e tente de novo."),120000);
+    const id=++seq,w=worker();let t=setTimeout(()=>kill(`Demorou demais para carregar o Python (mais de ${lim.carga/60000} min). Confira a internet e tente de novo.`),lim.carga);
     function kill(msg){if(!pend[id])return;delete pend[id];W.terminate();W=null;booted=false;pyStatus("parado");res({ok:0,stage:"user",out:"",err:msg})}
-    pend[id]={running(){clearTimeout(t);onRunning&&onRunning();t=setTimeout(()=>kill("Tempo esgotado: o código rodou por mais de 20 segundos. Tem algum loop que nunca termina (while sem saída)?"),20000)},done(d){clearTimeout(t);res(d)}};
+    pend[id]={running(){clearTimeout(t);onRunning&&onRunning();t=setTimeout(()=>kill(`Tempo esgotado: o código rodou por mais de ${lim.exec/1000} segundos. Tem algum loop que nunca termina (while sem saída)?`),lim.exec)},done(d){clearTimeout(t);res(d)}};
     w.postMessage({id,parts});
   });
 }
@@ -586,6 +586,47 @@ window.addEventListener("hashchange",()=>{
   if(location.hash==="#revisar"){if(cur)openRev(true);return}
   const m=location.hash.match(/^#aula-(.+)$/);if(m&&BY[m[1]]&&(!cur||cur.id!==m[1]))open(m[1],true);
 });
+
+/* ---------- usar sem internet ---------- */
+/* O sw.js guarda no navegador tudo o que o site baixa. Este botão baixa de uma vez o Python e todos os pacotes
+   que as aulas usam (importando cada um), para o site funcionar depois sem internet. Só com o site servido por
+   HTTP(S): aberto direto do disco (file://), o navegador não usa service worker. */
+const OFF="mapa-python-offline";
+function importsDasAulas(){
+  const fontes=[];
+  for(const m of MODS){
+    if(m.prep)fontes.push(m.prep);
+    for(const a of m.aulas){
+      if(a.prep)fontes.push(a.prep);
+      if(a.ex)fontes.push(a.ex.sol,a.ex.start);
+      for(const b of String(a.body).matchAll(/^~~~(py|stl)\n([\s\S]*?)^~~~/gm))fontes.push(b[2]);   /* só o que roda aqui (não o ~~~pyx) */
+    }
+  }
+  const mods=new Set();
+  for(const f of fontes)for(const m of String(f).matchAll(/^[ \t]*(?:import[ \t]+([A-Za-z]\w*)|from[ \t]+([A-Za-z]\w*)[\w.]*[ \t]+import\b)/gm))mods.add(m[1]||m[2]);
+  return [...mods].sort();
+}
+function renderOff(){
+  const b=$("aoff");if(!b)return;
+  b.hidden=!("serviceWorker" in navigator&&location.protocol.startsWith("http"));
+  const q=localStorage.getItem(OFF);
+  b.disabled=false;
+  b.textContent=q?`✓ Pronto para usar sem internet (${ddmm(q)}) · atualizar`:"⤓ Preparar para usar sem internet";
+}
+async function prepararOff(){
+  const b=$("aoff"),msg=$("aoffmsg");
+  if(!confirm("Baixar agora o Python do navegador e todos os pacotes das aulas (uns 80 MB, uma vez só)? Depois, as aulas funcionam sem internet neste navegador."))return;
+  b.disabled=true;b.textContent="⤓ Baixando o Python e os pacotes… (alguns minutos)";msg.hidden=true;
+  const mods=importsDasAulas();
+  const code=mods.map(m=>`try:\n    import ${m}\nexcept Exception:\n    pass`).join("\n")+`\nprint("ok")`;
+  const d=await runPy([{k:"prep",code}],null,{carga:900000,exec:120000});
+  if(d.ok){
+    try{localStorage.setItem(OFF,dia())}catch(_){}
+    msg.textContent=`Pronto: o Python e ${mods.length} bibliotecas ficaram guardados neste navegador. Os painéis do Streamlit (▶ Abrir o painel) usam outro Python: abra um deles uma vez com internet para guardá-lo também.`;
+  }else msg.textContent="Não terminou: "+cleanErr(d).trim().split("\n").pop()+" Tente de novo com internet.";
+  msg.hidden=false;renderOff();
+}
+if($("aoff")){$("aoff").addEventListener("click",prepararOff);renderOff()}
 
 /* links para as aulas a partir do mapa e da trilha */
 window.AULAS_API={

@@ -13,6 +13,7 @@
 <body>
 <div id="aviso">Carregando o Streamlit no navegador (stlite). Na primeira vez, ele baixa uns 30 MB e leva de 10 a 30 segundos…</div>
 <div id="root"></div>
+<script>if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});</script>
 <script type="module">
 import { mount } from "https://cdn.jsdelivr.net/npm/@stlite/browser@1.14.0/build/stlite.js";
 const aviso = document.getElementById("aviso");
