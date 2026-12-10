@@ -70,6 +70,56 @@ Quando um script diz que "não achou o arquivo", 9 em 10 vezes o terminal está 
 
 > O módulo **Ferramentas** tem a aula completa de terminal Linux (permissões, ssh, variáveis de ambiente, cron). Para o projeto, o que está aqui basta.
 `,
+ex:{mode:"py",
+enun:R`
+Treine a cabeça do terminal sem abrir um. Escreva ‹cd(atual, destino)›, que devolve a pasta em que você fica depois de digitar ‹cd destino› estando em ‹atual› (os dois são textos com caminhos do Windows):
+
+- ‹destino› absoluto (começa com a letra do disco, como ‹C:\dados›): você vai direto para lá;
+- relativo (‹projetos\monitor›): entra a partir da pasta atual;
+- ‹..› sobe uma pasta, e pode aparecer no meio (‹..\outro›, ‹monitor\..\..›);
+- ‹.› é a própria pasta; na raiz (‹C:\›), ‹..› não sobe mais.
+
+Devolva o texto do caminho, como ‹C:\projetos\monitor›. O ‹PureWindowsPath› do ‹pathlib› ajuda a juntar e quebrar os pedaços.
+`,
+start:R`from pathlib import PureWindowsPath
+
+def cd(atual, destino):
+    # TODO
+    return atual
+
+print(cd(r"C:\Users\ana", r"projetos\monitor"))
+print(cd(r"C:\projetos\monitor", ".."))
+`,
+check:R`casos = [
+    ((r"C:\Users\ana", r"projetos\monitor"), r"C:\Users\ana\projetos\monitor", "relativo: entra a partir da pasta atual"),
+    ((r"C:\projetos\monitor", ".."), r"C:\projetos", ".. sobe uma pasta"),
+    ((r"C:\projetos\monitor", r"..\outro"), r"C:\projetos\outro", "..\\outro: sobe e entra em outro"),
+    ((r"C:\projetos\monitor", r"D:\dados"), r"D:\dados", "absoluto: vai direto, mesmo em outro disco"),
+    ((r"C:\projetos", "."), r"C:\projetos", ". é a própria pasta"),
+    ((r"C:\projetos", r"monitor\..\..\.."), "C:\\", "na raiz, .. não sobe mais"),
+    ((r"C:\a", r"b\.\c"), r"C:\a\b\c", ". no meio do caminho não muda nada"),
+]
+for (atual, destino), esperado, porque in casos:
+    veio = cd(atual, destino)
+    assert str(veio) == esperado, f"cd({atual!r}, {destino!r}) deveria dar {esperado!r} ({porque}); veio {str(veio)!r}."
+`,
+sol:R`from pathlib import PureWindowsPath
+
+def cd(atual, destino):
+    caminho = PureWindowsPath(atual) / destino   # absoluto no destino substitui o atual
+    partes = [caminho.anchor]
+    for parte in caminho.parts[1:]:
+        if parte == "..":
+            if len(partes) > 1:
+                partes.pop()
+        elif parte != ".":
+            partes.append(parte)
+    return str(PureWindowsPath(*partes))
+
+print(cd(r"C:\Users\ana", r"projetos\monitor"))
+print(cd(r"C:\projetos\monitor", ".."))
+`,
+dica:R`‹PureWindowsPath(atual) / destino› já resolve o absoluto (ele substitui o atual). Depois percorra ‹caminho.parts›: o primeiro é a raiz (‹caminho.anchor›, como ‹C:\›); ‹..› tira o último pedaço (se não for a raiz) e ‹.› é ignorado. Monte de volta com ‹PureWindowsPath(*partes)›.`},
 q:[
 ["O script diz ‹FileNotFoundError: dados/origem.db›, mas o arquivo existe. Qual a causa mais provável?",["O Python está desatualizado","O arquivo está corrompido","Falta instalar o pandas","O terminal está em outra pasta e o caminho relativo aponta para o lugar errado"],3,"Caminho relativo parte da pasta atual. Confira com ‹pwd› e entre na pasta do projeto com ‹cd›."],
 ["Como parar um script que está rodando no terminal?",["Fechar a janela do editor","Ctrl+C","Ctrl+Z e Enter","Digitar ‹exit› e Enter enquanto ele roda"],1,"Ctrl+C interrompe o programa em execução. No Windows, Ctrl+Z e Enter só fecha o Python interativo."],

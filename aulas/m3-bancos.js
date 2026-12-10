@@ -883,6 +883,62 @@ if __name__ == "__main__":
 
 > O ‹if __name__ == "__main__":› faz o ‹main()› rodar só quando o arquivo é executado direto, não quando é importado por outro script.
 `,
+ex:{mode:"py",
+enun:R`
+O agendador precisa saber **quando** é a próxima execução. Escreva ‹proxima_execucao(agora, hora, minuto, dias_uteis=False)›, que devolve o próximo ‹datetime› em que a tarefa roda:
+
+- a tarefa roda todo dia às ‹hora:minuto›;
+- se hoje esse horário ainda não chegou, é hoje; se já passou (ou é **exatamente agora**), é amanhã;
+- com ‹dias_uteis=True›, pule sábado e domingo (‹data.weekday()›: segunda é 0, sábado 5, domingo 6).
+
+Depois, ‹proximas(agora, hora, minuto, n, dias_uteis=False)›: a lista das próximas ‹n› execuções (use a função anterior em sequência).
+`,
+start:R`from datetime import datetime, timedelta
+
+def proxima_execucao(agora, hora, minuto, dias_uteis=False):
+    # TODO
+    return agora
+
+def proximas(agora, hora, minuto, n, dias_uteis=False):
+    # TODO
+    return []
+
+agora = datetime(2026, 12, 11, 8, 30)   # sexta-feira, 8h30
+print(proxima_execucao(agora, 7, 0))
+print(proximas(agora, 7, 0, 3, dias_uteis=True))
+`,
+check:R`from datetime import datetime
+sexta = datetime(2026, 12, 11, 8, 30)
+assert proxima_execucao(sexta, 9, 0) == datetime(2026, 12, 11, 9, 0), "Às 8h30, uma tarefa das 9h roda hoje mesmo."
+assert proxima_execucao(sexta, 7, 0) == datetime(2026, 12, 12, 7, 0), "Às 8h30, a tarefa das 7h já passou: a próxima é amanhã às 7h."
+assert proxima_execucao(datetime(2026, 12, 11, 7, 0), 7, 0) == datetime(2026, 12, 12, 7, 0), "Exatamente às 7h00, a execução das 7h já está acontecendo: a próxima é amanhã."
+assert proxima_execucao(sexta, 7, 0, dias_uteis=True) == datetime(2026, 12, 14, 7, 0), "Em dias úteis, depois da sexta às 8h30 a próxima das 7h é segunda (dia 14)."
+p = proximas(sexta, 7, 0, 3, dias_uteis=True)
+assert p == [datetime(2026, 12, 14, 7, 0), datetime(2026, 12, 15, 7, 0), datetime(2026, 12, 16, 7, 0)], f"As 3 próximas em dias úteis: segunda, terça e quarta às 7h. Veio {p}."
+assert proximas(sexta, 23, 59, 2) == [datetime(2026, 12, 11, 23, 59), datetime(2026, 12, 12, 23, 59)], "Sem dias_uteis, sábado também conta."
+`,
+sol:R`from datetime import datetime, timedelta
+
+def proxima_execucao(agora, hora, minuto, dias_uteis=False):
+    alvo = agora.replace(hour=hora, minute=minuto, second=0, microsecond=0)
+    if alvo <= agora:
+        alvo += timedelta(days=1)
+    while dias_uteis and alvo.weekday() >= 5:
+        alvo += timedelta(days=1)
+    return alvo
+
+def proximas(agora, hora, minuto, n, dias_uteis=False):
+    lista = []
+    for _ in range(n):
+        agora = proxima_execucao(agora, hora, minuto, dias_uteis)
+        lista.append(agora)
+    return lista
+
+agora = datetime(2026, 12, 11, 8, 30)   # sexta-feira, 8h30
+print(proxima_execucao(agora, 7, 0))
+print(proximas(agora, 7, 0, 3, dias_uteis=True))
+`,
+dica:R`Monte o horário de hoje com ‹agora.replace(hour=hora, minute=minuto, second=0, microsecond=0)›. Se ele for ‹<= agora›, some ‹timedelta(days=1)›. Para dias úteis: ‹while alvo.weekday() >= 5: alvo += timedelta(days=1)›. Em ‹proximas›, cada execução vira o novo ‹agora› da seguinte.`},
 faca:[
 "Criar uma pasta de projeto com ‹python -m venv .venv› e um script ‹coleta.py› que grava uma linha no ‹coleta.log›",
 "Rodar o script pelo caminho completo do Python do venv, de outra pasta, e conferir que o log foi para a pasta do script",

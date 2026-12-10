@@ -126,6 +126,42 @@ Parece muito, e é: por isso a trilha é longa e vai uma coisa de cada vez. A bo
 - **cientista de dados**: cria modelos estatísticos e de machine learning;
 - **DBA**: cuida dos bancos (desempenho, backup, segurança). Muitos engenheiros de dados vieram daqui.
 `,
+ex:{mode:"py",
+enun:R`
+Ainda sem programar: só textos entre aspas. O dicionário ‹etapas› liga cada tarefa do dia a dia a uma das 5 etapas da engenharia de dados que você acabou de ver. Troque cada ‹"?"› por uma destas palavras, escrita exatamente assim: ‹"extrair"›, ‹"organizar"›, ‹"limpar"›, ‹"automatizar"› ou ‹"entregar"›.
+
+Aperte **▶ Rodar** para ver o que você escolheu e **✓ Verificar** para conferir.
+`,
+start:R`etapas = {
+    "copiar os pedidos do ERP para outro lugar, sem deixar o ERP lento": "?",
+    "juntar os dados de vendas e de estoque num data warehouse": "?",
+    "tirar pedidos duplicados e conferir se nenhum valor está negativo": "?",
+    "fazer tudo isso rodar sozinho, todo dia às 6h": "?",
+    "publicar o painel de vendas por região para a diretoria": "?",
+}
+for tarefa, etapa in etapas.items():
+    print(etapa.ljust(12), "<-", tarefa)
+`,
+check:R`certo = ["extrair", "organizar", "limpar", "automatizar", "entregar"]
+validas = set(certo)
+valores = list(etapas.values())
+assert len(valores) == 5, "Não apague nenhuma linha do dicionário: são 5 tarefas."
+for v in valores:
+    assert v in validas, f"'{v}' não é uma das 5 palavras. Use exatamente: extrair, organizar, limpar, automatizar ou entregar (minúsculas, entre aspas)."
+for i, (tarefa, v) in enumerate(etapas.items()):
+    assert v == certo[i], f"Releia: \"{tarefa}\" não é '{v}'. Pense em qual passo da lista (1 a 5) ela é."
+`,
+sol:R`etapas = {
+    "copiar os pedidos do ERP para outro lugar, sem deixar o ERP lento": "extrair",
+    "juntar os dados de vendas e de estoque num data warehouse": "organizar",
+    "tirar pedidos duplicados e conferir se nenhum valor está negativo": "limpar",
+    "fazer tudo isso rodar sozinho, todo dia às 6h": "automatizar",
+    "publicar o painel de vendas por região para a diretoria": "entregar",
+}
+for tarefa, etapa in etapas.items():
+    print(etapa.ljust(12), "<-", tarefa)
+`,
+dica:R`Siga a lista numerada da aula, na ordem: tirar dos sistemas (extrair), pôr num lugar feito para análise (organizar), deixar os números certos (limpar), rodar sem ninguém (automatizar) e mostrar para quem analisa (entregar). As tarefas estão na mesma ordem.`},
 q:[
 ["O que é uma linha numa tabela?",["Um campo, como o status do pedido","O nome de uma informação, como 'valor'","Um registro, como um pedido","A chave que identifica a tabela"],2,"Cada linha é um registro; cada coluna (campo), uma informação dele."],
 ["Por que não rodar análises pesadas direto no banco do sistema?",["Os dados do sistema estão sempre desatualizados","Banco transacional não aceita JOIN entre muitas tabelas","Só o DBA tem permissão de fazer SELECT lá","Deixa o sistema lento e os dados estão espalhados"],3,"O dado do sistema é o mais atual; o problema é concorrer com a operação do dia a dia e juntar fontes diferentes. Por isso os dados são copiados e organizados para análise."],

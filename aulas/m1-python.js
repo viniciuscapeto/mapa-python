@@ -870,6 +870,91 @@ Abra a pasta do projeto, ‹Ctrl+Shift+P› → "Python: Select Interpreter" →
 
 > Alternativas modernas: **uv** (muito mais rápido que o pip, faz venv e instalação num comando só: ‹uv venv› e ‹uv pip install›) e **Poetry**. Os conceitos são os mesmos.
 `,
+ex:{mode:"py",
+enun:R`
+O colega diz que "no PC dele funciona". Você compara o ‹requirements.txt› do projeto com o que está instalado no seu venv (a saída do ‹pip freeze›). Escreva:
+
+1. ‹ler_requirements(texto)›: devolve um dicionário ‹{pacote: versão}›. Ignore linhas vazias e comentários (o que vem depois de ‹#›). O nome do pacote vai em **minúsculas**. Linha com ‹==› tem versão; linha sem versão (só o nome) fica com ‹None›.
+2. ‹problemas(requisitos, instalados)›: recebe dois dicionários como esse e devolve a lista, **em ordem alfabética**, de textos assim: ‹"falta: oracledb"› (não instalado) ou ‹"versão: pandas 2.2.3 (pede 3.0.0)"› (instalado em outra versão). Pacote sem versão no requirements só precisa estar instalado.
+`,
+start:R`REQ = """
+# o que o projeto precisa
+pandas==3.0.0
+SQLAlchemy==2.0.36
+oracledb==3.0.0   # driver do Oracle
+python-dotenv
+"""
+
+FREEZE = """
+numpy==2.4.1
+pandas==2.2.3
+sqlalchemy==2.0.36
+python-dotenv==1.0.1
+"""
+
+def ler_requirements(texto):
+    pacotes = {}
+    # TODO
+    return pacotes
+
+def problemas(requisitos, instalados):
+    lista = []
+    # TODO
+    return lista
+
+print(ler_requirements(REQ))
+print(problemas(ler_requirements(REQ), ler_requirements(FREEZE)))
+`,
+check:R`r = ler_requirements(REQ)
+assert r == {"pandas": "3.0.0", "sqlalchemy": "2.0.36", "oracledb": "3.0.0", "python-dotenv": None}, f"ler_requirements(REQ) deveria dar pandas, sqlalchemy (minúsculo), oracledb e python-dotenv (None); veio {r}."
+assert ler_requirements("\n# só comentário\n\n") == {}, "Texto só com comentários e linhas vazias dá {}."
+p = problemas(r, ler_requirements(FREEZE))
+assert p == ["falta: oracledb", "versão: pandas 2.2.3 (pede 3.0.0)"], f"Deveria ser ['falta: oracledb', 'versão: pandas 2.2.3 (pede 3.0.0)'], em ordem alfabética do pacote; veio {p}."
+assert problemas({"requests": None}, {}) == ["falta: requests"], "Sem versão no requirements, o pacote só precisa estar instalado."
+assert problemas({"requests": None}, {"requests": "2.32.3"}) == [], "requests instalado e sem versão pedida: nenhum problema."
+`,
+sol:R`REQ = """
+# o que o projeto precisa
+pandas==3.0.0
+SQLAlchemy==2.0.36
+oracledb==3.0.0   # driver do Oracle
+python-dotenv
+"""
+
+FREEZE = """
+numpy==2.4.1
+pandas==2.2.3
+sqlalchemy==2.0.36
+python-dotenv==1.0.1
+"""
+
+def ler_requirements(texto):
+    pacotes = {}
+    for linha in texto.splitlines():
+        linha = linha.split("#")[0].strip()
+        if not linha:
+            continue
+        if "==" in linha:
+            nome, versao = linha.split("==")
+            pacotes[nome.strip().lower()] = versao.strip()
+        else:
+            pacotes[linha.lower()] = None
+    return pacotes
+
+def problemas(requisitos, instalados):
+    lista = []
+    for nome in sorted(requisitos):
+        pede = requisitos[nome]
+        if nome not in instalados:
+            lista.append(f"falta: {nome}")
+        elif pede is not None and instalados[nome] != pede:
+            lista.append(f"versão: {nome} {instalados[nome]} (pede {pede})")
+    return lista
+
+print(ler_requirements(REQ))
+print(problemas(ler_requirements(REQ), ler_requirements(FREEZE)))
+`,
+dica:R`Para cada linha: ‹linha.split("#")[0].strip()› tira o comentário e os espaços; se sobrar vazio, ‹continue›. Com ‹==›, ‹nome, versao = linha.split("==")›. Em ‹problemas›, percorra ‹sorted(requisitos)›: ‹nome not in instalados› é falta; versão diferente (quando há versão pedida) é problema de versão.`},
 faca:[
 "Criar uma pasta de projeto, um venv e ativar (ver o ‹(.venv)› no terminal)",
 "Instalar pandas com ‹python -m pip install pandas› e gerar o ‹requirements.txt›",
