@@ -206,3 +206,17 @@ Depois dos 7:
     - Mapa Python: Streamlit e FastAPI (tl-1, tl-2) ainda são só lógica, sem rodar a tela. O RustFS é um projeto novo, e se sumir como o MinIO, o CI avisa. O teste usa o `@devcontainers/cli`, não o Codespaces do GitHub em si. Quatro aulas conceituais seguem sem exercício: in-2, py-8, au-4 e pp-1. Os projetos-guia (pg, p2) não têm exercício no site de propósito: o `conferir.py` cobre esse papel no PC do aluno.
     - Planta Web: comece-5 e producao-1 seguem sem lab. O lab de Playwright usa um mini-Playwright no navegador, não o de verdade. O conferidor do Projeto-guia depende do PC do aluno.
 - [x] Juntar a `wip-melhorias` na `main` nos dois repositórios, com o CI verde (09/12, fast-forward: mapa-python 0cbbff0, planta-web 51fc610). Conferido no ar: Mapa com 112 aulas e 93 exercícios, Planta com 111 labs. A página central não mudou nesta rodada.
+
+## Rodada 4: os pontos fracos da avaliação da rodada 3 (pedida em 09/12)
+
+A `wip-melhorias` está igual à `main` (756c74b no mapa-python, 6f5f6c1 na planta-web). Um item por vez, com commit e push na wip e a marcação aqui. O merge na `main` vai no fim, com o CI verde.
+
+1. [ ] **Mapa Python: FastAPI de verdade no navegador (tl-2).** O protótipo de 09/12 funcionou nos dois Pyodides: no 314, o FastAPI 0.136 já vem no pacote; no 0.27.8, o motor instala o `fastapi==0.115.12` pelo `micropip`. A chamada é com `httpx.AsyncClient` e `ASGITransport`, com `await` no nível de cima, o mesmo jeito que a documentação do FastAPI ensina para testes assíncronos. Rotas com `def` comum precisam de um remendo no `prep`: o `run_in_threadpool` vira chamada direta, porque o Pyodide não tem threads. O testador local (`testar_exercicios.mjs`) precisa aceitar `await` no nível de cima, como o `runPythonAsync`.
+2. [ ] **Mapa Python: Streamlit rodando no navegador (tl-1)**, com o stlite (Streamlit em Pyodide), num botão que abre o app do exemplo. Se for pesado ou frágil demais, registrar aqui e manter só a lógica.
+3. [ ] **Mapa Python: exercícios nas 4 aulas conceituais que não têm** (in-2, py-8, au-4 e pp-1).
+4. [ ] **Planta Web: labs nas 2 aulas que não têm** (comece-5 e producao-1).
+5. [ ] **Planta Web: o CI roda os testes do lab testes-5 com o Playwright de verdade**, para provar que o mini-Playwright do lab se comporta como o real (o mesmo código de teste passa nos dois e pega os mesmos bugs).
+
+Fora do alcance (e por quê): testar o Codespaces do GitHub em si exige login na conta. O job `codespaces` usa o mesmo `.devcontainer` pelo `@devcontainers/cli`. Se a imagem do RustFS sumir, o CI avisa.
+
+Depois: rodar todos os validadores, fazer uma nova avaliação e o merge na `main`.
