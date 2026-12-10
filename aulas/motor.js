@@ -59,6 +59,7 @@ function md(src){
    numa página aberta direto do disco (file://). Nesse caso, usa o Pyodide 0.27 (Python 3.12, pandas 2.2)
    num worker clássico. Os exercícios são testados nas duas versões (dev/testar_exercicios.mjs e o CI). */
 const MODULO=location.protocol!=="file:";
+const STREAMLIT="1.68.0";   /* a mesma versão de dev/requirements-exercicios.txt */
 const PYO=MODULO?"https://cdn.jsdelivr.net/pyodide/v314.0.8/full/":"https://cdn.jsdelivr.net/pyodide/v0.27.8/full/";
 const WSRC=(MODULO?`import {loadPyodide} from "${PYO}pyodide.mjs";`:`importScripts("${PYO}pyodide.js");`)+`
 const ready=loadPyodide({indexURL:"${PYO}"});
@@ -74,6 +75,18 @@ self.onmessage=async e=>{
     if(usaFastapi&&!${MODULO}&&!self.__fastapi){
       const cala={batched:()=>{}};py.setStdout(cala);py.setStderr(cala);   /* sem as mensagens "Loading ..." na saída do aluno */
       await py.loadPackage("micropip",{messageCallback:()=>{}});await py.runPythonAsync("import micropip\\nawait micropip.install(['fastapi==0.115.12'])");self.__fastapi=1;
+      py.setStdout({batched:s=>out.push(s)});py.setStderr({batched:s=>out.push(s)});
+    }
+    /* Streamlit (exercícios de painel, com o AppTest): não vem em nenhum dos dois Pyodides. Vem do PyPI sem as
+       dependências de servidor (tornado e watchdog não rodam aqui; o AppTest não precisa delas). */
+    if(/^\\s*(from|import)\\s+streamlit\\b/m.test(src)&&!self.__streamlit){
+      const cala={batched:()=>{}};py.setStdout(cala);py.setStderr(cala);
+      for(let t=0;;t++){   /* são uns 15 pacotes do PyPI: um download que cai tenta de novo */
+        try{await py.loadPackage("micropip",{messageCallback:()=>{},errorCallback:()=>{}});await py.runPythonAsync("import micropip\\nawait micropip.install('streamlit==${STREAMLIT}', deps=False)\\nawait micropip.install(['pyarrow', 'protobuf', 'typing-extensions', 'click', 'starlette', 'anyio', 'packaging', 'altair'])");break}
+        catch(e){if(t>=2){stage="boot";throw new Error("Não consegui baixar o Streamlit (uns 15 MB, só na primeira vez). Confira a internet e clique de novo.\\n("+String(e&&e.message||e).trim().split("\\n").pop()+")")}}
+        await new Promise(r=>setTimeout(r,1500*(t+1)));
+      }
+      self.__streamlit=1;
       py.setStdout({batched:s=>out.push(s)});py.setStderr({batched:s=>out.push(s)});
     }
     for(let t=0;;t++){
@@ -181,6 +194,81 @@ def _comparar(db, user, sol, ordem):
     assert obtido == esperado, "Mesma quantidade de linhas, mas os valores não batem. Confira os cálculos e a ordem das colunas."
 `;
 
+/* Exercícios de painel (mode "stl"): o código do aluno é o painel.py inteiro, igual ao do PC. Ele roda pelo
+   AppTest do Streamlit (streamlit.testing), que executa o script sem servidor e deixa ler e clicar na tela.
+   O ‹at› fica para a verificação; ‹_painel()› dá um AppTest novo, para simular outros cliques. */
+const STL_PRE=String.raw`import os as _os2, sys as _sys2, re as _re2
+from pathlib import Path as _Path
+from streamlit.testing.v1 import AppTest
+import streamlit.logger as _stlog
+_stlog.set_log_level("error")
+if _sys2.platform == "emscripten":
+    # o Pyodide não tem threads: o AppTest roda o script direto, e o "carregando…" do cache não abre timer
+    import threading as _th, types as _ty
+    from streamlit.testing.v1 import local_script_runner as _lsr
+    import streamlit.elements.spinner as _spn
+    class _SemThread:
+        def join(self, *a):
+            pass
+        def is_alive(self):
+            return False
+    def _comecar(self):
+        self._script_thread = _SemThread()
+        self._run_script_thread()
+    _lsr.LocalScriptRunner.start = _comecar
+    _lsr.LocalScriptRunner._is_in_script_thread = lambda self: True
+    class _SemTimer:
+        def __init__(self, *a, **k):
+            pass
+        start = cancel = run = lambda self: None
+    _spn.threading = _ty.SimpleNamespace(Lock=_th.Lock, Timer=_SemTimer)
+
+def _painel():
+    return AppTest.from_file(_os2.path.abspath("painel.py"), default_timeout=30)
+
+def _widget(at, tipo, rotulo):
+    for w in getattr(at, tipo):
+        if w.label == rotulo:
+            return w
+    return None
+
+def _metrica(at, rotulo):
+    for m in at.metric:
+        if m.label == rotulo:
+            return str(m.value)
+    return None
+
+def _resumo(at):
+    L = ["O que o painel mostrou (lido pelo AppTest; para ver a tela, use ▶ Abrir o painel):"]
+    L += [f"  título: {t.value}" for t in at.title]
+    L += [f"  cabeçalho: {h.value}" for h in list(at.header) + list(at.subheader)]
+    for tipo in ["multiselect", "selectbox", "number_input", "slider", "text_input", "date_input", "checkbox"]:
+        for w in getattr(at, tipo):
+            L.append(f"  filtro «{w.label}» ({tipo}): {w.value!r}")
+    L += [f"  métrica «{m.label}»: {m.value}" for m in at.metric]
+    for tipo in ["success", "info", "warning", "error"]:
+        L += [f"  aviso ({tipo}): {w.value}" for w in getattr(at, tipo)]
+    L += [f"  texto: {m.value}" for m in at.markdown]
+    for d in at.dataframe:
+        v = d.value
+        L.append(f"  tabela: {len(v)} linha(s) x {len(v.columns)} coluna(s) ({', '.join(map(str, v.columns))})" + (f"; a primeira: {' | '.join(map(str, v.iloc[0]))}" if len(v) else ""))
+    for e in at.exception:
+        L.append(f"  ERRO no painel: {getattr(e.proto, 'type', '') or 'Erro'}: {e.message}")
+        for s in e.stack_trace:   # só as linhas do painel.py, não as de dentro do pandas e do Streamlit
+            m = _re2.search(r'painel\.py", line (\d+)', s)
+            if m:
+                cod = s.splitlines()[1].strip() if len(s.splitlines()) > 1 else ""
+                L.append(f"    na linha {m.group(1)} do painel: {cod}")
+    return "\n".join(L)
+
+def _rodar_painel(codigo):
+    global at
+    _Path("painel.py").write_text(codigo, encoding="utf-8")
+    compile(codigo, "painel.py", "exec")   # erro de sintaxe: o AppTest só mostraria uma tela vazia
+    at = _painel().run()
+    print(_resumo(at))
+`;
+
 function cleanErr(d,sql){
   const e=d.err||"";
   if(d.stage==="boot")return e;
@@ -209,7 +297,7 @@ function cleanErr(d,sql){
   /* mantém só os quadros do código do aluno (e de bibliotecas como o pandas), sem os internos do Pyodide e das aulas */
   let body=[];
   if(k>=0){let skip=false;for(const l of lines.slice(k)){
-    if(/^  File /.test(l))skip=/_pyodide|File "<(prelude|prep)>"/.test(l);
+    if(/^  File /.test(l))skip=/_pyodide|File "<(prelude|prep|stl)>"/.test(l);
     else if(!/^    /.test(l))skip=false;
     if(!skip)body.push(l);
   }}else body=[last];
@@ -253,9 +341,9 @@ function open(id,scroll,keepHash){
   if(a.ex){
     const ex=a.ex,saved=S.code[id];
     h+=`<div class="aex" id="aex"><h4><span class="abadge">Pratique</span>${S.ok[id]?`<span class="aok">✓ resolvido</span>`:""}</h4><div class="aenun">${md(ex.enun)}</div>
-    <div class="win"><div class="bar"><b></b><b></b><b></b><span>${ex.mode==="sql"?"sua_consulta.sql":"seu_codigo.py"} · Ctrl+Enter roda</span></div>
+    <div class="win"><div class="bar"><b></b><b></b><b></b><span>${ex.mode==="sql"?"sua_consulta.sql":ex.mode==="stl"?"painel.py (Streamlit)":"seu_codigo.py"} · Ctrl+Enter roda</span></div>
     <textarea class="ed" id="aed" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="Editor de código">${esc(saved??ex.start)}</textarea>
-    <div class="aedbar"><button class="btn run" id="arun">▶ Rodar</button><button class="btn" id="achk">✓ Verificar</button><button class="btn" id="adica">Dica</button><button class="btn" id="asol">Ver solução</button><button class="linkbtn" id="areset">restaurar código inicial</button></div>
+    <div class="aedbar"><button class="btn run" id="arun">▶ Rodar</button><button class="btn" id="achk">✓ Verificar</button>${ex.mode==="stl"?`<button class="btn" id="astl">▶ Abrir o painel</button>`:""}<button class="btn" id="adica">Dica</button><button class="btn" id="asol">Ver solução</button><button class="linkbtn" id="areset">restaurar código inicial</button></div>
     <pre class="term" id="aout" hidden></pre></div>
     <div class="ares" id="ares" hidden></div><div id="axtra"></div></div>`;
   }
@@ -334,6 +422,9 @@ function partsFor(a,userCode,lang,check){
   if(lang==="sql"){
     p.push({k:"user",code:`_mostrar(_db, ${JSON.stringify(userCode)})`});
     if(check)p.push({k:"check",code:`_comparar(_db, ${JSON.stringify(userCode)}, ${JSON.stringify(a.ex.sol)}, ${a.ex.ordem?"True":"False"})`});
+  }else if(lang==="stl"){
+    p.push({k:"stl",code:STL_PRE},{k:"user",code:`_rodar_painel(${JSON.stringify(userCode)})`});
+    if(check)p.push({k:"check",code:a.ex.check});
   }else{
     p.push({k:"user",code:userCode});
     if(check)p.push({k:"check",code:a.ex.check});
@@ -384,8 +475,9 @@ box.addEventListener("click",e=>{
   const t=e.target.closest("button");if(!t)return;
   if(t.dataset.runb!==undefined){runBlock(+t.dataset.runb,t);return}
   /* Streamlit: o painel abre em streamlit.html (stlite), com o código do bloco e os arquivos da aula */
-  if(t.dataset.stl!==undefined){
-    try{localStorage.setItem("mapa-python-stlite",JSON.stringify({codigo:BLK[+t.dataset.stl].code,arquivos:cur.stl?.arquivos||{}}))}catch(_){}
+  if(t.dataset.stl!==undefined||t.id==="astl"){
+    const codigo=t.id==="astl"?$("aed").value:BLK[+t.dataset.stl].code;
+    try{localStorage.setItem("mapa-python-stlite",JSON.stringify({codigo,arquivos:cur.stl?.arquivos||{}}))}catch(_){}
     window.open("streamlit.html","_blank");return}
   if(t.dataset.copyb!==undefined){
     const txt=BLK[+t.dataset.copyb].code,ok=()=>{t.textContent="Copiado!";setTimeout(()=>t.textContent="Copiar",1500)};

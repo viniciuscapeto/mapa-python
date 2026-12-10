@@ -5,6 +5,8 @@ O texto é o mesmo nos dois repositórios: `planta-web` e `mapa-python`.
 
 ## Para retomar amanhã (10/12, no PC do trabalho)
 
+**Em 10/12, no PC do trabalho:** a rodada 5 está em andamento na `wip-melhorias` (veja a seção "Rodada 5", no fim deste arquivo).
+
 **Estado em 09/12 à noite:** tudo pronto, sem pendência. As rodadas 3 e 4 terminaram, e as notas estão em **Planta Web 9,4** e **Mapa Python 9,4**. O que existe está na `main`, no ar (GitHub Pages) e com o CI verde. A `wip-melhorias` está igual à `main` nos dois repositórios. A página central (`viniciuscapeto.github.io`) não tem nada pendente. Os detalhes de cada rodada estão nas seções "Rodada 3" e "Rodada 4", no fim deste arquivo.
 
 Explicação em linguagem simples (rodadas 3 e 4), no claude.ai, com a mesma conta: https://claude.ai/artifact/BMs5aHK2j6pm4ocpo5D9TP
@@ -282,3 +284,21 @@ Depois dos 5:
     - Mapa Python: os projetos-guia (pg, p2) continuam sem exercício no site, de propósito, porque o `conferir.py` faz esse papel no PC. O painel do Streamlit é um exemplo para abrir e mexer, sem correção automática. O site depende de CDNs (jsdelivr, PyPI no modo `file://`), e o Streamlit baixa uns 30 MB na primeira vez. O CI usa o `@devcontainers/cli`, não o Codespaces em si.
     - Planta Web: o conferidor do Projeto-guia depende do PC do aluno. A prova contra o Playwright real cobre só o lab testes-5.
 - [x] Juntar a `wip-melhorias` na `main` nos dois repositórios, com o CI verde (09/12, fast-forward: mapa-python d96bf52, planta-web e1d3d6e). Conferido no ar: Mapa com 97 exercícios e a `streamlit.html`, Planta com 113 labs. A página central não mudou.
+
+## Rodada 5: os pontos fracos da avaliação da rodada 4 (pedida em 10/12, no PC do trabalho)
+
+Pedido: "continue TUDO de acordo com o arquivo de progresso". A `wip-melhorias` estava igual à `main` (6ecd438 no mapa-python, 8b4d996 na planta-web). Um item por vez, com commit e push na wip e a marcação aqui. O merge na `main` vai no fim, com o CI verde.
+
+Antes de começar: este PC tinha alterações locais antigas, que impediam o `git pull`. Elas eram uma versão mais velha do mesmo trabalho e foram guardadas num stash (`backup-local-antes-do-pull-2026-12-10`) nos dois repositórios, sem apagar nada.
+
+1. [x] **Mapa Python: exercício que confere o painel do Streamlit com o `AppTest`.** *Feito:* aula nova **tl-5** ("Testar o painel: o AppTest do Streamlit"), no fim do módulo tl. Novo tipo de exercício `mode:"stl"`: o aluno escreve o `painel.py` inteiro, igual ao do PC. "▶ Rodar" passa o painel pelo `AppTest` e mostra a tela em texto (título, filtros, métricas, avisos, tabela e o erro com a linha do painel). "▶ Abrir o painel" abre a tela de verdade no stlite. O `check` lê as métricas, escolhe um servidor no filtro, muda o limite e confere se a tela respondeu. Como foi feito:
+   - O Streamlit não vem em nenhum dos dois Pyodides. O motor instala o `streamlit==1.68.0` do PyPI pelo `micropip`, sem as dependências de servidor (`tornado` e `watchdog` não têm wheel para o Pyodide, e o `AppTest` não precisa delas), mais `pyarrow`, `protobuf`, `typing-extensions`, `click`, `starlette`, `anyio`, `packaging` e `altair`. São uns 15 MB, só na primeira vez, com 3 tentativas: nos testes deste PC, o download caiu 2 vezes em 11 execuções. Com as tentativas, passou em todas as seguintes.
+   - O `AppTest` roda o script numa thread, e o Pyodide não tem threads. O `STL_PRE` do `motor.js` (só no Pyodide, `sys.platform == "emscripten"`) roda o script direto e troca o timer do "carregando…" do `@st.cache_data` por um que não abre thread. Testado nos dois Pyodides com título, métricas, colunas, filtros, tabela, gráfico, cache e abas.
+   - Erro de sintaxe no painel: o `AppTest` só mostraria uma tela vazia. O motor compila o painel antes, e o aluno vê a linha e a dica de sempre.
+   - `dev/testar_exercicios.mjs` e `.py` montam as partes do modo `stl` igual ao motor, e o `streamlit==1.68.0` entrou em `dev/requirements-exercicios.txt` (a mesma versão da constante `STREAMLIT` do motor). O `dev/testar_navegador.mjs` também abre o painel da tl-5 pelo botão do exercício, com a solução no editor.
+   - Resultado: 98/98 no Python (pandas 3) e no navegador, nos dois modos (HTTP e `file://`), com os painéis da tl-1 e da tl-5. Agora são 113 aulas e 98 exercícios.
+   - Neste PC, o Node só chega à internet com `NODE_USE_ENV_PROXY=1` e `NODE_OPTIONS=--use-system-ca` (proxy da empresa, com certificado próprio). Os testes do site não precisam disso; só os experimentos com o Pyodide no Node.
+2. [ ] **Mapa Python: exercícios pequenos de revisão nos projetos-guia** (pg e p2 têm 1 exercício cada; o `conferir.py` cobre o resto no PC).
+3. [ ] **Mapa Python: menos dependência de internet.** O site baixa o Pyodide e os pacotes do jsdelivr e do PyPI a cada visita nova.
+4. [ ] **Planta Web: o Playwright de verdade em outros labs de teste** (hoje só o testes-5 é conferido contra o real no CI).
+5. [ ] **Airflow com Docker de verdade, neste PC** (ele tem Docker 29.7). O Codespaces do GitHub em si continua fora do alcance: exige login na conta.

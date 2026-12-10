@@ -14,16 +14,20 @@ const arquivos = [...html.matchAll(/<script src="(aulas\/m\d[^"]*\.js)"><\/scrip
 const ctx = { window: {} }; vm.createContext(ctx);
 for (const f of arquivos) vm.runInContext(readFileSync(join(raiz, f), "utf8"), ctx, { filename: f });
 const motor = readFileSync(join(raiz, "aulas/motor.js"), "utf8");
-const PRELUDE = vm.runInNewContext(motor.match(/const PRELUDE=(String\.raw`[\s\S]*?`);/)[1]);
+const constante = nome => vm.runInNewContext(motor.match(new RegExp(`const ${nome}=(String\\.raw\`[\\s\\S]*?\`);`))[1]);
+const PRELUDE = constante("PRELUDE"), STL_PRE = constante("STL_PRE");
 const filtro = process.argv.slice(2);
 const lista = [];
 for (const m of ctx.window.AULAS) for (const a of m.aulas) {
   if (!a.ex || (filtro.length && !filtro.includes(a.id))) continue;
   const prep = a.prep ?? m.prep ?? "";
-  const partes = codigo => a.ex.mode === "sql"
+  const modo = a.ex.mode;
+  const partes = codigo => modo === "sql"
     ? { user: `_mostrar(_db, ${JSON.stringify(codigo)})`, check: `_comparar(_db, ${JSON.stringify(codigo)}, ${JSON.stringify(a.ex.sol)}, ${a.ex.ordem ? "True" : "False"})` }
+    : modo === "stl" ? { user: `_rodar_painel(${JSON.stringify(codigo)})`, check: a.ex.check }   // painel: roda pelo AppTest
     : { user: codigo, check: a.ex.check };
-  lista.push({ id: a.id, sql: a.ex.mode === "sql", pre: [PRELUDE, prep], sol: partes(a.ex.sol), start: partes(a.ex.start) });
+  const pre = [["prelude", PRELUDE], ["prep", prep], ...(modo === "stl" ? [["stl", STL_PRE]] : [])];
+  lista.push({ id: a.id, sql: modo === "sql", pre, sol: partes(a.ex.sol), start: partes(a.ex.start) });
 }
 if (!lista.length) { console.error("Nenhum exercício encontrado."); process.exit(1); }
 const arq = join(mkdtempSync(join(tmpdir(), "exercicios-")), "exercicios.json");

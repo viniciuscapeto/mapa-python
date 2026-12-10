@@ -6,7 +6,7 @@
 // Uso:
 //   node dev/testar_navegador.mjs [ids...]          serve a pasta por HTTP: Pyodide 314 (pandas 3), worker de módulo
 //   node dev/testar_navegador.mjs --file [ids...]   abre por file://: Pyodide 0.27 (pandas 2), worker clássico
-//   --streamlit: confere também o painel da tl-1 (botão "▶ Abrir o painel", streamlit.html com o stlite).
+//   --streamlit: confere também os painéis da tl-1 e da tl-5 (botão "▶ Abrir o painel", streamlit.html com o stlite).
 //   Sem ids, ele já entra.
 // Variável CHROME: caminho do Chrome, se ele não for achado sozinho.
 //
@@ -144,18 +144,27 @@ for (const e of alvos) {
   if (problemas.length) { resumo.push(`${e.id}: ${problemas.join(" / ").slice(0, 400)}`); falhas++; console.log(`  ✘ ${e.id} (${seg}s)`); problemas.forEach(p => console.log("     - " + p.replace(/\n/g, "\n       "))); }
   else console.log(`  ✔ ${e.id} (${seg}s)`);
 }
-// o painel do Streamlit (tl-1): clica em "▶ Abrir o painel", segue a aba nova (streamlit.html, com o stlite)
-// e espera as métricas calculadas a partir do coleta.csv da aula
-if (comStreamlit) {
+// o painel do Streamlit: clica em "▶ Abrir o painel", segue a aba nova (streamlit.html, com o stlite)
+// e espera as métricas calculadas a partir do coleta.csv da aula. Na tl-1, o botão do bloco da aula;
+// na tl-5, o botão do exercício, com a solução no editor.
+const PAINEIS = [
+  { id: "tl-1", seletor: "#aula [data-stl]" },
+  { id: "tl-5", seletor: "#astl", editor: true },
+];
+for (const p of comStreamlit ? PAINEIS : []) {
   const t0 = Date.now();
   let msg = "";
-  await avalia(`location.hash = '#aula-tl-1'`);
+  await avalia(`location.hash = '#aula-${p.id}'`);
   let botao = false;
-  for (let i = 0; i < 60 && !botao; i++) { botao = await avalia(`!!document.querySelector('#aula [data-stl]')`); if (!botao) await dorme(250); }
-  if (!botao) msg = "a aula tl-1 não mostrou o botão ▶ Abrir o painel";
+  for (let i = 0; i < 60 && !botao; i++) { botao = await avalia(`!!document.querySelector(${JSON.stringify(p.seletor)})`); if (!botao) await dorme(250); }
+  if (!botao) msg = `a aula ${p.id} não mostrou o botão ▶ Abrir o painel`;
   else {
+    if (p.editor) await avalia(`(() => { const ed = document.getElementById('aed'); ed.value = window.AULAS.flatMap(m => m.aulas).find(a => a.id === ${JSON.stringify(p.id)}).ex.sol; ed.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+    // fecha a aba de um painel anterior, para seguir a nova
+    for (const x of (await (await fetch(`http://127.0.0.1:${porta}/json/list`)).json()).filter(x => x.type === "page" && x.url.includes("streamlit.html")))
+      await fetch(`http://127.0.0.1:${porta}/json/close/${x.id}`);
     // userGesture: como um clique de verdade (sem ele, o bloqueador de pop-ups barra o window.open)
-    await cdp("Runtime.evaluate", { expression: `document.querySelector('#aula [data-stl]').click()`, userGesture: true });
+    await cdp("Runtime.evaluate", { expression: `document.querySelector(${JSON.stringify(p.seletor)}).click()`, userGesture: true });
     let aba;
     for (let i = 0; i < 40 && !aba; i++) { await dorme(250); try { aba = (await (await fetch(`http://127.0.0.1:${porta}/json/list`)).json()).find(x => x.type === "page" && x.url.includes("streamlit.html")); } catch {} }
     if (!aba) msg = "o botão não abriu a aba streamlit.html";
@@ -177,8 +186,8 @@ if (comStreamlit) {
     }
   }
   const seg = ((Date.now() - t0) / 1000).toFixed(1);
-  if (msg) { falhas++; resumo.push("Streamlit (tl-1): " + msg); console.log(`  ✘ Streamlit no navegador, tl-1 (${seg}s)\n     - ${msg}`); }
-  else console.log(`  ✔ Streamlit no navegador, tl-1 (${seg}s)`);
+  if (msg) { falhas++; resumo.push(`Streamlit (${p.id}): ` + msg); console.log(`  ✘ Streamlit no navegador, ${p.id} (${seg}s)\n     - ${msg}`); }
+  else console.log(`  ✔ Streamlit no navegador, ${p.id} (${seg}s)`);
 }
 if (erros.length) { console.log("\nErros de JavaScript na página:"); [...new Set(erros)].forEach(x => console.log("  " + x)); falhas += erros.length; resumo.push(...new Set(erros)); }
 if (resumo.length) anota(`${falhas} problema(s)`, resumo.slice(0, 40).join("\n"));

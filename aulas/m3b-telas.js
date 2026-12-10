@@ -728,6 +728,155 @@ q:[
 ["A API respondeu 429 com ‹Retry-After: 30›. O que fazer?",["Pular para a próxima página","Esperar 30 segundos e pedir a mesma página","Tentar de novo imediatamente, várias vezes","Parar o pipeline e avisar que a API caiu"],1,"429 é ‹espere›, não ‹erro›; pular a página perde dados."],
 ["Por que paginação por cursor é mais segura que por número de página?",["Porque é mais rápida","Porque registros novos no meio não fazem itens pularem ou repetirem","Porque não precisa de autenticação","Porque devolve páginas maiores"],1,"Com ‹page=2›, um registro inserido no começo empurra tudo uma posição."],
 ["O laço da ingestão terminou num 500 e ninguém percebeu. Qual o erro de projeto?",["Não ter usado cursor","Não ter chamado ‹raise_for_status()› (ou tratado o código) para falhar alto","Não ter validado com pydantic","Ter usado ‹while True›"],1,"Pipeline que engole erro fica ‹verde› com dados faltando."]
+]},
+
+{id:"tl-5",t:"Testar o painel: o AppTest do Streamlit",min:30,st:["Streamlit"],
+stl:{arquivos:{"coleta.csv":COLETA}},
+body:R`
+Na aula tl-1 você separou as contas da tela e testou as contas. Falta testar a **tela**: o filtro está na barra lateral? A métrica muda quando alguém escolhe um servidor? O aviso aparece quando um banco passa do limite? Abrir o navegador e clicar a cada mudança não escala. O Streamlit traz o **AppTest** (‹streamlit.testing.v1›), que roda o ‹painel.py› **sem servidor e sem navegador**, deixa você ler o que apareceu na tela e simular cliques.
+
+~~~pyx
+# test_painel.py (na mesma pasta do painel.py e do coleta.csv)
+from streamlit.testing.v1 import AppTest
+
+def test_painel_abre_sem_erro():
+    at = AppTest.from_file("painel.py").run()
+    assert not at.exception                      # o script rodou até o fim
+    assert at.title[0].value == "Tamanho dos bancos"
+
+def test_filtro_de_servidor_muda_as_metricas():
+    at = AppTest.from_file("painel.py").run()
+    at.multiselect[0].select("SRVORA01").run()   # "clica" no filtro e roda o script de novo
+    assert at.metric[0].value == "2"
+~~~
+
+No seu PC: ‹python -m pytest›. É o mesmo pytest da aula pp-3: o AppTest só entrega a tela já montada para você conferir.
+
+## O que dá para ler
+
+| Na tela | No AppTest | O que vem |
+|---|---|---|
+| ‹st.title›, ‹st.header› | ‹at.title[0].value› | o texto |
+| ‹st.metric› | ‹at.metric[0].label› e ‹.value› | o valor **como texto** (‹"4"›, ‹"952.5"›) |
+| ‹st.warning›, ‹st.success›, ‹st.error› | ‹at.warning[0].value› | a mensagem |
+| ‹st.dataframe› | ‹at.dataframe[0].value› | o próprio DataFrame |
+| erro no script | ‹at.exception› | a lista de erros (vazia se rodou bem) |
+| a barra lateral | ‹at.sidebar.multiselect› | só os widgets da lateral |
+
+## O que dá para clicar
+
+Cada widget tem um jeito de mudar o valor, e o ‹.run()› no fim roda o script de novo, como o Streamlit faz a cada clique:
+
+- ‹at.multiselect[0].select("SRVORA01").run()› e ‹.unselect(...)›;
+- ‹at.number_input[0].set_value(200).run()›, ‹.increment()›;
+- ‹at.selectbox[0].select("DW").run()›, ‹at.checkbox[0].check().run()›, ‹at.button[0].click().run()›.
+
+> Procure o widget pelo **rótulo** e não pela posição quando o painel tiver vários do mesmo tipo: um filtro novo no topo empurra o ‹[0]› e quebra o teste sem o painel estar errado. Melhor ainda: dê uma ‹key› ao widget (‹st.number_input("Limite", key="limite")›) e use ‹at.number_input(key="limite")›.
+
+## Aqui no site
+
+O exercício abaixo é diferente dos outros: o que você escreve **é o painel.py inteiro**, igual ao do seu PC. **▶ Rodar** passa o painel pelo AppTest e mostra o que apareceu na tela, em texto. **▶ Abrir o painel** abre a tela de verdade numa aba nova. **✓ Verificar** é um teste com AppTest: ele lê as métricas, escolhe um servidor no filtro, muda o limite e confere se a tela respondeu. A primeira vez baixa o Streamlit (uns 15 MB) e leva uns 20 segundos.
+`,
+ex:{mode:"stl",
+enun:R`
+Complete o ‹painel.py›. Com o ‹coleta.csv› da aula, ele precisa mostrar:
+
+1. o título **Tamanho dos bancos** (já está lá);
+2. na **barra lateral**: o filtro ‹st.sidebar.multiselect("Servidor", ...)› com os servidores em ordem alfabética (vazio = todos) e ‹st.sidebar.number_input("Alerta acima de (GB)", value=400.0)›;
+3. para a **data mais recente**, depois do filtro, três métricas: ‹"Bancos"› (quantos), ‹"Total (GB)"› (soma com 1 casa, como ‹f"{total:.1f}"›) e ‹"Maior"› (o nome do maior banco);
+4. se algum banco dessa data passar do limite: ‹st.warning("Acima do limite: ERP_PROD, MES")›, com os nomes do maior para o menor, separados por vírgula e espaço; se nenhum passar: ‹st.success("Nenhum banco acima do limite.")›;
+5. a tabela (‹st.dataframe›) com os bancos dessa data, do maior para o menor.
+`,
+start:R`import pandas as pd
+import streamlit as st
+
+st.title("Tamanho dos bancos")
+
+@st.cache_data
+def carregar():
+    return pd.read_csv("coleta.csv", parse_dates=["data"])
+
+df = carregar()
+
+# TODO 1: na barra lateral, o filtro "Servidor" e o "Alerta acima de (GB)"
+# TODO 2: os bancos da data mais recente (depois do filtro), do maior para o menor
+# TODO 3: as métricas "Bancos", "Total (GB)" e "Maior"
+# TODO 4: o st.warning com os bancos acima do limite, ou o st.success
+# TODO 5: a tabela
+`,
+check:R`assert not at.exception, f"O painel deu erro ao rodar ({at.exception[0].proto.type}: {at.exception[0].message}). Clique em ▶ Rodar para ver a linha."
+assert at.title and at.title[0].value == "Tamanho dos bancos", "O título deve ser «Tamanho dos bancos»."
+srv = _widget(at.sidebar, "multiselect", "Servidor")
+assert srv is not None, "Falta o filtro «Servidor» na barra lateral: st.sidebar.multiselect(\"Servidor\", ...)."
+assert list(srv.options) == ["SRVORA01", "SRVSQL01", "SRVSQL02"], f"As opções do filtro devem ser os servidores em ordem alfabética; vieram {list(srv.options)}."
+lim = _widget(at.sidebar, "number_input", "Alerta acima de (GB)")
+assert lim is not None, "Falta o «Alerta acima de (GB)» na barra lateral: st.sidebar.number_input(...)."
+assert lim.value == 400, f"O limite deve começar em 400; começou em {lim.value}."
+for rot, esp in [("Bancos", "4"), ("Total (GB)", "952.5"), ("Maior", "ERP_PROD")]:
+    v = _metrica(at, rot)
+    assert v is not None, f"Falta a métrica «{rot}» (st.metric(\"{rot}\", ...))."
+    assert v == esp, f"Sem filtro, a métrica «{rot}» deveria mostrar {esp}; mostrou {v}. Use só a data mais recente."
+avisos = [w.value for w in at.warning]
+assert avisos == ["Acima do limite: ERP_PROD"], f"Com o limite em 400, o aviso deveria ser «Acima do limite: ERP_PROD»; veio {avisos or 'nenhum st.warning'}."
+assert not at.success, "Com um banco acima do limite, não mostre o st.success."
+assert len(at.dataframe) == 1, f"O painel deve ter uma tabela (st.dataframe); tem {len(at.dataframe)}."
+tab = at.dataframe[0].value
+assert len(tab) == 4, f"A tabela deve ter os 4 bancos da data mais recente; tem {len(tab)} linha(s)."
+assert list(tab["banco"]) == ["ERP_PROD", "MES", "DW", "FIN"], f"A tabela deve ir do maior para o menor; veio {list(tab['banco'])}."
+_widget(at, "multiselect", "Servidor").select("SRVORA01").run()
+assert not at.exception, f"Depois de escolher SRVORA01 no filtro, o painel deu erro: {at.exception[0].message}."
+obtido = [_metrica(at, r) for r in ["Bancos", "Total (GB)", "Maior"]]
+assert obtido == ["2", "341.5", "MES"], f"Escolhendo SRVORA01 no filtro, as métricas deveriam ser 2, 341.5 e MES; vieram {obtido}. O filtro está sendo aplicado antes das contas?"
+assert [w.value for w in at.success] == ["Nenhum banco acima do limite."] and not at.warning, "Só SRVORA01 com limite 400: nenhum banco passa, então o painel mostra só o st.success(\"Nenhum banco acima do limite.\")."
+_widget(at, "number_input", "Alerta acima de (GB)").set_value(200).run()
+assert [w.value for w in at.warning] == ["Acima do limite: MES"], f"SRVORA01 com limite 200: o aviso deveria ser «Acima do limite: MES»; veio {[w.value for w in at.warning]}. O limite do number_input está sendo usado?"
+at2 = _painel().run()
+_widget(at2, "number_input", "Alerta acima de (GB)").set_value(100).run()
+assert [w.value for w in at2.warning] == ["Acima do limite: ERP_PROD, MES, DW"], f"Sem filtro e limite 100, o aviso deveria ser «Acima do limite: ERP_PROD, MES, DW» (do maior para o menor); veio {[w.value for w in at2.warning]}."
+`,
+sol:R`import pandas as pd
+import streamlit as st
+
+st.title("Tamanho dos bancos")
+
+@st.cache_data
+def carregar():
+    return pd.read_csv("coleta.csv", parse_dates=["data"])
+
+df = carregar()
+
+servidores = st.sidebar.multiselect("Servidor", sorted(df["servidor"].unique()))
+limite = st.sidebar.number_input("Alerta acima de (GB)", value=400.0, step=10.0)
+if servidores:
+    df = df[df["servidor"].isin(servidores)]
+
+hoje = df[df["data"] == df["data"].max()].sort_values("gb", ascending=False)
+
+c1, c2, c3 = st.columns(3)
+c1.metric("Bancos", len(hoje))
+c2.metric("Total (GB)", f"{hoje['gb'].sum():.1f}")
+c3.metric("Maior", hoje["banco"].iloc[0])
+
+acima = hoje[hoje["gb"] > limite]
+if len(acima):
+    st.warning("Acima do limite: " + ", ".join(acima["banco"]))
+else:
+    st.success("Nenhum banco acima do limite.")
+
+st.dataframe(hoje, hide_index=True)
+`,
+dica:R`Os filtros: ‹servidores = st.sidebar.multiselect("Servidor", sorted(df["servidor"].unique()))› e ‹limite = st.sidebar.number_input("Alerta acima de (GB)", value=400.0)›. Filtre **antes** de achar a data mais recente: ‹hoje = df[df["data"] == df["data"].max()].sort_values("gb", ascending=False)›. Com ‹hoje› já ordenado, o maior é ‹hoje["banco"].iloc[0]› e os acima do limite saem na ordem certa: ‹", ".join(hoje[hoje["gb"] > limite]["banco"])›.`,
+porque:R`Repare no que o teste pegaria se você mudasse o painel depois: trocar o rótulo de um filtro, calcular o total antes de filtrar ou esquecer a ordenação. Cada um desses erros passa despercebido num clique rápido no navegador, e o AppTest pega todos em menos de um segundo, a cada commit.`},
+faca:[
+"Instalar o Streamlit e o pytest no venv e salvar o ‹painel.py› do exercício e o ‹coleta.csv›",
+"Escrever o ‹test_painel.py› com três testes (abre sem erro, o filtro muda as métricas, o limite muda o aviso) e rodar ‹python -m pytest›",
+"Quebrar o painel de propósito (trocar o rótulo do filtro) e ver o teste falhar; depois trocar ‹[0]› por ‹key=› nos widgets"
+],
+q:[
+["O que o ‹AppTest.from_file(\"painel.py\").run()› faz?",["Sobe o servidor do Streamlit e abre o navegador escondido","Roda o script sem servidor e guarda o que ele pôs na tela","Confere só a sintaxe do arquivo, sem rodar","Tira um print da tela para comparar com uma imagem"],1,"Não há servidor nem navegador: o script roda e os elementos ficam em ‹at›, prontos para ler e clicar. Por isso ele é rápido e cabe no pytest e no CI."],
+["Depois de ‹at.multiselect[0].select(\"SRVORA01\")›, as métricas não mudaram. O que faltou?",["Chamar ‹.run()›, que roda o script de novo","Chamar ‹at.refresh()›","Esperar alguns segundos com ‹time.sleep›","Criar um AppTest novo"],0,"No Streamlit, o clique roda o script de novo. No AppTest é igual: mudar o widget só marca o valor, e o ‹.run()› executa."],
+["‹at.metric[0].value› devolveu ‹\"952.5\"›. Por que comparar com texto, e não com o número 952.5?",["Porque o AppTest converte tudo para texto por segurança","Porque a métrica guarda o que aparece na tela, já formatado","Porque o pandas devolve strings","É um erro: deveria vir float"],1,"A métrica é o que o usuário lê: ‹f\"{x:.1f}\"› já virou texto. O teste confere exatamente o que aparece."],
+["O teste usa ‹at.number_input[0]› e quebrou quando alguém pôs um filtro de data no topo do painel. Como evitar?",["Usar ‹[-1]› em vez de ‹[0]›","Procurar pelo rótulo ou por uma ‹key› própria do widget","Não testar os widgets, só as métricas","Rodar os testes numa ordem fixa"],1,"A posição muda com qualquer widget novo. Rótulo ou ‹key› identificam o widget pelo que ele é."]
 ]}
 ]});
 }

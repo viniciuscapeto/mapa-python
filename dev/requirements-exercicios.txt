@@ -7,3 +7,4 @@ pytest
 pydantic
 fastapi
 httpx
+streamlit==1.68.0

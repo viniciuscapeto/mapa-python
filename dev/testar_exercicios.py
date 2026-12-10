@@ -13,7 +13,7 @@ def rodar(ex, qual):
     os.chdir(tempfile.mkdtemp())
     try:
         with contextlib.redirect_stdout(out):
-            for nome, cod in zip(("prelude", "prep"), ex["pre"]):
+            for nome, cod in ex["pre"]:
                 if cod:
                     executar(cod, f"<{nome}>", ns)
             executar(ex[qual]["user"], "<user>", ns)
