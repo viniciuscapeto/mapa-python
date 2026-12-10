@@ -1,6 +1,15 @@
 {
 /* Projeto-guia. ARQUIVO GERADO: o código dos arquivos vem do projeto testado (gerar_projeto.js). */
 const R=String.raw;
+/* o ouro do exercício do painel (pg-6): escrito pelo prep e entregue ao "Abrir o painel" (stlite) */
+const OURO=`banco,servidor,gb,limite_gb,pct_uso,cresc_dia,dias_ate_encher,status
+ERP_PROD,SRVSQL01,412.7,600,68.8,0.6,312,OK
+DW,SRVSQL02,252.1,280,90.0,0.35,79,CRITICO
+RH,SRVSQL01,57.9,100,57.9,0.05,842,OK
+FIN,SRVORA01,111.0,150,74.0,1.5,26,ALERTA
+MES,SRVORA01,262.4,320,82.0,0.45,128,ALERTA
+LAB,SRVORA02,0.5,10,5.0,0.0,,OK
+`;
 (window.AULAS=window.AULAS||[]).push({
 id:"pg",t:"Projeto-guia: monitor de bancos no seu PC",c:"#ff7ab6",fase:"Fim do Roteiro · no seu PC",
 aulas:[
@@ -190,6 +199,71 @@ print(cn.execute("SELECT banco, MIN(gb), MAX(gb), COUNT(*) FROM medicoes GROUP B
 
 Confira com ‹python conferir.py› e faça o commit do passo 2.
 `,
+ex:{mode:"py",
+enun:R`
+Revisão do passo, aqui na página. Escreva as duas funções que o ‹gerar_dados.py› e a exploração da origem usam:
+
+- ‹gravar(cn, linhas)›: cria a tabela ‹medicoes(data TEXT, banco TEXT, gb REAL, PRIMARY KEY (data, banco))› se ela não existir, grava as linhas com ‹INSERT OR IGNORE› e devolve **quantas linhas novas** entraram. Dica: ‹cn.total_changes› conta as linhas alteradas desde que a conexão abriu;
+- ‹dias_sem_medicao(cn, banco)›: a lista, em ordem, das datas que existem na tabela (de qualquer banco) mas **sem** medição do ‹banco› informado.
+`,
+start:R`import sqlite3
+
+def gravar(cn, linhas):
+    # TODO: CREATE TABLE IF NOT EXISTS ... e INSERT OR IGNORE
+    return 0
+
+def dias_sem_medicao(cn, banco):
+    # TODO: as datas da tabela que não têm linha deste banco
+    return []
+
+cn = sqlite3.connect(":memory:")
+linhas = [("2026-12-01", "ERP_PROD", 410.2), ("2026-12-01", "LAB", 0.5),
+          ("2026-12-02", "ERP_PROD", 410.8),
+          ("2026-12-03", "ERP_PROD", 411.5), ("2026-12-03", "LAB", 0.5)]
+print("1ª vez:", gravar(cn, linhas), "linhas novas")
+print("2ª vez:", gravar(cn, linhas), "linhas novas")
+print("LAB não reportou em:", dias_sem_medicao(cn, "LAB"))
+`,
+check:R`import sqlite3
+c = sqlite3.connect(":memory:")
+L = [("2026-12-01", "ERP_PROD", 410.2), ("2026-12-01", "LAB", 0.5), ("2026-12-02", "ERP_PROD", 410.8),
+     ("2026-12-03", "ERP_PROD", 411.5), ("2026-12-03", "LAB", 0.5)]
+n1 = gravar(c, L)
+assert n1 == 5, f"Na primeira vez, as 5 linhas são novas: gravar deveria devolver 5; devolveu {n1}."
+n2 = gravar(c, L)
+assert n2 == 0, f"Na segunda vez, nenhuma linha é nova (INSERT OR IGNORE): gravar deveria devolver 0; devolveu {n2}."
+tot = c.execute("SELECT COUNT(*) FROM medicoes").fetchone()[0]
+assert tot == 5, f"Depois de gravar duas vezes, a tabela deveria continuar com 5 linhas; tem {tot}. A chave primária (data, banco) está no CREATE TABLE?"
+n3 = gravar(c, L + [("2026-12-04", "ERP_PROD", 412.0)])
+assert n3 == 1, f"Repetindo as 5 linhas e acrescentando 1 dia novo, entra 1 linha; gravar devolveu {n3}."
+d = dias_sem_medicao(c, "LAB")
+assert d == ["2026-12-02", "2026-12-04"], f"O LAB não reportou em 2026-12-02 e 2026-12-04; veio {d}."
+assert dias_sem_medicao(c, "ERP_PROD") == [], "O ERP_PROD reportou todos os dias: a lista deve vir vazia."
+`,
+sol:R`import sqlite3
+
+def gravar(cn, linhas):
+    cn.execute("CREATE TABLE IF NOT EXISTS medicoes(data TEXT, banco TEXT, gb REAL, PRIMARY KEY (data, banco))")
+    antes = cn.total_changes
+    cn.executemany("INSERT OR IGNORE INTO medicoes VALUES (?, ?, ?)", linhas)
+    cn.commit()
+    return cn.total_changes - antes
+
+def dias_sem_medicao(cn, banco):
+    sql = """SELECT DISTINCT data FROM medicoes
+             WHERE data NOT IN (SELECT data FROM medicoes WHERE banco = ?)
+             ORDER BY data"""
+    return [d for (d,) in cn.execute(sql, (banco,))]
+
+cn = sqlite3.connect(":memory:")
+linhas = [("2026-12-01", "ERP_PROD", 410.2), ("2026-12-01", "LAB", 0.5),
+          ("2026-12-02", "ERP_PROD", 410.8),
+          ("2026-12-03", "ERP_PROD", 411.5), ("2026-12-03", "LAB", 0.5)]
+print("1ª vez:", gravar(cn, linhas), "linhas novas")
+print("2ª vez:", gravar(cn, linhas), "linhas novas")
+print("LAB não reportou em:", dias_sem_medicao(cn, "LAB"))
+`,
+dica:R`Guarde ‹antes = cn.total_changes›, rode o ‹executemany› com ‹INSERT OR IGNORE› e devolva ‹cn.total_changes - antes›: as linhas ignoradas não contam. Para os dias: ‹SELECT DISTINCT data FROM medicoes WHERE data NOT IN (SELECT data FROM medicoes WHERE banco = ?) ORDER BY data›.`},
 faca:[
 "Criar e rodar o ‹gerar_dados.py› duas vezes, com o mesmo número de medições nas duas",
 "Consultar a origem pelo Python interativo (ou pelo DB Browser for SQLite)",
@@ -203,6 +277,17 @@ q:[
 ]},
 
 {id:"pg-3",t:"Passo 3: extração para a bronze",min:45,st:["pandas","logging","pathlib"],
+prep:R`import pyarrow as _pa
+import sqlite3 as _sq
+_cn = _sq.connect("origem.db")
+_cn.execute("CREATE TABLE medicoes(data TEXT, banco TEXT, gb REAL, PRIMARY KEY (data, banco))")
+_cn.executemany("INSERT INTO medicoes VALUES (?, ?, ?)", [
+    ("2026-12-01", "ERP_PROD", 410.2), ("2026-12-01", "DW", 197.9), ("2026-12-01", "LAB", 0.5),
+    ("2026-12-02", "ERP_PROD", 410.8), ("2026-12-02", "DW", 198.3),
+    ("2026-12-04", "ERP_PROD", 412.0), ("2026-12-04", "DW", 198.9), ("2026-12-04", "LAB", 0.5)])
+_cn.commit()
+_cn.close()
+`,
 body:R`
 A extração copia os dados da origem para o lake **sem transformar nada**: é a camada bronze. Um dia por pasta, em Parquet, e com log.
 
@@ -248,6 +333,95 @@ Rode ‹python extrair.py› três vezes seguidas. A pasta de hoje continua com 
 
 > Desafio do passo: rode ‹python extrair.py --dia 2020-01-01›. O que aparece no log? O que deveria acontecer se a origem estivesse fora do ar? (Dica: experimente renomear o ‹origem.db› e rodar.)
 `,
+ex:{mode:"py",
+enun:R`
+Revisão do passo, aqui na página. Aqui já existe um ‹origem.db› com as medições de 01, 02 e 04/12 (o dia 03 não tem nenhuma). Escreva, como no ‹extrair.py›:
+
+- ‹extrair_dia(cn, dia, bronze)›: lê ‹banco› e ‹gb› das medições do ‹dia› (texto ‹AAAA-MM-DD›); **apaga** a pasta ‹bronze / f"data={dia}"› se ela existir; se houver linhas, cria a pasta e grava ‹parte-0.parquet› (sem o índice). Devolve o número de linhas: num dia sem dados, devolve 0 e não deixa pasta nenhuma;
+- ‹extrair_periodo(cn, desde, ate, bronze)›: chama ‹extrair_dia› para cada dia de ‹desde› até ‹ate› (os dois inclusive, como texto) e devolve o total de linhas. É o backfill.
+`,
+start:R`import shutil
+import sqlite3
+from datetime import date, timedelta
+from pathlib import Path
+
+import pandas as pd
+
+def extrair_dia(cn, dia, bronze):
+    df = pd.read_sql("SELECT banco, gb FROM medicoes WHERE data = ?", cn, params=(dia,))
+    destino = bronze / f"data={dia}"
+    destino.mkdir(parents=True, exist_ok=True)
+    df.to_parquet(destino / "parte-0.parquet", index=False)
+    return len(df)
+
+def extrair_periodo(cn, desde, ate, bronze):
+    # TODO: um extrair_dia por dia, de desde até ate (inclusive)
+    return 0
+
+cn = sqlite3.connect("origem.db")
+bronze = Path("bronze")
+print("backfill:", extrair_periodo(cn, "2026-12-01", "2026-12-04", bronze), "linhas")
+print("de novo, o dia 01:", extrair_dia(cn, "2026-12-01", bronze), "linhas")
+print(sorted(p.relative_to(bronze).as_posix() for p in bronze.rglob("*.parquet")))
+`,
+check:R`import sqlite3
+import pandas as pd
+from pathlib import Path
+c = sqlite3.connect("origem.db")
+b = Path("bronze_teste")
+arqs = lambda: sorted(p.relative_to(b).as_posix() for p in b.rglob("*") if p.is_file())
+n = extrair_dia(c, "2026-12-01", b)
+assert n == 3, f"O dia 01/12 tem 3 medições; extrair_dia devolveu {n}."
+assert arqs() == ["data=2026-12-01/parte-0.parquet"], f"Deveria haver só data=2026-12-01/parte-0.parquet; há {arqs()}."
+df = pd.read_parquet(b / "data=2026-12-01" / "parte-0.parquet")
+assert sorted(df.columns) == ["banco", "gb"] and len(df) == 3, f"O Parquet deve ter as colunas banco e gb (sem índice) e 3 linhas; tem {list(df.columns)} e {len(df)}."
+(b / "data=2026-12-01" / "velho.parquet").write_bytes(b"lixo de uma carga antiga")
+for _ in range(3):
+    extrair_dia(c, "2026-12-01", b)
+assert arqs() == ["data=2026-12-01/parte-0.parquet"], f"Reextrair o dia deve substituir a pasta inteira (shutil.rmtree antes de gravar): sobrou {arqs()}."
+(b / "data=2026-12-03").mkdir()
+(b / "data=2026-12-03" / "parte-0.parquet").write_bytes(b"carga errada")
+n = extrair_dia(c, "2026-12-03", b)
+assert n == 0, f"O dia 03/12 não tem medições: extrair_dia deveria devolver 0; devolveu {n}."
+assert not (b / "data=2026-12-03").exists(), "Num dia sem medições, a pasta antiga do dia deve sumir, e nenhuma pasta nova deve ser criada."
+b = Path("bronze_periodo")
+t = extrair_periodo(c, "2026-12-01", "2026-12-04", b)
+assert t == 8, f"De 01 a 04/12 são 3 + 2 + 0 + 3 = 8 linhas; extrair_periodo devolveu {t}. O último dia (ate) entra?"
+pastas = sorted(p.name for p in b.iterdir())
+assert pastas == ["data=2026-12-01", "data=2026-12-02", "data=2026-12-04"], f"O backfill deveria criar as pastas dos dias 01, 02 e 04 (o 03 não tem dados); criou {pastas}."
+`,
+sol:R`import shutil
+import sqlite3
+from datetime import date, timedelta
+from pathlib import Path
+
+import pandas as pd
+
+def extrair_dia(cn, dia, bronze):
+    df = pd.read_sql("SELECT banco, gb FROM medicoes WHERE data = ?", cn, params=(dia,))
+    destino = bronze / f"data={dia}"
+    if destino.exists():
+        shutil.rmtree(destino)                 # reprocessar substitui o dia inteiro
+    if df.empty:
+        return 0
+    destino.mkdir(parents=True)
+    df.to_parquet(destino / "parte-0.parquet", index=False)
+    return len(df)
+
+def extrair_periodo(cn, desde, ate, bronze):
+    dia, fim, total = date.fromisoformat(desde), date.fromisoformat(ate), 0
+    while dia <= fim:
+        total += extrair_dia(cn, dia.isoformat(), bronze)
+        dia += timedelta(days=1)
+    return total
+
+cn = sqlite3.connect("origem.db")
+bronze = Path("bronze")
+print("backfill:", extrair_periodo(cn, "2026-12-01", "2026-12-04", bronze), "linhas")
+print("de novo, o dia 01:", extrair_dia(cn, "2026-12-01", bronze), "linhas")
+print(sorted(p.relative_to(bronze).as_posix() for p in bronze.rglob("*.parquet")))
+`,
+dica:R`No ‹extrair_dia›, antes de gravar: ‹if destino.exists(): shutil.rmtree(destino)›; depois, ‹if df.empty: return 0› **antes** do ‹mkdir›. No período: ‹date.fromisoformat› nas duas pontas e um ‹while dia <= fim› somando ‹extrair_dia(cn, dia.isoformat(), bronze)›.`},
 faca:[
 "Criar o ‹extrair.py› e rodar o backfill com ‹--desde›",
 "Ver as pastas ‹data=...› e as linhas no ‹logs/pipeline.log›",
@@ -404,6 +578,105 @@ Acrescente pelo menos mais um teste, por exemplo:
 
 > No VS Code, o ícone de frasco (Testing) na barra lateral encontra os testes e roda um por um, com o botão de depurar. Vale explorar.
 `,
+ex:{mode:"py",
+enun:R`
+Revisão do passo, aqui na página: escrever testes que **pegam erro**. A função ‹classificar(pct_uso, dias_ate_encher)› segue a regra do ‹transformar.py›:
+
+- ‹"CRITICO"› com 90% ou mais;
+- ‹"ALERTA"› com 80% ou mais, **ou** se enche em até 30 dias (‹dias_ate_encher <= 30›);
+- ‹"OK"› no resto. ‹dias_ate_encher› é ‹None› quando o banco não cresce (nunca enche).
+
+Escreva funções ‹test_...› com ‹assert›, como no pytest. A verificação roda os seus testes contra a função certa (todos têm de passar) e contra **5 versões com um erro cada** (por exemplo, ‹> 90› no lugar de ‹>= 90›). Cada versão errada precisa ser pega por pelo menos um teste. Pense nos **limites exatos** e no ‹None›.
+`,
+start:R`def classificar(pct_uso, dias_ate_encher):
+    if pct_uso >= 90:
+        return "CRITICO"
+    if pct_uso >= 80 or (dias_ate_encher is not None and dias_ate_encher <= 30):
+        return "ALERTA"
+    return "OK"
+
+
+def test_ok_longe_do_limite():
+    assert classificar(50, 200) == "OK"
+
+# TODO: mais testes, nos limites exatos e com dias_ate_encher=None
+
+
+for nome, f in list(globals().items()):
+    if nome.startswith("test_"):
+        f()
+        print("passou:", nome)
+`,
+check:R`testes = {n: f for n, f in list(globals().items()) if n.startswith("test_") and callable(f)}
+assert len(testes) >= 3, f"Escreva pelo menos 3 funções test_...; há {len(testes)}."
+_certa = classificar
+for n, f in testes.items():
+    try:
+        f()
+    except AssertionError:
+        raise AssertionError(f"O teste {n} falhou contra a função CERTA. Confira o valor esperado nele.")
+def _m1(p, d):
+    return "CRITICO" if p > 90 else ("ALERTA" if p >= 80 or (d is not None and d <= 30) else "OK")
+def _m2(p, d):
+    return "CRITICO" if p >= 90 else ("ALERTA" if p > 80 or (d is not None and d <= 30) else "OK")
+def _m3(p, d):
+    return "CRITICO" if p >= 90 else ("ALERTA" if p >= 80 or (d is not None and d < 30) else "OK")
+def _m4(p, d):
+    return "CRITICO" if p >= 90 else ("ALERTA" if p >= 80 else "OK")
+def _m5(p, d):
+    return "CRITICO" if p >= 90 else ("ALERTA" if p >= 80 or d is None or d <= 30 else "OK")
+mutantes = [(_m1, "CRITICO com > 90 em vez de >= 90"), (_m2, "ALERTA com > 80 em vez de >= 80"),
+            (_m3, "dias < 30 em vez de <= 30"), (_m4, "esquece a regra dos dias até encher"),
+            (_m5, "banco que não cresce (None) vira ALERTA")]
+vivos = []
+for m, desc in mutantes:
+    globals()["classificar"] = m
+    pegou = False
+    for f in testes.values():
+        try:
+            f()
+        except Exception:
+            pegou = True
+            break
+    if not pegou:
+        vivos.append(desc)
+globals()["classificar"] = _certa
+assert not vivos, f"Seus testes passaram em versões erradas da função: {'; '.join(vivos)}. Escreva um teste que pegue cada uma."
+`,
+sol:R`def classificar(pct_uso, dias_ate_encher):
+    if pct_uso >= 90:
+        return "CRITICO"
+    if pct_uso >= 80 or (dias_ate_encher is not None and dias_ate_encher <= 30):
+        return "ALERTA"
+    return "OK"
+
+
+def test_ok_longe_do_limite():
+    assert classificar(50, 200) == "OK"
+
+def test_critico_exatamente_em_90():
+    assert classificar(90, None) == "CRITICO"
+    assert classificar(89.9, None) == "ALERTA"
+
+def test_alerta_exatamente_em_80():
+    assert classificar(80, None) == "ALERTA"
+    assert classificar(79.9, None) == "OK"
+
+def test_alerta_quando_enche_em_ate_30_dias():
+    assert classificar(50, 30) == "ALERTA"
+    assert classificar(50, 31) == "OK"
+
+def test_banco_que_nao_cresce_fica_ok():
+    assert classificar(50, None) == "OK"
+
+
+for nome, f in list(globals().items()):
+    if nome.startswith("test_"):
+        f()
+        print("passou:", nome)
+`,
+dica:R`Um teste por fronteira: ‹classificar(90, None) == "CRITICO"› pega o ‹> 90›; ‹classificar(80, None) == "ALERTA"› pega o ‹> 80›; ‹classificar(50, 30) == "ALERTA"› pega o ‹< 30› e o esquecimento da regra dos dias; ‹classificar(50, None) == "OK"› pega o ‹None› virando alerta.`,
+porque:R`É a ideia do "quebre de propósito" desta aula, feita de forma sistemática: chama-se **teste de mutação**. Um teste que só confere um caso no meio da faixa (como o ‹test_ok_longe_do_limite›) passa até com a regra errada. Os erros de verdade moram nas fronteiras.`},
 faca:[
 "Criar o ‹test_transformar.py› e ver ‹3 passed›",
 "Quebrar o código de propósito, ver um teste falhar e desfazer",
@@ -418,6 +691,10 @@ q:[
 ]},
 
 {id:"pg-6",t:"Passo 6: o painel",min:40,st:["Streamlit"],
+prep:R`from pathlib import Path
+Path("ouro.csv").write_text("""${OURO}""", encoding="utf-8")
+`,
+stl:{arquivos:{"ouro.csv":OURO}},
 body:R`
 Hora de mostrar o resultado. O painel lê **só o ouro e a prata** (nunca a origem): é rápido e não pesa no sistema.
 
@@ -444,6 +721,87 @@ O painel é deliberadamente simples. Escolha uma ou duas melhorias e faça sem g
 
 > Mudou o ‹painel.py›? O Streamlit mostra "Source file changed" no canto: clique em "Rerun" (ou "Always rerun").
 `,
+ex:{mode:"stl",
+enun:R`
+Revisão do passo, aqui na página: uma das melhorias da lista, conferida pelo ‹AppTest› (como na aula tl-5). O código abaixo é um ‹painel.py› menor, que lê o ouro de ‹ouro.csv› (aqui o ouro vem em CSV para caber na página; no seu PC é o Parquet). Complete:
+
+1. mais duas métricas: ‹"Em alerta"› (quantos bancos com status ‹ALERTA›) e ‹"Críticos"› (quantos com ‹CRITICO›), depois do filtro;
+2. duas abas, ‹st.tabs(["Todos", "Atenção"])›. Em **Todos**, a tabela com todos os bancos. Em **Atenção**, a tabela só com os bancos em ‹ALERTA› ou ‹CRITICO›, do maior ‹pct_uso› para o menor; se não houver nenhum, ‹st.success("Nenhum banco em alerta.")› no lugar da tabela.
+
+**▶ Abrir o painel** mostra a tela de verdade.
+`,
+start:R`import pandas as pd
+import streamlit as st
+
+st.title("Monitor de bancos")
+
+@st.cache_data
+def carregar():
+    return pd.read_csv("ouro.csv")
+
+ouro = carregar()
+
+servidores = st.sidebar.multiselect("Servidor", sorted(ouro["servidor"].unique()))
+if servidores:
+    ouro = ouro[ouro["servidor"].isin(servidores)]
+
+c1, c2, c3 = st.columns(3)
+c1.metric("Bancos", len(ouro))
+# TODO 1: as métricas "Em alerta" e "Críticos"
+
+# TODO 2: as abas "Todos" e "Atenção"
+st.dataframe(ouro, hide_index=True)
+`,
+check:R`assert not at.exception, f"O painel deu erro ao rodar ({at.exception[0].proto.type}: {at.exception[0].message}). Clique em ▶ Rodar para ver a linha."
+for rot, esp in [("Bancos", "6"), ("Em alerta", "2"), ("Críticos", "1")]:
+    v = _metrica(at, rot)
+    assert v is not None, f"Falta a métrica «{rot}» (st.metric)."
+    assert v == esp, f"Sem filtro, a métrica «{rot}» deveria mostrar {esp}; mostrou {v}."
+assert [t.label for t in at.tabs] == ["Todos", "Atenção"], f"O painel deve ter as abas «Todos» e «Atenção» (st.tabs), nessa ordem; tem {[t.label for t in at.tabs]}."
+todos, atencao = at.tabs
+assert len(todos.dataframe) == 1 and len(todos.dataframe[0].value) == 6, "A aba «Todos» deve ter uma tabela com os 6 bancos."
+assert len(atencao.dataframe) == 1, "A aba «Atenção» deve ter uma tabela (st.dataframe) com os bancos em alerta."
+b = list(atencao.dataframe[0].value["banco"])
+assert b == ["DW", "MES", "FIN"], f"Na aba «Atenção», os bancos em ALERTA ou CRITICO, do maior pct_uso para o menor: DW, MES e FIN. Veio {b}."
+assert len(at.dataframe) == 2, f"O painel deve ter só as duas tabelas, uma em cada aba; tem {len(at.dataframe)}. A tabela de antes das abas ficou sobrando?"
+_widget(at, "multiselect", "Servidor").select("SRVSQL01").run()
+assert not at.exception, f"Depois de escolher SRVSQL01 no filtro, o painel deu erro: {at.exception[0].message}."
+obtido = [_metrica(at, r) for r in ["Bancos", "Em alerta", "Críticos"]]
+assert obtido == ["2", "0", "0"], f"Só com SRVSQL01: 2 bancos, 0 em alerta e 0 críticos; veio {obtido}. As métricas usam o ouro já filtrado?"
+atencao = at.tabs[1]
+assert not atencao.dataframe and [s.value for s in atencao.success] == ["Nenhum banco em alerta."], "Sem nenhum banco em alerta, a aba «Atenção» mostra só st.success(\"Nenhum banco em alerta.\"), sem tabela."
+`,
+sol:R`import pandas as pd
+import streamlit as st
+
+st.title("Monitor de bancos")
+
+@st.cache_data
+def carregar():
+    return pd.read_csv("ouro.csv")
+
+ouro = carregar()
+
+servidores = st.sidebar.multiselect("Servidor", sorted(ouro["servidor"].unique()))
+if servidores:
+    ouro = ouro[ouro["servidor"].isin(servidores)]
+
+c1, c2, c3 = st.columns(3)
+c1.metric("Bancos", len(ouro))
+c2.metric("Em alerta", int((ouro["status"] == "ALERTA").sum()))
+c3.metric("Críticos", int((ouro["status"] == "CRITICO").sum()))
+
+todos, atencao = st.tabs(["Todos", "Atenção"])
+with todos:
+    st.dataframe(ouro, hide_index=True)
+with atencao:
+    alerta = ouro[ouro["status"].isin(["ALERTA", "CRITICO"])].sort_values("pct_uso", ascending=False)
+    if alerta.empty:
+        st.success("Nenhum banco em alerta.")
+    else:
+        st.dataframe(alerta, hide_index=True)
+`,
+dica:R`As métricas: ‹int((ouro["status"] == "ALERTA").sum())›. As abas: ‹todos, atencao = st.tabs(["Todos", "Atenção"])› e depois ‹with todos:› e ‹with atencao:›, com o que vai dentro de cada uma indentado. Os bancos em alerta: ‹ouro[ouro["status"].isin(["ALERTA", "CRITICO"])].sort_values("pct_uso", ascending=False)›.`},
 faca:[
 "Criar o ‹painel.py› e abrir com ‹streamlit run painel.py›",
 "Testar o filtro de servidor e o gráfico",
@@ -529,6 +887,68 @@ Rode ‹python conferir.py› uma última vez: os 7 passos devem estar ‹[ok]�
 
 > Este repositório já é um projeto de portfólio. Mas o que vai impressionar de verdade é a próxima aula: o que você fizer **sem guia**.
 `,
+ex:{mode:"py",
+enun:R`
+Revisão do passo, aqui na página: a lógica do ‹pipeline.py›, sem rodar processos de verdade. Escreva ‹rodar_pipeline(passos, executar)›:
+
+- para cada passo, na ordem, imprime ‹==> nome› e chama ‹executar(nome)›, que devolve o **código de saída** do passo (0 é sucesso);
+- no primeiro código diferente de 0, imprime ‹Pipeline parou em NOME (código N). Veja logs/pipeline.log›, **não roda os passos seguintes** e devolve esse código;
+- se todos derem 0, imprime ‹Pipeline concluído.› e devolve 0.
+
+No ‹pipeline.py› de verdade, o ‹executar› é o ‹subprocess.run›, e o código devolvido vai para o ‹sys.exit›: é assim que o Agendador de Tarefas (ou o cron) fica sabendo que falhou.
+`,
+start:R`def rodar_pipeline(passos, executar):
+    for passo in passos:
+        print(f"==> {passo}")
+        executar(passo)
+    print("Pipeline concluído.")
+    return 0
+
+
+def executar_de_mentira(passo):
+    print(f"    (rodando {passo})")
+    return 2 if passo == "extrair.py" else 0
+
+codigo = rodar_pipeline(["gerar_dados.py", "extrair.py", "transformar.py"], executar_de_mentira)
+print("código de saída:", codigo)
+`,
+check:R`rodados = []
+def _ok(p):
+    rodados.append(p)
+    return 0
+assert rodar_pipeline(["a.py", "b.py", "c.py"], _ok) == 0, "Com todos os passos dando 0, rodar_pipeline deve devolver 0."
+assert rodados == ["a.py", "b.py", "c.py"], f"Todos os passos devem rodar, na ordem; rodaram {rodados}."
+rodados.clear()
+def _falha_no_b(p):
+    rodados.append(p)
+    return 3 if p == "b.py" else 0
+r = rodar_pipeline(["a.py", "b.py", "c.py"], _falha_no_b)
+assert r == 3, f"Quando o b.py devolve 3, rodar_pipeline deve devolver 3; devolveu {r}."
+assert rodados == ["a.py", "b.py"], f"Depois de uma falha, os passos seguintes não podem rodar; rodaram {rodados}."
+assert codigo == 2, f"No exemplo, o extrair.py falha com 2: o código de saída deveria ser 2; foi {codigo}."
+assert "Pipeline parou em extrair.py (código 2)" in _saida, "No exemplo, a saída deveria ter «Pipeline parou em extrair.py (código 2). Veja logs/pipeline.log»."
+assert "(rodando transformar.py)" not in _saida, "No exemplo, o transformar.py não pode rodar depois que o extrair.py falhou."
+assert "Pipeline concluído." not in _saida, "Quando um passo falha, não imprima «Pipeline concluído.»."
+`,
+sol:R`def rodar_pipeline(passos, executar):
+    for passo in passos:
+        print(f"==> {passo}")
+        codigo = executar(passo)
+        if codigo != 0:
+            print(f"Pipeline parou em {passo} (código {codigo}). Veja logs/pipeline.log")
+            return codigo
+    print("Pipeline concluído.")
+    return 0
+
+
+def executar_de_mentira(passo):
+    print(f"    (rodando {passo})")
+    return 2 if passo == "extrair.py" else 0
+
+codigo = rodar_pipeline(["gerar_dados.py", "extrair.py", "transformar.py"], executar_de_mentira)
+print("código de saída:", codigo)
+`,
+dica:R`Guarde o retorno: ‹codigo = executar(passo)›. Logo depois, ‹if codigo != 0:›, imprima a mensagem e ‹return codigo›: o ‹return› sai da função e o laço para ali.`},
 faca:[
 "Criar o ‹pipeline.py› e rodar o pipeline inteiro com um comando",
 "Agendar no Agendador de Tarefas (ou cron) e confirmar uma execução pelo log",

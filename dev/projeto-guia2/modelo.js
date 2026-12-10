@@ -63,6 +63,17 @@ q:[
 ]},
 
 {id:"p2-1",t:"Passo 1: ambiente, a fonte e o conferidor",min:45,st:["requests"],
+prep:R`# uma loja de mentira, que responde como o api_loja.consultar
+_PEDIDOS = [{"id": i, "status": s} for i, s in enumerate(["pago", "enviado", "entregue", "pago", "cancelado", "pago", "entregue"], start=1)]
+chamadas = []
+def consultar(endpoint, params):
+    chamadas.append(dict(params))
+    regs = {"pedidos": _PEDIDOS, "clientes": []}[endpoint]
+    pagina, por_pagina = int(params.get("pagina", 1)), int(params.get("por_pagina", 100))
+    ini = (pagina - 1) * por_pagina
+    return {"dados": regs[ini:ini + por_pagina], "pagina": pagina, "por_pagina": por_pagina,
+            "total": len(regs), "proxima_pagina": pagina + 1 if ini + por_pagina < len(regs) else None}
+`,
 body:R`
 ## A pasta do projeto
 
@@ -122,6 +133,63 @@ Crie o ‹conferir.py›. Rode ‹python conferir.py› quando quiser: ele confe
 
 Neste momento, ele deve passar dos passos 1 e 2 e parar no 3.
 `,
+ex:{mode:"py",
+enun:R`
+Revisão do passo, aqui na página. Aqui já existe um ‹consultar(endpoint, params)› que responde como o ‹api_loja.consultar›: ‹{"dados": [...], "pagina": 1, "por_pagina": 3, "total": 7, "proxima_pagina": 2}›. Cada chamada fica anotada na lista ‹chamadas›.
+
+Escreva ‹buscar_todos(consultar, endpoint, params)›, que devolve **todos** os registros, na ordem:
+
+- comece na página 1 e peça a próxima enquanto ‹proxima_pagina› não vier ‹None›;
+- **não altere** o dicionário ‹params› de quem chamou (monte um novo, com a ‹pagina›);
+- no fim, confira com o ‹total› da resposta: se a quantidade não bater, levante ‹ValueError› (registro perdido no caminho é pior que erro).
+`,
+start:R`def buscar_todos(consultar, endpoint, params):
+    resp = consultar(endpoint, params)
+    return resp["dados"]
+
+
+pedidos = buscar_todos(consultar, "pedidos", {"por_pagina": 3})
+print(len(pedidos), "pedidos:", [p["id"] for p in pedidos])
+print("chamadas:", chamadas)
+`,
+check:R`chamadas.clear()
+params = {"por_pagina": 3}
+r = buscar_todos(consultar, "pedidos", params)
+assert [p["id"] for p in r] == [1, 2, 3, 4, 5, 6, 7], f"Deveriam vir os 7 pedidos, na ordem; vieram os ids {[p.get('id') for p in r]}."
+assert [c.get("pagina", 1) for c in chamadas] == [1, 2, 3], f"Com 3 por página, são 3 chamadas (páginas 1, 2 e 3); foram {chamadas}."
+assert all(c.get("por_pagina") == 3 for c in chamadas), "Mantenha os outros parâmetros (por_pagina) em todas as chamadas."
+assert params == {"por_pagina": 3}, f"O dicionário params de quem chamou não pode mudar; ficou {params}."
+chamadas.clear()
+assert buscar_todos(consultar, "clientes", {}) == [] and len(chamadas) == 1, "Sem registros, é uma chamada só e a lista vem vazia."
+def _perde_um(endpoint, params):
+    resp = consultar(endpoint, params)
+    if resp["pagina"] == 2:
+        resp = dict(resp, dados=resp["dados"][1:])
+    return resp
+try:
+    buscar_todos(_perde_um, "pedidos", {"por_pagina": 3})
+except ValueError:
+    pass
+else:
+    raise AssertionError("Quando a soma dos registros não bate com o total da API, levante ValueError.")
+`,
+sol:R`def buscar_todos(consultar, endpoint, params):
+    registros, pagina, total = [], 1, None
+    while pagina is not None:
+        resp = consultar(endpoint, {**params, "pagina": pagina})
+        registros.extend(resp["dados"])
+        total = resp["total"]
+        pagina = resp["proxima_pagina"]
+    if len(registros) != total:
+        raise ValueError(f"vieram {len(registros)} registros, mas a API diz {total}")
+    return registros
+
+
+pedidos = buscar_todos(consultar, "pedidos", {"por_pagina": 3})
+print(len(pedidos), "pedidos:", [p["id"] for p in pedidos])
+print("chamadas:", chamadas)
+`,
+dica:R`Um laço ‹while pagina is not None:› com ‹resp = consultar(endpoint, {**params, "pagina": pagina})›: o ‹{**params, ...}› cria um dicionário novo. Depois de juntar os ‹dados›, ‹pagina = resp["proxima_pagina"]›. No fim, compare ‹len(registros)› com ‹resp["total"]›.`},
 faca:[
 "Criar a pasta, o venv e o repositório (git init)",
 "Criar o requirements.txt e instalar as dependências",
@@ -262,6 +330,103 @@ Dois truques deixam os testes rápidos e estáveis:
 
 Rode com ‹python -m pytest -q›. Depois **quebre de propósito**: troque, no ‹ingerir.py›, ‹if marca is None or dia > marca› por ‹if True›, rode os testes e veja qual acusa. Desfaça.
 `,
+ex:{mode:"py",
+enun:R`
+Revisão do passo, aqui na página. A regra da marca d'água do ‹ingerir.py› está isolada em ‹nova_marca(marca, dias_carregados)›: recebe a marca atual (uma ‹date›, ou ‹None› na primeira carga) e a lista de dias que acabaram de ser carregados, e devolve a marca nova. **A marca só avança, nunca volta.**
+
+Escreva funções ‹test_...› com ‹assert›, como no pytest. A verificação roda os seus testes contra a função certa (todos têm de passar) e contra **4 versões com um erro cada**: a do ‹if True› da aula, uma que quebra na primeira carga, uma que zera a marca quando nada foi carregado e uma que nunca avança depois da primeira. Cada uma precisa ser pega por pelo menos um teste.
+`,
+start:R`from datetime import date
+
+
+def nova_marca(marca, dias_carregados):
+    for dia in dias_carregados:
+        if marca is None or dia > marca:   # a marca só avança, nunca volta
+            marca = dia
+    return marca
+
+
+def test_carga_normal_avanca():
+    assert nova_marca(date(2026, 12, 5), [date(2026, 12, 6)]) == date(2026, 12, 6)
+
+# TODO: mais testes (backfill de dias antigos, primeira carga, nada carregado)
+
+
+for nome, f in list(globals().items()):
+    if nome.startswith("test_"):
+        f()
+        print("passou:", nome)
+`,
+check:R`testes = {n: f for n, f in list(globals().items()) if n.startswith("test_") and callable(f)}
+assert len(testes) >= 3, f"Escreva pelo menos 3 funções test_...; há {len(testes)}."
+_certa = nova_marca
+for n, f in testes.items():
+    try:
+        f()
+    except AssertionError:
+        raise AssertionError(f"O teste {n} falhou contra a função CERTA. Confira o valor esperado nele.")
+def _m1(marca, dias):
+    for dia in dias:
+        marca = dia
+    return marca
+def _m2(marca, dias):
+    for dia in dias:
+        if dia > marca:
+            marca = dia
+    return marca
+def _m3(marca, dias):
+    return max(dias) if dias else None
+def _m4(marca, dias):
+    if marca is not None:
+        return marca
+    return max(dias) if dias else None
+mutantes = [(_m1, "if True: a marca volta num backfill de dias antigos"), (_m2, "quebra na primeira carga (marca None)"),
+            (_m3, "zera a marca quando nada foi carregado"), (_m4, "nunca avança depois da primeira carga")]
+vivos = []
+for m, desc in mutantes:
+    globals()["nova_marca"] = m
+    pegou = False
+    for f in testes.values():
+        try:
+            f()
+        except Exception:
+            pegou = True
+            break
+    if not pegou:
+        vivos.append(desc)
+globals()["nova_marca"] = _certa
+assert not vivos, f"Seus testes passaram em versões erradas da função: {'; '.join(vivos)}. Escreva um teste que pegue cada uma."
+`,
+sol:R`from datetime import date
+
+
+def nova_marca(marca, dias_carregados):
+    for dia in dias_carregados:
+        if marca is None or dia > marca:   # a marca só avança, nunca volta
+            marca = dia
+    return marca
+
+
+def test_carga_normal_avanca():
+    assert nova_marca(date(2026, 12, 5), [date(2026, 12, 6)]) == date(2026, 12, 6)
+
+def test_marca_nunca_volta():
+    # backfill de dias antigos depois de a marca já estar em 08/12
+    assert nova_marca(date(2026, 12, 8), [date(2026, 10, 1), date(2026, 10, 2)]) == date(2026, 12, 8)
+
+def test_primeira_carga():
+    assert nova_marca(None, [date(2026, 11, 9), date(2026, 11, 10)]) == date(2026, 11, 10)
+
+def test_nada_carregado_mantem_a_marca():
+    assert nova_marca(date(2026, 12, 8), []) == date(2026, 12, 8)
+
+
+for nome, f in list(globals().items()):
+    if nome.startswith("test_"):
+        f()
+        print("passou:", nome)
+`,
+dica:R`Um teste por regra: um backfill de outubro com a marca em dezembro (a marca fica em dezembro); a primeira carga com ‹marca=None›; uma carga com a lista vazia (a marca não muda). O ‹test_carga_normal_avanca› já pega a versão que nunca avança.`},
 faca:[
 "Criar a pasta tests/ com os dois arquivos",
 "Rodar python -m pytest -q e ver tudo passar",
@@ -274,6 +439,19 @@ q:[
 ]},
 
 {id:"p2-4",t:"Passo 4: dbt, a camada prata",min:90,st:["Jinja2"],tr:["c23"],
+prep:R`import duckdb
+con = duckdb.connect()
+# a bronze dos clientes: cada mudança vira uma linha nova, e um reprocesso pode trazer a mesma linha duas vezes
+con.execute("""
+create table bronze_clientes as select * from (values
+    (1, ' Ana Souza ', 'ANA@Loja.com ',      'sp',  '2026-11-01 10:00:00', '2026-11-01'),
+    (1, 'Ana Souza',   'ana.souza@loja.com', ' sp', '2026-12-03 09:00:00', '2026-12-03'),
+    (2, 'Bruno Lima',  'bruno@loja.com',     'RJ',  '2026-11-20 08:00:00', '2026-11-20'),
+    (3, 'Carla Dias',  'Carla@Loja.com',     'mg ', '2026-12-01 12:00:00', '2026-12-01'),
+    (3, 'Carla Dias',  'Carla@Loja.com',     'mg ', '2026-12-01 12:00:00', '2026-12-02')
+) as t(id, nome, email, uf, atualizado_em, data_carga)
+""")
+`,
 body:R`
 ## O projeto dbt
 
@@ -357,6 +535,52 @@ Abra o resultado com DuckDB (‹python -c "import duckdb; duckdb.connect('../dad
 
 >💡 Quando um modelo der erro, abra o SQL que o dbt realmente rodou em ‹target/compiled/loja/models/...›. Copie, rode no DuckDB e ache o problema por lá.
 `,
+ex:{mode:"py",
+enun:R`
+Revisão do passo, aqui na página, com o DuckDB de verdade. A tabela ‹bronze_clientes› (na conexão ‹con›) tem as colunas ‹id›, ‹nome›, ‹email›, ‹uf›, ‹atualizado_em› e ‹data_carga›, todas como texto, com **todas as versões** de cada cliente. O cliente 3 foi carregado duas vezes com a mesma mudança (um reprocesso).
+
+Escreva em ‹STG_CLIENTES› o ‹select› do modelo de staging, como o ‹stg_clientes.sql› (aqui lendo ‹bronze_clientes› no lugar do ‹source›). As colunas, nesta ordem:
+
+- ‹cliente_id› (o ‹id›), ‹nome› sem espaços nas pontas, ‹email› sem espaços e em minúsculas, ‹uf› sem espaços e em maiúsculas, ‹atualizado_em› como ‹timestamp›;
+- **uma linha por cliente**, a versão mais recente (empate em ‹atualizado_em›: a de ‹data_carga› maior).
+`,
+start:R`STG_CLIENTES = """
+select
+    id as cliente_id,
+    nome,
+    email,
+    uf,
+    atualizado_em
+from bronze_clientes
+"""
+
+print(con.sql(STG_CLIENTES + " order by cliente_id"))
+`,
+check:R`rel = con.sql(STG_CLIENTES)
+assert rel.columns == ["cliente_id", "nome", "email", "uf", "atualizado_em"], f"As colunas devem ser cliente_id, nome, email, uf e atualizado_em, nessa ordem; vieram {rel.columns}."
+linhas = sorted(rel.fetchall())
+assert len(linhas) == 3, f"Deve sair uma linha por cliente (3); saíram {len(linhas)}. O cliente 3 veio duas vezes? Use row_number(), e não rank(), no qualify."
+esperado = [(1, "Ana Souza", "ana.souza@loja.com", "SP"), (2, "Bruno Lima", "bruno@loja.com", "RJ"), (3, "Carla Dias", "carla@loja.com", "MG")]
+obtido = [tuple(l[:4]) for l in linhas]
+assert obtido == esperado, f"Esperado (versão mais recente, padronizada): {esperado}. Veio: {obtido}."
+assert str(linhas[0][4]).startswith("2026-12-03 09:00"), f"A Ana deve vir com a versão de 2026-12-03 09:00; veio {linhas[0][4]}."
+assert "timestamp" in str(rel.types[4]).lower(), f"atualizado_em deve ser timestamp (cast); é {rel.types[4]}."
+`,
+sol:R`STG_CLIENTES = """
+select
+    id                                as cliente_id,
+    trim(nome)                        as nome,
+    lower(trim(email))                as email,
+    upper(trim(uf))                   as uf,
+    cast(atualizado_em as timestamp)  as atualizado_em
+from bronze_clientes
+qualify row_number() over (partition by id order by atualizado_em desc, data_carga desc) = 1
+"""
+
+print(con.sql(STG_CLIENTES + " order by cliente_id"))
+`,
+dica:R`As colunas: ‹trim(nome)›, ‹lower(trim(email))›, ‹upper(trim(uf))› e ‹cast(atualizado_em as timestamp)›. A última versão, sem subconsulta: ‹qualify row_number() over (partition by id order by atualizado_em desc, data_carga desc) = 1› no fim do ‹select›.`,
+porque:R`Repare no que o ‹rank()› faria com o cliente 3: as duas linhas empatam em tudo e ganham rank 1, e o cliente sai duplicado na prata. O ‹row_number()› sempre escolhe uma só. É por isso que o modelo do projeto usa ‹row_number()› e desempata pela ‹data_carga›.`},
 faca:[
 "Criar a pasta transformar/ com dbt_project.yml, profiles.yml e a macro",
 "Rodar dbt debug até aparecer All checks passed",
@@ -372,6 +596,29 @@ q:[
 ]},
 
 {id:"p2-5",t:"Passo 5: dbt, ouro, incremental, snapshot e testes",min:90,tr:["c23"],
+prep:R`import duckdb
+con = duckdb.connect()
+con.execute("""
+create table fct_itens_vendidos as select * from (values
+    (101, 'P1', date '2026-12-01',  50.00, true),
+    (101, 'P2', date '2026-12-01',  25.50, true),
+    (102, 'P1', date '2026-12-01',  50.00, false),
+    (103, 'P3', date '2026-12-02', 120.00, true),
+    (104, 'P2', date '2026-12-02',  25.50, true),
+    (105, 'P3', date '2026-12-03', 120.00, true)
+) as t(pedido_id, produto_id, dia_pedido, valor, conta_na_receita)
+""")
+
+def montar_ouro(com_cancelados=False, sem_dia=None):
+    """A vendas_diarias (simplificada: dia e receita). Os parâmetros montam versões com defeito."""
+    filtro = "true" if com_cancelados else "conta_na_receita"
+    if sem_dia:
+        filtro += " and dia_pedido <> date '" + sem_dia + "'"
+    con.execute("create or replace table vendas_diarias as select dia_pedido as dia, round(sum(valor), 2) as receita "
+                "from fct_itens_vendidos where " + filtro + " group by all order by 1")
+
+montar_ouro()
+`,
 body:R`
 ## O ouro: fato e dimensões
 
@@ -440,6 +687,80 @@ O ‹dbt build› para os dependentes de um modelo cujo teste falhou: dado errad
 
 Rode a ingestão de mais um dia e o ‹dbt build› de novo: no log, a fato aparece como incremental e processa só os pedidos que mudaram.
 `,
+ex:{mode:"py",
+enun:R`
+Revisão do passo, aqui na página, com o DuckDB de verdade. Na conexão ‹con› estão a ‹fct_itens_vendidos› (com ‹dia_pedido›, ‹valor› e ‹conta_na_receita›) e uma ‹vendas_diarias› simplificada (‹dia› e ‹receita›). O código inicial traz o teste singular ‹receita_bate_com_os_itens.sql› do projeto, que compara os **totais**.
+
+Melhore o teste em ‹TESTE_RECEITA›: compare **dia a dia** e devolva uma linha por dia que não bate (diferença maior que 0.05), com as colunas ‹dia›, ‹receita_ouro› e ‹receita_itens›. Ele precisa pegar três defeitos, que a verificação monta com ‹montar_ouro(...)›:
+
+- o ouro somou os itens cancelados;
+- o ouro perdeu um dia inteiro (o dia existe nos itens, mas não no ouro: use ‹full outer join› e ‹coalesce›);
+- dois dias errados que **se compensam** (um com 10 a mais, outro com 10 a menos). O teste de totais deixa esse passar.
+`,
+start:R`TESTE_RECEITA = """
+with ouro as (
+    select sum(receita) as total from vendas_diarias
+),
+itens as (
+    select sum(valor) as total from fct_itens_vendidos where conta_na_receita
+)
+select ouro.total as total_ouro, itens.total as total_itens
+from ouro, itens
+where abs(ouro.total - itens.total) > 0.05
+"""
+
+montar_ouro(com_cancelados=True)       # um ouro com defeito, para ver o teste acusar
+print(con.sql(TESTE_RECEITA))
+montar_ouro()
+`,
+check:R`def _rodar():
+    r = con.sql(TESTE_RECEITA)
+    return r.columns, r.fetchall()
+montar_ouro()
+cols, linhas = _rodar()
+assert linhas == [], f"Com o ouro certo, o teste deve voltar vazio; voltou {linhas}."
+assert cols == ["dia", "receita_ouro", "receita_itens"], f"As colunas devem ser dia, receita_ouro e receita_itens; vieram {cols}."
+dias = lambda ls: sorted(str(l[0]) for l in ls)
+montar_ouro(com_cancelados=True)
+d = dias(_rodar()[1])
+assert d == ["2026-12-01"], f"Com os cancelados somados, só o dia 2026-12-01 não bate; o teste apontou {d}."
+montar_ouro(sem_dia="2026-12-02")
+d = dias(_rodar()[1])
+assert d == ["2026-12-02"], f"Com o dia 2026-12-02 faltando no ouro, o teste deve apontar esse dia (full outer join e coalesce); apontou {d}."
+montar_ouro()
+con.execute("update vendas_diarias set receita = receita + 10 where dia = date '2026-12-01'")
+con.execute("update vendas_diarias set receita = receita - 10 where dia = date '2026-12-02'")
+d = dias(_rodar()[1])
+assert d == ["2026-12-01", "2026-12-02"], f"Com +10 num dia e -10 no outro, o total bate, mas os dois dias estão errados; o teste apontou {d}."
+montar_ouro()
+`,
+sol:R`TESTE_RECEITA = """
+with ouro as (
+    select dia, sum(receita) as receita_ouro
+    from vendas_diarias
+    group by dia
+),
+itens as (
+    select dia_pedido as dia, sum(valor) as receita_itens
+    from fct_itens_vendidos
+    where conta_na_receita
+    group by dia_pedido
+)
+select
+    coalesce(o.dia, i.dia)          as dia,
+    coalesce(o.receita_ouro, 0)     as receita_ouro,
+    coalesce(i.receita_itens, 0)    as receita_itens
+from ouro o
+full outer join itens i on o.dia = i.dia
+where abs(coalesce(o.receita_ouro, 0) - coalesce(i.receita_itens, 0)) > 0.05
+"""
+
+montar_ouro(com_cancelados=True)       # um ouro com defeito, para ver o teste acusar
+print(con.sql(TESTE_RECEITA))
+montar_ouro()
+`,
+dica:R`Agrupe os dois lados por dia (no ouro, ‹group by dia›; nos itens, ‹group by dia_pedido›, com ‹where conta_na_receita›). Junte com ‹full outer join ... on o.dia = i.dia›, para um dia que só existe de um lado também aparecer, e troque o nulo por 0 com ‹coalesce›.`,
+porque:R`Um teste por total é bom alarme, mas não diz **onde** está o problema e deixa passar erros que se compensam. O teste por dia aponta a linha exata a investigar. No dbt, uma linha devolvida já é uma falha, e o ‹dbt build› mostra quantas foram.`},
 faca:[
 "Criar os modelos de marts, os testes e o snapshot",
 "Rodar dbt build e ver tudo PASS",
@@ -538,6 +859,52 @@ Com Docker Desktop, o caminho é o ‹docker-compose.yaml› oficial ("Running A
 
 Sem Docker e sem Codespaces? Siga com o ‹pipeline.py›: o conferidor aceita o DAG escrito, e a lógica é a mesma.
 `,
+ex:{mode:"py",
+enun:R`
+Revisão do passo, aqui na página: a conta de datas da tarefa ‹ingerir_dia› do DAG. Escreva ‹janela(logical_date, run_after)›, que devolve a tupla ‹(desde, ate)› de ‹date›s que a tarefa passa para o ‹ingerir.ingerir(desde=..., ate=...)›:
+
+- o momento de referência é o ‹logical_date›; numa execução manual sem ele (‹None›), vale o ‹run_after›;
+- o dia a carregar é o **anterior** ao momento de referência (o dia que já fechou);
+- ‹desde› é esse dia e ‹ate› é o dia seguinte a ele (o ‹ingerir› carrega ‹[desde, ate)›).
+
+Os momentos chegam como ‹datetime› com fuso UTC, como no Airflow 3.
+`,
+start:R`from datetime import date, datetime, timedelta, timezone
+
+
+def janela(logical_date, run_after):
+    momento = logical_date
+    dia = momento.date()
+    return dia, dia + timedelta(days=1)
+
+
+print(janela(datetime(2026, 12, 10, 6, 0, tzinfo=timezone.utc), None))
+`,
+check:R`from datetime import date, datetime, timezone
+utc = timezone.utc
+r = janela(datetime(2026, 12, 10, 6, 0, tzinfo=utc), datetime(2026, 12, 10, 6, 0, 3, tzinfo=utc))
+assert r == (date(2026, 12, 9), date(2026, 12, 10)), f"Disparo agendado às 06:00 do dia 10: carrega o dia 9, janela (09/12, 10/12). Veio {r}."
+assert all(type(x) is date for x in r), f"desde e ate devem ser date (use .date()), não datetime; vieram {[type(x).__name__ for x in r]}."
+try:
+    r = janela(None, datetime(2026, 12, 10, 14, 30, tzinfo=utc))
+except (AttributeError, TypeError):
+    raise AssertionError("Uma execução manual pode vir com logical_date None: aí use o run_after (logical_date or run_after).")
+assert r == (date(2026, 12, 9), date(2026, 12, 10)), f"Execução manual às 14:30 do dia 10, sem logical_date: carrega o dia 9. Veio {r}."
+r = janela(datetime(2026, 12, 1, 0, 30, tzinfo=utc), None)
+assert r == (date(2026, 11, 30), date(2026, 12, 1)), f"Disparo à 00:30 do dia 01/12: carrega 30/11, mesmo virando o mês. Veio {r}."
+`,
+sol:R`from datetime import date, datetime, timedelta, timezone
+
+
+def janela(logical_date, run_after):
+    momento = logical_date or run_after
+    dia = (momento - timedelta(days=1)).date()
+    return dia, dia + timedelta(days=1)
+
+
+print(janela(datetime(2026, 12, 10, 6, 0, tzinfo=timezone.utc), None))
+`,
+dica:R`‹momento = logical_date or run_after› e ‹dia = (momento - timedelta(days=1)).date()›: subtrair um dia do ‹datetime› e só depois pegar a data cuida da virada de mês sozinho.`},
 faca:[
 "Criar o pipeline.py e rodar o pipeline inteiro com um comando",
 "Criar dags/pipeline_loja.py",

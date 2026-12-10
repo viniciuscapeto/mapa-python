@@ -6,7 +6,7 @@
 // Uso:
 //   node dev/testar_navegador.mjs [ids...]          serve a pasta por HTTP: Pyodide 314 (pandas 3), worker de módulo
 //   node dev/testar_navegador.mjs --file [ids...]   abre por file://: Pyodide 0.27 (pandas 2), worker clássico
-//   --streamlit: confere também os painéis da tl-1 e da tl-5 (botão "▶ Abrir o painel", streamlit.html com o stlite).
+//   --streamlit: confere também os painéis da tl-1, da tl-5 e do pg-6 (botão "▶ Abrir o painel", streamlit.html com o stlite).
 //   Sem ids, ele já entra.
 // Variável CHROME: caminho do Chrome, se ele não for achado sozinho.
 //
@@ -148,8 +148,9 @@ for (const e of alvos) {
 // e espera as métricas calculadas a partir do coleta.csv da aula. Na tl-1, o botão do bloco da aula;
 // na tl-5, o botão do exercício, com a solução no editor.
 const PAINEIS = [
-  { id: "tl-1", seletor: "#aula [data-stl]" },
-  { id: "tl-5", seletor: "#astl", editor: true },
+  { id: "tl-1", seletor: "#aula [data-stl]", espera: ["Total (GB)", "952.5", "ERP_PROD"] },
+  { id: "tl-5", seletor: "#astl", editor: true, espera: ["Total (GB)", "952.5", "ERP_PROD"] },
+  { id: "pg-6", seletor: "#astl", editor: true, espera: ["Em alerta", "Críticos", "Atenção"] },
 ];
 for (const p of comStreamlit ? PAINEIS : []) {
   const t0 = Date.now();
@@ -179,9 +180,9 @@ for (const p of comStreamlit ? PAINEIS : []) {
       for (let i = 0; i < 180; i++) {
         await dorme(1000);
         texto = (await cdp2("Runtime.evaluate", { expression: "document.getElementById('root')?.innerText || ''", returnByValue: true })).result?.result?.value || "";
-        if (/Total \(GB\)/.test(texto) && texto.includes("952.5") && texto.includes("ERP_PROD")) break;
+        if (p.espera.every(t => texto.includes(t))) break;
       }
-      if (!(/Total \(GB\)/.test(texto) && texto.includes("952.5"))) msg = `o painel não mostrou as métricas em 3 min. Texto: ${texto.replace(/\s+/g, " ").slice(0, 200)} ${erros2.join(" | ").slice(0, 300)}`;
+      if (!p.espera.every(t => texto.includes(t))) msg = `o painel não mostrou ${p.espera.join(", ")} em 3 min. Texto: ${texto.replace(/\s+/g, " ").slice(0, 200)} ${erros2.join(" | ").slice(0, 300)}`;
       ws2.close();
     }
   }
