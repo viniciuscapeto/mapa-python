@@ -3,6 +3,58 @@
 Este arquivo existe para retomar o trabalho em outro PC ou em outra sessão do Claude.
 O texto é o mesmo nos dois repositórios: `planta-web` e `mapa-python`.
 
+## Para retomar amanhã (10/12, no PC do trabalho)
+
+**Estado em 09/12 à noite:** tudo pronto, sem pendência. As rodadas 3 e 4 terminaram, e as notas estão em **Planta Web 9,4** e **Mapa Python 9,4**. O que existe está na `main`, no ar (GitHub Pages) e com o CI verde. A `wip-melhorias` está igual à `main` nos dois repositórios. A página central (`viniciuscapeto.github.io`) não tem nada pendente. Os detalhes de cada rodada estão nas seções "Rodada 3" e "Rodada 4", no fim deste arquivo.
+
+### 1. Preparar o PC do trabalho
+
+```
+# nos dois repositórios (planta-web e mapa-python); a página central só precisa de git pull
+git fetch
+git checkout -B wip-melhorias origin/wip-melhorias
+git pull
+# se for um clone novo, o git precisa de identidade local (o PC de casa não tem global):
+git config user.name "SEU NOME"
+git config user.email "SEU EMAIL"
+```
+
+Precisa de: Node 22 ou mais novo, Python 3.12 ou mais novo (em casa, `py -3.14`), Google Chrome e Git.
+
+### 2. Conferir que está tudo verde (opcional; o CI já confere a cada push)
+
+Mapa Python:
+```
+python -m venv %TEMP%\venv-ex
+%TEMP%\venv-ex\Scripts\python -m pip install "pandas==3.0.2" -r dev/requirements-exercicios.txt
+set PYTHON=%TEMP%\venv-ex\Scripts\python
+node dev/testar_exercicios.mjs          # 97 exercícios no Python
+node dev/testar_navegador.mjs           # 97 no navegador (Pyodide 314) + o painel do Streamlit
+node dev/testar_navegador.mjs --file    # o mesmo abrindo por file:// (Pyodide 0.27)
+```
+
+Planta Web:
+```
+node dev/validar.mjs m04-ts             # um módulo (todos de uma vez leva uns 17 min)
+cd dev/playwright-real && npm install && set PW_CHANNEL=chrome && node conferir.mjs
+```
+
+### 3. O que dá para fazer a seguir (só se você quiser uma rodada 5)
+
+Os pontos fracos que ficaram depois da avaliação da rodada 4:
+- Mapa Python: o painel do Streamlit (tl-1) é só para abrir e mexer; dá para criar um exercício que confere o app pelo `streamlit.testing` (AppTest).
+- Mapa Python: os projetos-guia (pg, p2) não têm exercício no site, de propósito, porque o `conferir.py` cobre no PC. Dá para pôr exercícios pequenos de revisão.
+- Mapa Python: o site depende de internet (Pyodide pelo jsdelivr; FastAPI pelo PyPI no modo `file://`; Streamlit com uns 30 MB na primeira vez).
+- Planta Web: o conferidor do Projeto-guia roda no PC do aluno. A prova com o Playwright de verdade cobre só o lab testes-5; dá para estender a outros labs de teste.
+- Ainda não testados por ninguém: o Codespaces do GitHub em si (o CI usa o mesmo `.devcontainer` pelo `@devcontainers/cli`) e o Airflow com Docker na sua máquina (o CI já roda o compose oficial no job `airflow-docker`).
+
+### 4. Para o Claude retomar
+
+Peça: "leia o PROGRESSO.md do mapa-python e continue de onde parou". Cuidados que ele precisa seguir (estão também nas "Regras do projeto" e nas notas da rodada 3):
+- **Um teste de navegador por vez.** No fim, conferir se não sobrou nenhum `chrome.exe --headless`. Em 09/12, 102 processos travaram o PC.
+- **API do GitHub sem token:** 60 chamadas por hora, sem polling em loop. Não usar o token do git. Para ver o CI, usar as páginas públicas: `github.com/viniciuscapeto/<repo>/actions`, a página da execução (as anotações aparecem ali) e o selo `actions/workflows/validar.yml/badge.svg?branch=wip-melhorias`. O log completo exige login, por isso cada passo do CI escreve o fim da própria saída numa anotação quando falha.
+- **Merge na `main` só no fim de cada rodada**, com o CI verde.
+
 ## Pedido do usuário (08/12/2026)
 
 > Fazer as melhorias na ordem sugerida pela revisão, incluir uma parte de "lógica do zero" para quem ainda não aprendeu nada, corrigir os pontos fracos apontados na tabela de notas e fazer uma nova avaliação no final.
