@@ -3,29 +3,25 @@
 Este arquivo existe para retomar o trabalho em outro PC ou em outra sessão do Claude.
 O texto é o mesmo nos dois repositórios: `planta-web` e `mapa-python`.
 
-## Para retomar amanhã (10/12, no PC do trabalho)
+## Para retomar (estado em 10/12/2026 à noite)
 
-**Em 10/12, no PC do trabalho (mais tarde):** a rodada 6 terminou, com as notas em **Planta Web 9,6** e **Mapa Python 9,7**. Os detalhes estão na seção "Rodada 6", no fim deste arquivo.
+**Tudo pronto, sem pendência.** A rodada 6 terminou, com as notas em **Planta Web 9,6** e **Mapa Python 9,7**. Nos dois repositórios, tudo está no GitHub: `main` e `wip-melhorias` iguais (mapa-python d428ff6, planta-web 6088acd), no ar (GitHub Pages) e com o CI verde. Nenhuma alteração local e nenhum stash. O Docker Desktop está fechado, e os arquivos temporários de teste foram apagados. A página central (`viniciuscapeto.github.io`) não tem nada pendente.
 
-**Em 10/12, no PC do trabalho:** a rodada 5 terminou, com as notas em **Planta Web 9,5** e **Mapa Python 9,6**. Está tudo na `main`, no ar e com o CI verde, e a `wip-melhorias` está igual à `main`. Os detalhes estão na seção "Rodada 5", no fim deste arquivo. (O texto abaixo, de 09/12, fica como histórico.)
+Depois da rodada 6, ainda em 10/12: o workflow **Validar** da planta-web falhou 2 vezes na `main` com "Chrome não abriu". No runner do GitHub, a 1ª partida do Chrome às vezes passava dos 15 s que o `dev/validar.mjs` esperava. Não era erro nas aulas. Corrigido: agora ele espera até 45 s e tenta abrir 2 vezes (o mapa-python já esperava 45 s). Passou no CI da wip e da `main`.
 
-**Estado em 09/12 à noite:** tudo pronto, sem pendência. As rodadas 3 e 4 terminaram, e as notas estão em **Planta Web 9,4** e **Mapa Python 9,4**. O que existe está na `main`, no ar (GitHub Pages) e com o CI verde. A `wip-melhorias` está igual à `main` nos dois repositórios. A página central (`viniciuscapeto.github.io`) não tem nada pendente. Os detalhes de cada rodada estão nas seções "Rodada 3" e "Rodada 4", no fim deste arquivo.
+Resumo em linguagem simples (o que são os sites, as rodadas, o gráfico das notas, o rascunho e a versão oficial, e o robô Validar), no claude.ai, com a mesma conta: https://claude.ai/artifact/6XiWDhNkNUDr2zykgYHJii (o das rodadas 3 e 4: https://claude.ai/artifact/BMs5aHK2j6pm4ocpo5D9TP).
 
-Explicação em linguagem simples (rodadas 3 e 4), no claude.ai, com a mesma conta: https://claude.ai/artifact/BMs5aHK2j6pm4ocpo5D9TP
-
-### 1. Preparar o PC do trabalho
+### 1. Retomar (amanhã)
 
 ```
-# nos dois repositórios (planta-web e mapa-python); a página central só precisa de git pull
-git fetch
-git checkout -B wip-melhorias origin/wip-melhorias
+# nos dois repositórios (planta-web e mapa-python), dentro de cada pasta:
+git checkout wip-melhorias
 git pull
-# se for um clone novo, o git precisa de identidade local (o PC de casa não tem global):
-git config user.name "SEU NOME"
-git config user.email "SEU EMAIL"
+# clone novo: git checkout -B wip-melhorias origin/wip-melhorias
+# e, se o git não tiver identidade neste PC: git config user.name "SEU NOME" / git config user.email "SEU EMAIL"
 ```
 
-Precisa de: Node 22 ou mais novo, Python 3.12 ou mais novo (em casa, `py -3.14`), Google Chrome e Git.
+Depois, abra o Claude Code na pasta `estudos` e peça: **"leia o PROGRESSO.md do mapa-python e continue de onde parou"**. Precisa de: Node 22 ou mais novo (o vitest-real e o playwright-real pedem o 24), Python 3.12 ou mais novo, Google Chrome e Git. Neste PC do trabalho, o Node só chega à internet com `NODE_USE_ENV_PROXY=1` e `NODE_OPTIONS=--use-system-ca` (só para experimentos; os testes do site não precisam).
 
 ### 2. Conferir que está tudo verde (opcional; o CI já confere a cada push)
 
@@ -34,33 +30,35 @@ Mapa Python:
 python -m venv %TEMP%\venv-ex
 %TEMP%\venv-ex\Scripts\python -m pip install "pandas==3.0.2" -r dev/requirements-exercicios.txt
 set PYTHON=%TEMP%\venv-ex\Scripts\python
-node dev/testar_exercicios.mjs          # 97 exercícios no Python
-node dev/testar_navegador.mjs           # 97 no navegador (Pyodide 314) + o painel do Streamlit
-node dev/testar_navegador.mjs --file    # o mesmo abrindo por file:// (Pyodide 0.27)
+node dev/testar_exercicios.mjs             # 108 exercícios no Python
+node dev/testar_navegador.mjs              # 108 no navegador (Pyodide 314) + os 3 painéis do Streamlit
+node dev/testar_navegador.mjs --file       # o mesmo por file:// (Pyodide 0.27)
+node dev/testar_navegador.mjs --file tl-5 tl-2   # Streamlit antes do FastAPI, na mesma página
+node dev/testar_offline.mjs                # o modo sem internet (uns 2 min)
 ```
 
 Planta Web:
 ```
-node dev/validar.mjs m04-ts             # um módulo (todos de uma vez leva uns 17 min)
-cd dev/playwright-real && npm install && set PW_CHANNEL=chrome && node conferir.mjs
+node dev/validar.mjs m11-testes            # um módulo (todos de uma vez: uns 17 min)
+node dev/conferir_navegador.mjs            # conferidor no navegador = conferidor do terminal (precisa do git)
+cd dev/vitest-real && npm install && node conferir.mjs
+cd dev/playwright-real && npm install && set PW_CHANNEL=chrome && node conferir.mjs && node conferir-pagina.mjs
 ```
 
-### 3. O que dá para fazer a seguir (só se você quiser uma rodada 5)
+### 3. O que dá para fazer a seguir (só se você quiser uma rodada 7)
 
-Os pontos fracos que ficaram depois da avaliação da rodada 4:
-- Mapa Python: o painel do Streamlit (tl-1) é só para abrir e mexer; dá para criar um exercício que confere o app pelo `streamlit.testing` (AppTest).
-- Mapa Python: os projetos-guia (pg, p2) não têm exercício no site, de propósito, porque o `conferir.py` cobre no PC. Dá para pôr exercícios pequenos de revisão.
-- Mapa Python: o site depende de internet (Pyodide pelo jsdelivr; FastAPI pelo PyPI no modo `file://`; Streamlit com uns 30 MB na primeira vez).
-- Planta Web: o conferidor do Projeto-guia roda no PC do aluno. A prova com o Playwright de verdade cobre só o lab testes-5; dá para estender a outros labs de teste.
-- Ainda não testados por ninguém: o Codespaces do GitHub em si (o CI usa o mesmo `.devcontainer` pelo `@devcontainers/cli`) e o Airflow com Docker na sua máquina (o CI já roda o compose oficial no job `airflow-docker`).
+Os pontos fracos que ficaram depois da avaliação da rodada 6 (detalhes no fim da seção "Rodada 6"):
+- Mapa Python: o modo `file://` continua precisando de internet (limite do navegador; o botão ensina a servir a pasta). O stlite 1.14.0, o mais novo, traz o Streamlit 1.65.0, e o `AppTest` usa o 1.68.0: trocar quando sair um stlite novo. O Codespaces em si continua sem teste (exige login).
+- Planta Web: no navegador, o conferidor não roda o `--rodar`. No Firefox e no Safari, a escolha da pasta lê também o `node_modules` (lento). O aviso de push fica "não consegui ler" quando os commits locais já foram empacotados. Os minis de teste só têm parte da API: um matcher que eles não têm (por exemplo `toBeCloseTo`) dá erro no lab. Uma ideia: uma mensagem clara ("o lab não tem toBeCloseTo; no projeto ele existe") ou implementar os mais comuns, com caso na bateria.
 
-### 4. Para o Claude retomar
+### 4. Cuidados para o Claude (estão também nas "Regras do projeto" e nas notas da rodada 3)
 
-Peça: "leia o PROGRESSO.md do mapa-python e continue de onde parou". Cuidados que ele precisa seguir (estão também nas "Regras do projeto" e nas notas da rodada 3):
 - **Um teste de navegador por vez.** No fim, conferir se não sobrou nenhum `chrome.exe --headless`. Em 09/12, 102 processos travaram o PC.
-- **API do GitHub sem token:** 60 chamadas por hora, sem polling em loop. Não usar o token do git. Para ver o CI, usar as páginas públicas: `github.com/viniciuscapeto/<repo>/actions`, a página da execução (as anotações aparecem ali) e o selo `actions/workflows/validar.yml/badge.svg?branch=wip-melhorias`. O log completo exige login, por isso cada passo do CI escreve o fim da própria saída numa anotação quando falha.
-- **Merge na `main` só no fim de cada rodada**, com o CI verde.
-
+- **API do GitHub sem token:** 60 chamadas por hora, sem polling em loop. Não usar o token do git. Para ver o CI, usar as páginas públicas: `github.com/viniciuscapeto/<repo>/actions`, a página da execução (as anotações aparecem ali) e o selo `actions/workflows/validar.yml/badge.svg?branch=wip-melhorias`. Pela API pública, `actions/runs?branch=...` e `runs/<id>/jobs` mostram o passo que falhou.
+- **Merge na `main` só no fim de cada rodada**, com o CI verde, por fast-forward.
+- **Um commit e um push por item**, e o PROGRESSO.md copiado para o outro repositório a cada marcação.
+- Nunca mudar os ids das aulas, e nas listas `faca` só acrescentar no fim (o progresso salvo usa os índices).
+- Responder ao usuário em português, em linguagem simples: em 10/12 ele se perdeu com os termos técnicos. Explique o que está rodando e por quê.
 ## Pedido do usuário (08/12/2026)
 
 > Fazer as melhorias na ordem sugerida pela revisão, incluir uma parte de "lógica do zero" para quem ainda não aprendeu nada, corrigir os pontos fracos apontados na tabela de notas e fazer uma nova avaliação no final.
@@ -365,3 +363,4 @@ Depois dos 5:
     - Mapa Python: o `file://` continua precisando de internet (o navegador não deixa um site aberto do disco guardar nada; o botão ensina a saída). O stlite 1.14.0, o mais novo, traz o Streamlit 1.65.0, e o `AppTest` usa o 1.68.0: os elementos das aulas existem nos dois, e o CI abre os 3 painéis, mas um elemento novo do Streamlit poderia funcionar no "Rodar" e não no "Abrir o painel". O Codespaces em si continua sem teste (exige login).
     - Planta Web: no navegador, o conferidor não roda o `--rodar` (lint, typecheck, testes e build). No Firefox e no Safari, a escolha da pasta lê também o `node_modules` (lento em projetos grandes). O aviso de push fica "não consegui ler" quando os commits locais já foram empacotados. Os minis só têm parte da API: um matcher que eles não têm (por exemplo `toBeCloseTo`) dá erro no lab e funcionaria no projeto.
 - [x] Juntar a `wip-melhorias` na `main` nos dois repositórios, com o CI verde (10/12, fast-forward: mapa-python 36194ee, planta-web 22656de). A página central não mudou (os totais são os mesmos: 113 aulas e 108 exercícios no Mapa, 113 labs na Planta).
+- [x] Depois da rodada (10/12, à noite): o Validar da planta-web falhava às vezes na `main` com "Chrome não abriu" (o runner do GitHub demorava mais de 15 s para abrir o Chrome). O `dev/validar.mjs` agora espera até 45 s e tenta 2 vezes (6088acd, CI verde na wip e na `main`). Arquivos temporários de teste apagados.
