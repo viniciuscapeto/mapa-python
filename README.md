@@ -28,13 +28,15 @@ css/app.css           estilos
 js/dados.js           dados do mapa: linhas, estações e o conteúdo de cada uma (LINES, INFO, DEEP)
 js/app.js             mapa SVG, laboratório, roteiro, trilha (const PH), timer, quiz e glossário
 aulas/motor.js        motor das aulas: leitor, markdown, Pyodide num Web Worker, correção, progresso
+streamlit.html        abre os blocos ~~~stl das aulas (painel do Streamlit) no navegador, com o stlite
 aulas/m0-inicio.js    módulos de aulas, cada um faz window.AULAS.push({...})
 aulas/m0b-logica.js   lógica de programação do zero (id lg)
 aulas/m1-python.js … m6-ferramentas.js
 total.json            totais (módulos, aulas, exercícios, minutos), lidos pela página central
 dev/total.mjs         gera o total.json
 dev/testar_exercicios.mjs  confere cada exercício com o Python de verdade (sol passa, start falha)
-dev/testar_navegador.mjs   o mesmo no site, no Chrome headless com o Pyodide (HTTP, ou --file para file://)
+dev/testar_navegador.mjs   o mesmo no site, no Chrome headless com o Pyodide (HTTP, ou --file para file://),
+                           e o painel do Streamlit da tl-1 (na execução completa, ou com --streamlit)
 .github/workflows/    CI: exercícios (Python e navegador), arquivos gerados, projetos-guia e o DAG no Airflow
 dev/projeto-guia/     projeto de referência do módulo Projeto-guia e o gerador da aula m3c
 dev/projeto-guia2/    projeto de referência do Projeto-guia 2 (API, ingestão, dbt, Airflow, CI); gera aulas/m6b-projeto2.js

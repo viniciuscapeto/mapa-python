@@ -26,12 +26,12 @@ let BLK=[];
 function sqlhl(s){
   return esc(s).replace(/(--[^\n]*)|('[^']*')|\b(\d+(?:\.\d+)?)\b|\b([A-Za-z_]+)\b/g,(m,c,str,num,w)=>c?`<i class="c">${c}</i>`:str?`<i class="s">${str}</i>`:num?`<i class="n">${num}</i>`:/^(SELECT|FROM|WHERE|AND|OR|NOT|GROUP|BY|ORDER|DESC|ASC|AS|SUM|AVG|COUNT|MAX|MIN|WITH|RECURSIVE|JOIN|LEFT|INNER|ON|OVER|PARTITION|ROW_NUMBER|RANK|DENSE_RANK|LAG|LEAD|CASE|WHEN|THEN|ELSE|END|HAVING|LIMIT|INSERT|INTO|VALUES|UPDATE|SET|DELETE|CREATE|TABLE|VIEW|IN|IS|NULL|DISTINCT|UNION|ALL|ROWS|BETWEEN|UNBOUNDED|PRECEDING|CURRENT|ROW|COALESCE|ROUND|MERGE|USING|MATCHED|CAST|SELECT|TOP|FOLLOWING|FIRST_VALUE|NTILE|ON|CONFLICT|DO|REPLACE|IF|EXISTS|PRIMARY|KEY|INTEGER|TEXT|REAL|DATE)$/i.test(w)?`<i class="k">${w}</i>`:w);
 }
-const hlOf=(lang,code)=>lang==="sql"||lang==="sqlx"?sqlhl(code):(lang==="py"||lang==="pyx")?M.hl(code):esc(code);
+const hlOf=(lang,code)=>lang==="sql"||lang==="sqlx"?sqlhl(code):(lang==="py"||lang==="pyx"||lang==="stl")?M.hl(code):esc(code);
 function codeBlock(lang,code){
   const run=lang==="py"||lang==="sql";
-  const name={py:"exemplo.py",pyx:"no seu PC",sql:"consulta.sql",sqlx:"SQL",sh:"terminal",yml:"arquivo .yml",txt:""}[lang]??"";
+  const name={py:"exemplo.py",pyx:"no seu PC",stl:"painel.py (Streamlit)",sql:"consulta.sql",sqlx:"SQL",sh:"terminal",yml:"arquivo .yml",txt:""}[lang]??"";
   const i=BLK.push({lang,code})-1;
-  return `<div class="win acode" data-b="${i}"><div class="bar"><b></b><b></b><b></b><span>${esc(name)}</span>${run?`<button class="btn run" data-runb="${i}">▶ Rodar</button>`:`${lang==="pyx"?`<em class="off">não roda no navegador</em>`:""}<button class="btn" data-copyb="${i}">Copiar</button>`}</div><pre><code>${hlOf(lang,code)}</code></pre>${run?`<pre class="term" hidden></pre>`:""}</div>`;
+  return `<div class="win acode" data-b="${i}"><div class="bar"><b></b><b></b><b></b><span>${esc(name)}</span>${lang==="stl"?`<button class="btn run" data-stl="${i}">▶ Abrir o painel</button>`:""}${run?`<button class="btn run" data-runb="${i}">▶ Rodar</button>`:`${lang==="pyx"?`<em class="off">não roda no navegador</em>`:""}<button class="btn" data-copyb="${i}">Copiar</button>`}</div><pre><code>${hlOf(lang,code)}</code></pre>${run?`<pre class="term" hidden></pre>`:""}</div>`;
 }
 function md(src){
   const L=String(src).replace(/^\s*\n/,"").replace(/\s+$/,"").split("\n");let h="",i=0;
@@ -383,6 +383,10 @@ const box=$("aula");
 box.addEventListener("click",e=>{
   const t=e.target.closest("button");if(!t)return;
   if(t.dataset.runb!==undefined){runBlock(+t.dataset.runb,t);return}
+  /* Streamlit: o painel abre em streamlit.html (stlite), com o código do bloco e os arquivos da aula */
+  if(t.dataset.stl!==undefined){
+    try{localStorage.setItem("mapa-python-stlite",JSON.stringify({codigo:BLK[+t.dataset.stl].code,arquivos:cur.stl?.arquivos||{}}))}catch(_){}
+    window.open("streamlit.html","_blank");return}
   if(t.dataset.copyb!==undefined){
     const txt=BLK[+t.dataset.copyb].code,ok=()=>{t.textContent="Copiado!";setTimeout(()=>t.textContent="Copiar",1500)};
     try{navigator.clipboard.writeText(txt).then(ok,()=>{t.textContent="Selecione e copie"})}catch(_){t.textContent="Selecione e copie"}

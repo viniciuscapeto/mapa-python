@@ -1,9 +1,7 @@
 {
 const R=String.raw;
-(window.AULAS=window.AULAS||[]).push({
-id:"tl",t:"Telas e APIs: mostrar os dados",c:"#18c26e",fase:"Roteiro · semana 4",
-prep:R`from pathlib import Path
-Path("coleta.csv").write_text("""data,servidor,banco,gb
+/* o CSV da coleta: escrito pelo prep (Python) e entregue ao painel do Streamlit no navegador (stlite) */
+const COLETA=`data,servidor,banco,gb
 2026-12-01,SRVSQL01,ERP_PROD,410.2
 2026-12-01,SRVSQL02,DW,197.9
 2026-12-01,SRVORA01,MES,248.7
@@ -11,15 +9,20 @@ Path("coleta.csv").write_text("""data,servidor,banco,gb
 2026-12-02,SRVSQL02,DW,198.3
 2026-12-02,SRVORA01,MES,250.0
 2026-12-02,SRVORA01,FIN,91.5
-""", encoding="utf-8")
+`;
+(window.AULAS=window.AULAS||[]).push({
+id:"tl",t:"Telas e APIs: mostrar os dados",c:"#18c26e",fase:"Roteiro · semana 4",
+prep:R`from pathlib import Path
+Path("coleta.csv").write_text("""${COLETA}""", encoding="utf-8")
 `,
 aulas:[
 
 {id:"tl-1",t:"Streamlit: um painel em uma tarde",min:30,st:["Streamlit","matplotlib"],
+stl:{arquivos:{"coleta.csv":COLETA}},
 body:R`
 O gestor quer ver o tamanho dos bancos, com filtro por servidor e um gráfico. Sem saber HTML, você resolve com o **Streamlit**: cada linha de Python vira um pedaço da tela, de cima para baixo.
 
-~~~pyx
+~~~stl
 # painel.py
 import pandas as pd
 import streamlit as st
@@ -46,7 +49,9 @@ st.line_chart(df.pivot_table(index="data", columns="banco", values="gb"))
 st.dataframe(hoje.sort_values("gb", ascending=False), width="stretch")
 ~~~
 
-Para rodar: ‹python -m pip install streamlit› e ‹streamlit run painel.py›. O navegador abre em ‹http://localhost:8501›. Salvou o arquivo, a tela atualiza.
+Clique em **▶ Abrir o painel**: ele abre numa aba nova, rodando aqui no navegador com o **stlite** (o Streamlit sobre o mesmo Python do site). Mexa no filtro de servidor e veja o script rodar de novo. A primeira abertura baixa o Streamlit e leva uns 10 a 30 segundos.
+
+No seu PC, o mesmo arquivo roda com ‹python -m pip install streamlit› e ‹streamlit run painel.py›. O navegador abre em ‹http://localhost:8501›. Salvou o arquivo, a tela atualiza.
 
 ## Como o Streamlit pensa
 

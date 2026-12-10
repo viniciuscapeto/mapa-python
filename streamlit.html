@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel Streamlit no navegador · Mapa Python</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@stlite/browser@1.14.0/build/stlite.css">
+<style>
+  body { margin: 0; font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  #aviso { padding: 24px 16px; color: #334155; }
+</style>
+</head>
+<body>
+<div id="aviso">Carregando o Streamlit no navegador (stlite). Na primeira vez, ele baixa uns 30 MB e leva de 10 a 30 segundos…</div>
+<div id="root"></div>
+<script type="module">
+import { mount } from "https://cdn.jsdelivr.net/npm/@stlite/browser@1.14.0/build/stlite.js";
+const aviso = document.getElementById("aviso");
+let app;
+try { app = JSON.parse(localStorage.getItem("mapa-python-stlite") || "null"); } catch (_) {}
+if (!app || !app.codigo) {
+  aviso.textContent = "Nenhum painel para abrir. Volte à aula e clique em “▶ Abrir o painel”.";
+} else {
+  const arquivos = { "painel.py": app.codigo, ...(app.arquivos || {}) };
+  mount({ requirements: app.requisitos || [], entrypoint: "painel.py", files: arquivos }, document.getElementById("root"));
+  const obs = new MutationObserver(() => { if (document.querySelector("#root [data-testid]")) { aviso.remove(); obs.disconnect(); } });
+  obs.observe(document.getElementById("root"), { childList: true, subtree: true });
+}
+</script>
+</body>
+</html>

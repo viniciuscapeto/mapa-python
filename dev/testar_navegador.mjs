@@ -6,6 +6,8 @@
 // Uso:
 //   node dev/testar_navegador.mjs [ids...]          serve a pasta por HTTP: Pyodide 314 (pandas 3), worker de módulo
 //   node dev/testar_navegador.mjs --file [ids...]   abre por file://: Pyodide 0.27 (pandas 2), worker clássico
+//   --streamlit: confere também o painel da tl-1 (botão "▶ Abrir o painel", streamlit.html com o stlite).
+//   Sem ids, ele já entra.
 // Variável CHROME: caminho do Chrome, se ele não for achado sozinho.
 //
 // Abre UM Chrome só e, no fim, fecha todos os processos dele pelo perfil (no Windows, o chrome.exe aberto
@@ -22,6 +24,7 @@ const raiz = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
 const porArquivo = args.includes("--file");
 const filtro = args.filter(a => !a.startsWith("--"));
+const comStreamlit = args.includes("--streamlit") || !filtro.length;   // o painel da tl-1 (stlite) entra na execução completa
 
 const CHROME = [
   process.env.CHROME,
@@ -101,7 +104,7 @@ for (let i = 0; i < 40 && !(await avalia("!!(window.AULAS && document.getElement
 
 const lista = await avalia(`window.AULAS.flatMap(m => m.aulas.filter(a => a.ex).map(a => ({ id: a.id, t: a.t, sol: a.ex.sol, start: a.ex.start, sql: a.ex.mode === 'sql' })))`);
 const alvos = filtro.length ? lista.filter(e => filtro.includes(e.id)) : lista;
-if (!alvos.length) { console.error("Nenhum exercício encontrado."); anota("Página", "nenhum exercício encontrado em " + base); sair(1); }
+if (!alvos.length && !comStreamlit) { console.error("Nenhum exercício encontrado."); anota("Página", "nenhum exercício encontrado em " + base); sair(1); }
 console.log(`${porArquivo ? "file://" : "HTTP"} · ${alvos.length} exercício(s) · ${base}`);
 
 // verifica um código na aula aberta e devolve {ok, msg, saida}
@@ -140,6 +143,42 @@ for (const e of alvos) {
   const seg = ((Date.now() - t0) / 1000).toFixed(1);
   if (problemas.length) { resumo.push(`${e.id}: ${problemas.join(" / ").slice(0, 400)}`); falhas++; console.log(`  ✘ ${e.id} (${seg}s)`); problemas.forEach(p => console.log("     - " + p.replace(/\n/g, "\n       "))); }
   else console.log(`  ✔ ${e.id} (${seg}s)`);
+}
+// o painel do Streamlit (tl-1): clica em "▶ Abrir o painel", segue a aba nova (streamlit.html, com o stlite)
+// e espera as métricas calculadas a partir do coleta.csv da aula
+if (comStreamlit) {
+  const t0 = Date.now();
+  let msg = "";
+  await avalia(`location.hash = '#aula-tl-1'`);
+  let botao = false;
+  for (let i = 0; i < 60 && !botao; i++) { botao = await avalia(`!!document.querySelector('#aula [data-stl]')`); if (!botao) await dorme(250); }
+  if (!botao) msg = "a aula tl-1 não mostrou o botão ▶ Abrir o painel";
+  else {
+    // userGesture: como um clique de verdade (sem ele, o bloqueador de pop-ups barra o window.open)
+    await cdp("Runtime.evaluate", { expression: `document.querySelector('#aula [data-stl]').click()`, userGesture: true });
+    let aba;
+    for (let i = 0; i < 40 && !aba; i++) { await dorme(250); try { aba = (await (await fetch(`http://127.0.0.1:${porta}/json/list`)).json()).find(x => x.type === "page" && x.url.includes("streamlit.html")); } catch {} }
+    if (!aba) msg = "o botão não abriu a aba streamlit.html";
+    else {
+      const ws2 = new WebSocket(aba.webSocketDebuggerUrl); await new Promise(r => ws2.addEventListener("open", r, { once: true }));
+      let s2 = 0; const p2 = new Map(); const erros2 = [];
+      ws2.addEventListener("message", ev => { const m = JSON.parse(ev.data); if (m.id && p2.has(m.id)) { p2.get(m.id)(m); p2.delete(m.id); }
+        if (m.method === "Runtime.exceptionThrown") erros2.push(m.params.exceptionDetails.exception?.description?.split("\n")[0] || m.params.exceptionDetails.text); });
+      const cdp2 = (method, params = {}) => new Promise(r => { const id = ++s2; p2.set(id, r); ws2.send(JSON.stringify({ id, method, params })); });
+      await cdp2("Runtime.enable");
+      let texto = "";
+      for (let i = 0; i < 180; i++) {
+        await dorme(1000);
+        texto = (await cdp2("Runtime.evaluate", { expression: "document.getElementById('root')?.innerText || ''", returnByValue: true })).result?.result?.value || "";
+        if (/Total \(GB\)/.test(texto) && texto.includes("952.5") && texto.includes("ERP_PROD")) break;
+      }
+      if (!(/Total \(GB\)/.test(texto) && texto.includes("952.5"))) msg = `o painel não mostrou as métricas em 3 min. Texto: ${texto.replace(/\s+/g, " ").slice(0, 200)} ${erros2.join(" | ").slice(0, 300)}`;
+      ws2.close();
+    }
+  }
+  const seg = ((Date.now() - t0) / 1000).toFixed(1);
+  if (msg) { falhas++; resumo.push("Streamlit (tl-1): " + msg); console.log(`  ✘ Streamlit no navegador, tl-1 (${seg}s)\n     - ${msg}`); }
+  else console.log(`  ✔ Streamlit no navegador, tl-1 (${seg}s)`);
 }
 if (erros.length) { console.log("\nErros de JavaScript na página:"); [...new Set(erros)].forEach(x => console.log("  " + x)); falhas += erros.length; resumo.push(...new Set(erros)); }
 if (resumo.length) anota(`${falhas} problema(s)`, resumo.slice(0, 40).join("\n"));
