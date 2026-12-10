@@ -227,4 +227,4 @@ Depois dos 5:
   - Pontos fracos que ficam:
     - Mapa Python: os projetos-guia (pg, p2) continuam sem exercício no site, de propósito, porque o `conferir.py` faz esse papel no PC. O painel do Streamlit é um exemplo para abrir e mexer, sem correção automática. O site depende de CDNs (jsdelivr, PyPI no modo `file://`), e o Streamlit baixa uns 30 MB na primeira vez. O CI usa o `@devcontainers/cli`, não o Codespaces em si.
     - Planta Web: o conferidor do Projeto-guia depende do PC do aluno. A prova contra o Playwright real cobre só o lab testes-5.
-- [ ] Juntar a `wip-melhorias` na `main` nos dois repositórios, com o CI verde.
+- [x] Juntar a `wip-melhorias` na `main` nos dois repositórios, com o CI verde (09/12, fast-forward: mapa-python d96bf52, planta-web e1d3d6e). Conferido no ar: Mapa com 97 exercícios e a `streamlit.html`, Planta com 113 labs. A página central não mudou.
