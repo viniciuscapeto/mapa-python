@@ -611,24 +611,61 @@ function importsDasAulas(){
   for(const f of fontes)for(const m of String(f).matchAll(/^[ \t]*(?:import[ \t]+([A-Za-z]\w*)|from[ \t]+([A-Za-z]\w*)[\w.]*[ \t]+import\b)/gm))mods.add(m[1]||m[2]);
   return [...mods].sort();
 }
+/* os painéis do Streamlit das aulas (blocos ~~~stl e a solução dos exercícios de painel), com os arquivos de cada aula */
+function paineisDasAulas(){
+  const ps=[];
+  for(const m of MODS)for(const a of m.aulas){
+    const arquivos=a.stl?.arquivos||{};
+    for(const b of String(a.body).matchAll(/^~~~stl\n([\s\S]*?)^~~~/gm))ps.push({codigo:b[1],arquivos});
+    if(a.ex?.mode==="stl")ps.push({codigo:a.ex.sol,arquivos});
+  }
+  return ps;
+}
+/* O "▶ Abrir o painel" usa outro Python (o do stlite) e baixa a tela do Streamlit aos pedaços, conforme os
+   elementos aparecem (tabela, gráfico...). Para guardar tudo, cada painel das aulas abre uma vez num iframe
+   fora da tela (streamlit.html?preparar=N), que avisa quando o painel terminou de desenhar. */
+function guardarPainel(i){
+  return new Promise(ok=>{
+    const f=document.createElement("iframe");
+    f.style.cssText="position:fixed;left:-12000px;top:0;width:1200px;height:900px;border:0";
+    f.setAttribute("aria-hidden","true");f.tabIndex=-1;
+    const fim=r=>{clearTimeout(t);removeEventListener("message",ouve);f.remove();ok(r)};
+    const ouve=e=>{if(e.source===f.contentWindow&&e.data&&e.data.stlitePronto===i)fim(e.data.ok?"":e.data.erro||"erro")};
+    const t=setTimeout(()=>fim("demorou mais de 4 minutos"),240000);
+    addEventListener("message",ouve);
+    f.src="streamlit.html?preparar="+i;document.body.append(f);
+  });
+}
 function renderOff(){
   const b=$("aoff");if(!b)return;
-  b.hidden=!("serviceWorker" in navigator&&location.protocol.startsWith("http"));
+  const http=location.protocol.startsWith("http");
+  b.hidden=!("serviceWorker" in navigator)&&http;
   const q=localStorage.getItem(OFF);
   b.disabled=false;
-  b.textContent=q?`✓ Pronto para usar sem internet (${ddmm(q)}) · atualizar`:"⤓ Preparar para usar sem internet";
+  b.textContent=!http?"⤓ Usar sem internet?":q?`✓ Pronto para usar sem internet (${ddmm(q)}) · atualizar`:"⤓ Preparar para usar sem internet";
 }
 async function prepararOff(){
   const b=$("aoff"),msg=$("aoffmsg");
-  if(!confirm("Baixar agora o Python do navegador e todos os pacotes das aulas (uns 80 MB, uma vez só)? Depois, as aulas funcionam sem internet neste navegador."))return;
+  /* aberto direto do disco, o navegador não deixa o site guardar nada: explica como servir a pasta */
+  if(!location.protocol.startsWith("http")){
+    msg.innerHTML=`Aberto direto do disco (file://), o navegador não deixa o site guardar o Python. Duas saídas: <b>use o site publicado</b> (<a href="https://viniciuscapeto.github.io/mapa-python/" target="_blank" rel="noopener">viniciuscapeto.github.io/mapa-python</a>) e clique neste botão lá; ou <b>sirva esta pasta</b> no seu PC: no terminal, dentro da pasta do site, rode <code>py -m http.server 8000</code> (no Mac e no Linux, <code>python3 -m http.server 8000</code>), abra <a href="http://localhost:8000/" target="_blank" rel="noopener">http://localhost:8000</a> e clique neste botão lá.`;
+    msg.hidden=!msg.hidden;return}
+  if(!confirm("Baixar agora o Python do navegador, todos os pacotes das aulas e os painéis do Streamlit (uns 120 MB, uma vez só)? Depois, as aulas funcionam sem internet neste navegador."))return;
   b.disabled=true;b.textContent="⤓ Baixando o Python e os pacotes… (alguns minutos)";msg.hidden=true;
   const mods=importsDasAulas();
   const code=mods.map(m=>`try:\n    import ${m}\nexcept Exception:\n    pass`).join("\n")+`\nprint("ok")`;
   const d=await runPy([{k:"prep",code}],null,{carga:900000,exec:120000});
-  if(d.ok){
-    try{localStorage.setItem(OFF,dia())}catch(_){}
-    msg.textContent=`Pronto: o Python e ${mods.length} bibliotecas ficaram guardados neste navegador. Os painéis do Streamlit (▶ Abrir o painel) usam outro Python: abra um deles uma vez com internet para guardá-lo também.`;
-  }else msg.textContent="Não terminou: "+cleanErr(d).trim().split("\n").pop()+" Tente de novo com internet.";
+  if(!d.ok){msg.textContent="Não terminou: "+cleanErr(d).trim().split("\n").pop()+" Tente de novo com internet.";msg.hidden=false;renderOff();return}
+  const ps=paineisDasAulas();let falhou="";
+  try{localStorage.setItem("mapa-python-stlite-preparar",JSON.stringify(ps))}catch(_){}
+  for(let i=0;i<ps.length&&!falhou;i++){
+    b.textContent=`⤓ Guardando os painéis do Streamlit (${i+1} de ${ps.length})…`;
+    falhou=await guardarPainel(i);
+  }
+  try{localStorage.removeItem("mapa-python-stlite-preparar")}catch(_){}
+  if(falhou){msg.textContent=`O Python e ${mods.length} bibliotecas ficaram guardados, mas os painéis do Streamlit não terminaram (${falhou}). Tente de novo com internet.`;msg.hidden=false;renderOff();return}
+  try{localStorage.setItem(OFF,dia())}catch(_){}
+  msg.textContent=`Pronto: o Python, ${mods.length} bibliotecas e os ${ps.length} painéis do Streamlit ficaram guardados neste navegador.`;
   msg.hidden=false;renderOff();
 }
 if($("aoff")){$("aoff").addEventListener("click",prepararOff);renderOff()}

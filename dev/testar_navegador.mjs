@@ -108,6 +108,13 @@ const lista = await avalia(`window.AULAS.flatMap(m => m.aulas.filter(a => a.ex).
 const alvos = filtro.length ? filtro.map(id => lista.find(e => e.id === id)).filter(Boolean) : lista;
 if (!alvos.length && !comStreamlit) { console.error("Nenhum exercício encontrado."); anota("Página", "nenhum exercício encontrado em " + base); sair(1); }
 console.log(`${porArquivo ? "file://" : "HTTP"} · ${alvos.length} exercício(s) · ${base}`);
+// no file://, o botão "Usar sem internet?" não baixa nada: explica como servir a pasta por HTTP
+if (porArquivo) {
+  const off = await avalia(`(() => { const b = document.getElementById('aoff'); if (!b || b.hidden) return 'o botão sumiu';
+    b.click(); const m = document.getElementById('aoffmsg'); const t = m && !m.hidden ? m.textContent : ''; b.click(); return t; })()`);
+  if (!/http\.server/.test(off || "")) { console.log(`  ✘ botão "Usar sem internet?" no file://: ${off}`); anota("Sem internet no file://", String(off)); sair(1); }
+  console.log('  ✔ botão "Usar sem internet?" no file:// explica o http.server');
+}
 
 // verifica um código na aula aberta e devolve {ok, msg, saida}
 async function verificar(id, titulo, codigo) {

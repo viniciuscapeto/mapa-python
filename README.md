@@ -62,7 +62,7 @@ dev/projeto-guia2/    projeto de referência do Projeto-guia 2 (API, ingestão, 
 
 - **Python no navegador**: Pyodide do `cdn.jsdelivr.net`, num Web Worker: o 314 (Python 3.14, pandas 3) pelo site publicado e o 0.27.8 (Python 3.12, pandas 2.2) quando a página é aberta direto do disco. Na primeira execução ele baixa o Python, o que leva alguns segundos; depois a execução é imediata. O pandas é carregado sob demanda. O FastAPI e o Streamlit vêm do PyPI pelo `micropip` quando uma aula usa.
 - **Correção**: o motor roda o código do aluno e depois o `check`. Um `assert` que falha vira a mensagem mostrada ao aluno. Nos exercícios `stl`, o código do aluno é o `painel.py` inteiro: ele roda pelo `AppTest` do Streamlit (sem servidor; o `STL_PRE` do motor faz ele rodar sem threads no Pyodide), e o `check` lê a tela e simula cliques com o `at`.
-- **Sem internet**: com o site servido por HTTP(S), o `sw.js` guarda tudo o que o site baixa (o site e as listas do PyPI da rede primeiro; o Pyodide, o stlite e os pacotes, que têm versão no endereço, do cache primeiro). O botão "⤓ Preparar para usar sem internet", no topo das Aulas, baixa de uma vez o Python e todas as bibliotecas que as aulas importam (uns 75 MB). Aberto direto do disco (`file://`), o navegador não usa service worker, e o site continua precisando de internet.
+- **Sem internet**: com o site servido por HTTP(S), o `sw.js` guarda tudo o que o site baixa (o site e as listas do PyPI da rede primeiro; o Pyodide, o stlite e os pacotes, que têm versão no endereço, do cache primeiro). O botão "⤓ Preparar para usar sem internet", no topo das Aulas, baixa de uma vez o Python, todas as bibliotecas que as aulas importam e os painéis do Streamlit (cada painel das aulas abre uma vez num iframe fora da tela, `streamlit.html?preparar=N`, para o stlite e os pedaços da tela, como a tabela e o gráfico, ficarem guardados; uns 120 MB). Aberto direto do disco (`file://`), o navegador não usa service worker: ali o botão vira "⤓ Usar sem internet?" e explica as duas saídas (o site publicado, ou servir a pasta com `py -m http.server 8000` e abrir `http://localhost:8000`).
 - **Progresso**: fica no `localStorage` do navegador, não em servidor. Dá para baixar e importar o progresso em JSON.
 
 | Chave | Conteúdo |
@@ -73,11 +73,12 @@ dev/projeto-guia2/    projeto de referência do Projeto-guia 2 (API, ingestão, 
 | `mapa-python-roteiro`, `-estudadas`, `-quiz` | roteiro, estações estudadas e teste rápido |
 | `mapa-python-timer`, `-timer-som` | estado do timer e som ligado/desligado |
 | `mapa-python-offline` | dia em que o "Preparar para usar sem internet" terminou |
+| `mapa-python-stlite`, `-stlite-preparar` | o painel que o "▶ Abrir o painel" abre; a lista de painéis durante o preparo (apagada no fim) |
 | `mapa-python-revisao` | revisão espaçada: itens errados e a próxima data de cada um |
 
 ## Rodar localmente
 
-Abra o `index.html` direto no navegador, ou sirva a pasta por HTTP (por exemplo `python -m http.server`). O site precisa de internet para o Pyodide e as fontes.
+Abra o `index.html` direto no navegador, ou sirva a pasta por HTTP (por exemplo `python -m http.server`). O site precisa de internet para o Pyodide e as fontes, a não ser que tenha sido preparado para usar sem internet (só por HTTP: `http://localhost` conta como site seguro, e o service worker funciona).
 
 ## Publicar
 
