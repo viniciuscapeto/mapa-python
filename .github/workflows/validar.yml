@@ -103,6 +103,9 @@ jobs:
           node-version: 22
       - name: Solução passa e código inicial falha, no Chrome
         run: node dev/testar_navegador.mjs ${{ matrix.modo }}
+      # a execução completa vai na ordem das aulas (FastAPI na tl-2, Streamlit depois); o aluno pode fazer ao contrário
+      - name: Streamlit antes do FastAPI, na mesma página (versões das dependências compatíveis)
+        run: node dev/testar_navegador.mjs ${{ matrix.modo }} tl-5 tl-2
       - name: Sem internet (sw.js e o botão "Preparar para usar sem internet"; só por HTTP)
         if: matrix.modo == ''
         run: node dev/testar_offline.mjs

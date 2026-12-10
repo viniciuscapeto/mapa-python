@@ -60,6 +60,11 @@ function md(src){
    num worker clássico. Os exercícios são testados nas duas versões (dev/testar_exercicios.mjs e o CI). */
 const MODULO=location.protocol!=="file:";
 const STREAMLIT="1.68.0";   /* a mesma versão de dev/requirements-exercicios.txt */
+/* As dependências do Streamlit que o AppTest usa. No Pyodide 314, todas vêm do pacote do próprio Pyodide, com a
+   versão fixada por ele. No 0.27.8 (file://), duas precisam de versão escrita aqui: o starlette não vem no pacote
+   (sem versão, viria a mais nova do PyPI, e o FastAPI da aula tl-2 pede menos que 0.47; com Streamlit antes,
+   o FastAPI não instalava), e o altair do pacote é o 5.4.1, que o Streamlit 1.68 recusa. */
+const STL_DEPS=["pyarrow","protobuf","typing-extensions","click","anyio","packaging"].concat(MODULO?["starlette","altair"]:["starlette==0.46.2","altair==5.5.0"]);
 const PYO=MODULO?"https://cdn.jsdelivr.net/pyodide/v314.0.8/full/":"https://cdn.jsdelivr.net/pyodide/v0.27.8/full/";
 const WSRC=(MODULO?`import {loadPyodide} from "${PYO}pyodide.mjs";`:`importScripts("${PYO}pyodide.js");`)+`
 const ready=loadPyodide({indexURL:"${PYO}"});
@@ -82,7 +87,7 @@ self.onmessage=async e=>{
     if(/^\\s*(from|import)\\s+streamlit\\b/m.test(src)&&!self.__streamlit){
       const cala={batched:()=>{}};py.setStdout(cala);py.setStderr(cala);
       for(let t=0;;t++){   /* são uns 15 pacotes do PyPI: um download que cai tenta de novo */
-        try{await py.loadPackage("micropip",{messageCallback:()=>{},errorCallback:()=>{}});await py.runPythonAsync("import micropip\\nawait micropip.install('streamlit==${STREAMLIT}', deps=False)\\nawait micropip.install(['pyarrow', 'protobuf', 'typing-extensions', 'click', 'starlette', 'anyio', 'packaging', 'altair'])");break}
+        try{await py.loadPackage("micropip",{messageCallback:()=>{},errorCallback:()=>{}});await py.runPythonAsync("import micropip\\nawait micropip.install('streamlit==${STREAMLIT}', deps=False)\\nawait micropip.install(${JSON.stringify(STL_DEPS).replace(/"/g,"'")})");break}
         catch(e){if(t>=2){stage="boot";throw new Error("Não consegui baixar o Streamlit (uns 15 MB, só na primeira vez). Confira a internet e clique de novo.\\n("+String(e&&e.message||e).trim().split("\\n").pop()+")")}}
         await new Promise(r=>setTimeout(r,1500*(t+1)));
       }

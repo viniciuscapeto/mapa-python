@@ -103,7 +103,9 @@ await cdp("Page.navigate", { url: base });
 for (let i = 0; i < 40 && !(await avalia("!!(window.AULAS && document.getElementById('aula'))")); i++) await dorme(250);
 
 const lista = await avalia(`window.AULAS.flatMap(m => m.aulas.filter(a => a.ex).map(a => ({ id: a.id, t: a.t, sol: a.ex.sol, start: a.ex.start, sql: a.ex.mode === 'sql' })))`);
-const alvos = filtro.length ? lista.filter(e => filtro.includes(e.id)) : lista;
+// com ids, a ordem é a da linha de comando: o worker é o mesmo para a página toda, então "tl-5 tl-2"
+// confere o FastAPI depois do Streamlit (os pacotes que um instala não podem quebrar o outro)
+const alvos = filtro.length ? filtro.map(id => lista.find(e => e.id === id)).filter(Boolean) : lista;
 if (!alvos.length && !comStreamlit) { console.error("Nenhum exercício encontrado."); anota("Página", "nenhum exercício encontrado em " + base); sair(1); }
 console.log(`${porArquivo ? "file://" : "HTTP"} · ${alvos.length} exercício(s) · ${base}`);
 
