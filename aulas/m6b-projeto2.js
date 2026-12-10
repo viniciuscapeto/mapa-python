@@ -2001,8 +2001,8 @@ Para usar:
 Com Docker Desktop, o caminho é o ‹docker-compose.yaml› oficial ("Running Airflow in Docker", na documentação do Airflow):
 
 1. Instale o Docker Desktop.
-2. Na pasta do projeto, baixe o ‹docker-compose.yaml› da versão 3 do Airflow, seguindo a documentação, e crie as pastas ‹logs› e ‹plugins› (a ‹dags› você já tem).
-3. No bloco ‹x-airflow-common› do arquivo: acrescente ‹_PIP_ADDITIONAL_REQUIREMENTS: "dbt-duckdb pyarrow requests"› ao ‹environment› e o volume ‹- ./:/opt/projeto› aos ‹volumes›, para o DAG enxergar o código e os dados.
+2. Na pasta do projeto, baixe o ‹docker-compose.yaml› da versão 3 do Airflow, seguindo a documentação, e crie as pastas ‹logs› e ‹plugins› (a ‹dags› você já tem). Crie também um arquivo ‹.env›, com uma linha só: ‹AIRFLOW_UID=50000›. Sem ele, o compose para com ‹env file ... .env not found›. Crie pelo VS Code (Novo arquivo): no PowerShell 5, o ‹echo AIRFLOW_UID=50000 > .env› grava o arquivo em UTF-16, e o Docker reclama de ‹unexpected character "�" in variable name›. No Linux, use ‹echo "AIRFLOW_UID=$(id -u)" > .env›.
+3. No bloco ‹x-airflow-common› do arquivo, dois ajustes. A linha ‹_PIP_ADDITIONAL_REQUIREMENTS› **já existe** no ‹environment›: troque o valor dela, para que fique ‹_PIP_ADDITIONAL_REQUIREMENTS: "dbt-duckdb pyarrow requests"› (uma segunda linha com a mesma chave dá ‹mapping key "_PIP_ADDITIONAL_REQUIREMENTS" already defined›). E acrescente o volume ‹- ./:/opt/projeto› aos ‹volumes›, logo abaixo do das ‹dags›, para o DAG enxergar o código e os dados. Confira com ‹docker compose config -q›: sem mensagem, está certo.
 4. ‹docker compose up airflow-init› e depois ‹docker compose up -d›. Abra http://localhost:8080 (usuário e senha estão na documentação).
 5. Ative o DAG ‹pipeline_loja› e dispare uma execução manual. Abra os logs de cada tarefa.
 
