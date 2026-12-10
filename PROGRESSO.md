@@ -5,7 +5,7 @@ O texto é o mesmo nos dois repositórios: `planta-web` e `mapa-python`.
 
 ## Para retomar amanhã (10/12, no PC do trabalho)
 
-**Em 10/12, no PC do trabalho:** a rodada 5 está em andamento na `wip-melhorias` (veja a seção "Rodada 5", no fim deste arquivo).
+**Em 10/12, no PC do trabalho:** a rodada 5 terminou, com as notas em **Planta Web 9,5** e **Mapa Python 9,6**. Está tudo na `main`, no ar e com o CI verde, e a `wip-melhorias` está igual à `main`. Os detalhes estão na seção "Rodada 5", no fim deste arquivo. (O texto abaixo, de 09/12, fica como histórico.)
 
 **Estado em 09/12 à noite:** tudo pronto, sem pendência. As rodadas 3 e 4 terminaram, e as notas estão em **Planta Web 9,4** e **Mapa Python 9,4**. O que existe está na `main`, no ar (GitHub Pages) e com o CI verde. A `wip-melhorias` está igual à `main` nos dois repositórios. A página central (`viniciuscapeto.github.io`) não tem nada pendente. Os detalhes de cada rodada estão nas seções "Rodada 3" e "Rodada 4", no fim deste arquivo.
 
@@ -325,4 +325,4 @@ Depois dos 5:
   - Pontos fracos que ficam:
     - Mapa Python: o modo sem internet não funciona em `file://` e precisa de uma primeira visita com internet; o stlite só fica guardado depois de abrir um painel. No Streamlit, só o pacote principal tem versão fixa (as dependências vêm na versão mais nova do PyPI); se uma delas quebrar, o CI avisa. O Codespaces do GitHub em si continua sem teste (exige login).
     - Planta Web: o conferidor do Projeto-guia depende do PC do aluno. Os mini-executores foram comparados nos matchers e consultas que os labs usam; um matcher que nenhum lab usa pode divergir sem ninguém ver. Os labs de React fora do módulo Testes não usam a mini-TL, então não entram na comparação.
-- [ ] Juntar a `wip-melhorias` na `main` nos dois repositórios, com o CI verde.
+- [x] Juntar a `wip-melhorias` na `main` nos dois repositórios, com o CI verde (10/12, fast-forward: mapa-python fbffb2c, planta-web 5f255bf). Conferido no ar: Mapa com 113 aulas, 108 exercícios e o `sw.js`; Planta com o `m11-testes.js` novo. A página central não mudou (ela lê o `total.json`).
