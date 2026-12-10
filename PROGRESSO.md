@@ -7,6 +7,8 @@ O texto é o mesmo nos dois repositórios: `planta-web` e `mapa-python`.
 
 **Estado em 09/12 à noite:** tudo pronto, sem pendência. As rodadas 3 e 4 terminaram, e as notas estão em **Planta Web 9,4** e **Mapa Python 9,4**. O que existe está na `main`, no ar (GitHub Pages) e com o CI verde. A `wip-melhorias` está igual à `main` nos dois repositórios. A página central (`viniciuscapeto.github.io`) não tem nada pendente. Os detalhes de cada rodada estão nas seções "Rodada 3" e "Rodada 4", no fim deste arquivo.
 
+Explicação em linguagem simples (rodadas 3 e 4), no claude.ai, com a mesma conta: https://claude.ai/artifact/BMs5aHK2j6pm4ocpo5D9TP
+
 ### 1. Preparar o PC do trabalho
 
 ```
