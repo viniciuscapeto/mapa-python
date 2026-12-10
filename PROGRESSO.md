@@ -219,4 +219,12 @@ A `wip-melhorias` está igual à `main` (756c74b no mapa-python, 6f5f6c1 na plan
 
 Fora do alcance (e por quê): testar o Codespaces do GitHub em si exige login na conta. O job `codespaces` usa o mesmo `.devcontainer` pelo `@devcontainers/cli`. Se a imagem do RustFS sumir, o CI avisa.
 
-Depois: rodar todos os validadores, fazer uma nova avaliação e o merge na `main`.
+Depois dos 5:
+- [x] Validadores (09/12): Planta Web com `validar.mjs` módulo por módulo, os 16 módulos certos (113 labs), mais o `playwright-real`. Mapa Python: 97/97 exercícios no Python, e no navegador nos dois modos, com o painel do Streamlit. CI verde nos dois repositórios, na última execução.
+- [x] Nova avaliação (09/12, depois da rodada 4): **Planta Web 9,4** (era 9,2) e **Mapa Python 9,4** (era 9,2).
+  - O que subiu na Planta Web: todas as 113 aulas têm lab. O lab de Playwright foi conferido contra o Playwright de verdade no CI, e os mesmos testes dão o mesmo resultado nas 4 versões do app.
+  - O que subiu no Mapa Python: Streamlit e FastAPI rodam de verdade no navegador, com a mesma API do PC e o 422 de validação real. Todas as aulas fora dos projetos-guia têm exercício (97).
+  - Pontos fracos que ficam:
+    - Mapa Python: os projetos-guia (pg, p2) continuam sem exercício no site, de propósito, porque o `conferir.py` faz esse papel no PC. O painel do Streamlit é um exemplo para abrir e mexer, sem correção automática. O site depende de CDNs (jsdelivr, PyPI no modo `file://`), e o Streamlit baixa uns 30 MB na primeira vez. O CI usa o `@devcontainers/cli`, não o Codespaces em si.
+    - Planta Web: o conferidor do Projeto-guia depende do PC do aluno. A prova contra o Playwright real cobre só o lab testes-5.
+- [ ] Juntar a `wip-melhorias` na `main` nos dois repositórios, com o CI verde.
