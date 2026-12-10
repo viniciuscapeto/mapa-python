@@ -69,6 +69,13 @@ self.onmessage=async e=>{
     const py=await ready;
     py.setStdout({batched:s=>out.push(s)});py.setStderr({batched:s=>out.push(s)});
     const src=parts.map(p=>p.code).join("\\n");
+    /* FastAPI: o Pyodide 314 traz no pacote; no 0.27.8 (file://) ele vem do PyPI pelo micropip */
+    const usaFastapi=/^\\s*(from|import)\\s+fastapi\\b/m.test(src);
+    if(usaFastapi&&!${MODULO}&&!self.__fastapi){
+      const cala={batched:()=>{}};py.setStdout(cala);py.setStderr(cala);   /* sem as mensagens "Loading ..." na saída do aluno */
+      await py.loadPackage("micropip",{messageCallback:()=>{}});await py.runPythonAsync("import micropip\\nawait micropip.install(['fastapi==0.115.12'])");self.__fastapi=1;
+      py.setStdout({batched:s=>out.push(s)});py.setStderr({batched:s=>out.push(s)});
+    }
     for(let t=0;;t++){
       const errs=[];
       await py.loadPackagesFromImports(src,{messageCallback:()=>{},errorCallback:m=>errs.push(m)});
@@ -80,6 +87,9 @@ self.onmessage=async e=>{
        foi importado antes do pyarrow ser baixado, ele tenta "remendar" o pyarrow novo e quebra
        (ArrowKeyError: arrow.py_extension_type). Marcar o remendo como feito evita isso. */
     py.runPython("import sys as _s\\nif 'pandas' in _s.modules and 'pyarrow' not in _s.modules:\\n    try:\\n        import pyarrow as _pa\\n        _pa._hotfix_installed = True\\n    except ImportError:\\n        pass");
+    /* O Pyodide não tem threads, e o FastAPI roda as rotas com def comum numa thread (run_in_threadpool).
+       Aqui elas rodam direto: o aluno escreve a API igual à do PC. */
+    if(usaFastapi)py.runPython("import fastapi.routing as _r, fastapi.dependencies.utils as _d\\nasync def _direto(f, *a, **k):\\n    return f(*a, **k)\\n_r.run_in_threadpool = _d.run_in_threadpool = _direto");
     postMessage({id,running:1});
     const ns=py.globals.get("dict")();
     for(const p of parts){stage=p.k;if(p.k==="check")ns.set("_saida",out.join("\\n"));await py.runPythonAsync(p.code,{globals:ns,filename:"<"+p.k+">"})}

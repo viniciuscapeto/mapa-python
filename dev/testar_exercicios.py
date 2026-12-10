@@ -1,6 +1,12 @@
 # Chamado por dev/testar_exercicios.mjs (não rode direto).
 # Cada exercício roda num diretório temporário novo e num namespace novo, como no Pyodide do site.
-import contextlib, io, json, os, sys, tempfile
+import ast, asyncio, contextlib, inspect, io, json, os, sys, tempfile
+
+def executar(cod, nome, ns):
+    # como o runPythonAsync do Pyodide: aceita await no nível de cima (usado nas aulas de API)
+    r = eval(compile(cod, nome, "exec", flags=ast.PyCF_ALLOW_TOP_LEVEL_AWAIT), ns)
+    if inspect.iscoroutine(r):
+        asyncio.run(r)
 
 def rodar(ex, qual):
     ns, out = {"__name__": "__main__"}, io.StringIO()
@@ -9,11 +15,11 @@ def rodar(ex, qual):
         with contextlib.redirect_stdout(out):
             for nome, cod in zip(("prelude", "prep"), ex["pre"]):
                 if cod:
-                    exec(compile(cod, f"<{nome}>", "exec"), ns)
-            exec(compile(ex[qual]["user"], "<user>", "exec"), ns)
+                    executar(cod, f"<{nome}>", ns)
+            executar(ex[qual]["user"], "<user>", ns)
         ns["_saida"] = out.getvalue().rstrip("\n")
         with contextlib.redirect_stdout(io.StringIO()):
-            exec(compile(ex[qual]["check"], "<check>", "exec"), ns)
+            executar(ex[qual]["check"], "<check>", ns)
         return "passa"
     except AssertionError as e:
         return "falha: " + str(e)[:90]

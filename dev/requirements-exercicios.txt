@@ -5,3 +5,5 @@ polars
 duckdb
 pytest
 pydantic
+fastapi
+httpx

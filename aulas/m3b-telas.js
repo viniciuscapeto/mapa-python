@@ -142,7 +142,7 @@ q:[
 body:R`
 Outro sistema quer consultar o status dos backups automaticamente, sem abrir painel nenhum. Você publica uma **API**: endereços que devolvem JSON. Com o **FastAPI**, cada função Python vira uma rota:
 
-~~~pyx
+~~~py
 # api.py
 from fastapi import FastAPI, HTTPException
 import pandas as pd
@@ -167,14 +167,47 @@ def detalhe(nome: str):
     if linhas.empty:
         raise HTTPException(status_code=404, detail=f"banco {nome} não encontrado")
     return {"banco": nome, "historico": linhas[["data", "gb"]].astype(str).to_dict(orient="records")}
+
+# chamar a API sem servidor (explicado logo abaixo)
+import httpx
+async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://api") as cliente:
+    r = await cliente.get("/bancos", params={"servidor": "SRVORA01"})
+    print(r.status_code, r.json())
+    r = await cliente.get("/bancos/XYZ")
+    print(r.status_code, r.json())
 ~~~
 
-Para rodar: ‹python -m pip install "fastapi[standard]"› e ‹fastapi dev api.py›. Abra ‹http://127.0.0.1:8000/docs›: o FastAPI gera sozinho uma página onde dá para testar cada rota.
+Esse é um FastAPI de verdade, rodando aqui no navegador. As rotas são as mesmas que você escreveria no PC.
+
+No seu PC, para subir como servidor: ‹python -m pip install "fastapi[standard]"› e ‹fastapi dev api.py›. Abra ‹http://127.0.0.1:8000/docs›: o FastAPI gera sozinho uma página onde dá para testar cada rota.
+
+## Testar a API sem subir servidor
+
+O ‹httpx.AsyncClient› com ‹ASGITransport(app=app)› entrega o pedido direto ao ‹app›, sem rede e sem porta aberta. É o jeito que a documentação do FastAPI ensina para testes, e o mesmo que o ✓ Verificar usa. Como o cliente é assíncrono, as chamadas levam ‹await›, e o bloco abre com ‹async with›.
+
+No PC, num arquivo de teste do pytest, o mais comum é a versão síncrona: ‹from fastapi.testclient import TestClient› e ‹cliente = TestClient(app)›, com ‹cliente.get(...)› sem ‹await›. Ela precisa de threads, que o Python do navegador não tem, por isso aqui usamos a assíncrona.
 
 ## O que o FastAPI faz por você
 
 - **parâmetros pelos tipos**: ‹servidor: str | None = None› vira ‹?servidor=SRVSQL01› opcional; ‹nome: str› na rota vira parte do endereço;
 - **validação**: se a rota espera ‹dias: int› e chega ‹?dias=abc›, ele devolve erro 422 explicando, sem você escrever nada;
+
+~~~py
+from fastapi import FastAPI
+import httpx
+
+app = FastAPI()
+
+@app.get("/crescimento")
+def crescimento(dias: int = 7):
+    return {"dias": dias}
+
+async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://api") as cliente:
+    print((await cliente.get("/crescimento", params={"dias": 30})).json())
+    r = await cliente.get("/crescimento", params={"dias": "abc"})
+    print(r.status_code, r.json()["detail"][0]["msg"])
+~~~
+
 - **JSON automático**: devolveu dict ou lista, sai JSON;
 - **documentação** em ‹/docs›, que já serve de manual para quem vai consumir.
 
@@ -190,7 +223,7 @@ Para rodar: ‹python -m pip install "fastapi[standard]"› e ‹fastapi dev api
 
 ## Mesma regra do painel: lógica separada
 
-A função da rota deveria só receber, chamar a lógica e devolver. A lógica é uma função comum, testável sem servidor. É ela que o exercício pede.
+A função da rota deveria só receber, chamar a lógica e devolver. A lógica é uma função comum, testável sem servidor. No exercício, ela já vem pronta, e você liga a função a uma rota.
 
 ~~~py
 import pandas as pd
@@ -202,38 +235,17 @@ print(df[df["data"] == df["data"].max()][["banco", "servidor", "gb"]].to_dict(or
 `,
 ex:{mode:"py",
 enun:R`
-Escreva ‹status_banco(df, nome, limite_gb=400)›, a lógica da rota ‹/bancos/{nome}/status›:
+A lógica ‹status_banco› já está pronta (ela devolve o último tamanho, o crescimento e o alerta de um banco, ou levanta ‹KeyError›). Falta a **API**. No ‹app›, crie a rota ‹GET /bancos/{nome}/status›:
 
-- se o banco não existir em ‹df›, levante ‹KeyError› (a rota transformaria em 404);
-- senão, devolva um dicionário com ‹"banco"›, ‹"gb"› (o valor da data mais recente **daquele banco**), ‹"crescimento_gb"› (último menos o anterior, arredondado a 1 casa; ‹None› se só houver uma medição) e ‹"alerta"› (‹True› se ‹gb› for maior ou igual a ‹limite_gb›).
-`,
-start:R`import pandas as pd
+- recebe ‹limite_gb› pela query string (‹?limite_gb=250›), um número com padrão ‹400›;
+- devolve o dicionário de ‹status_banco› (status 200);
+- se o banco não existir, responde **404** com ‹detail› igual a ‹"banco NOME não encontrado"› (troque NOME pelo nome pedido).
 
-def status_banco(df, nome, limite_gb=400):
-    pass
-
-df = pd.read_csv("coleta.csv", parse_dates=["data"])
-print(status_banco(df, "ERP_PROD"))
+Depois, no bloco ‹async with›, guarde em ‹r_erp› a resposta de ‹/bancos/ERP_PROD/status› e em ‹r_xyz› a de ‹/bancos/XYZ/status›.
 `,
-check:R`import pandas as pd
-df0 = pd.read_csv("coleta.csv", parse_dates=["data"])
-r = status_banco(df0, "ERP_PROD")
-assert isinstance(r, dict), "Devolva um dicionário."
-assert r.get("banco") == "ERP_PROD" and r.get("gb") == 412.7, f"ERP_PROD: gb deveria ser 412.7 (a data mais recente). Veio {r}."
-assert r.get("crescimento_gb") == 2.5, f"crescimento_gb do ERP_PROD deveria ser 2.5, veio {r.get('crescimento_gb')}."
-assert r.get("alerta") is True or r.get("alerta") == True, "412.7 >= 400: alerta deveria ser True."
-r = status_banco(df0, "DW")
-assert r["alerta"] == False and r["crescimento_gb"] == 0.4, f"DW: alerta False e crescimento 0.4. Veio {r}."
-r = status_banco(df0, "FIN")
-assert r["crescimento_gb"] is None, "FIN só tem uma medição: crescimento_gb deve ser None."
-assert status_banco(df0, "MES", limite_gb=250)["alerta"] == True, "Com limite_gb=250, MES (250.0) deve estar em alerta (>=)."
-try:
-    status_banco(df0, "NAO_EXISTE")
-    assert False, "Para banco inexistente, a função deveria levantar KeyError."
-except KeyError:
-    pass
-`,
-sol:R`import pandas as pd
+start:R`from fastapi import FastAPI, HTTPException
+import httpx
+import pandas as pd
 
 def status_banco(df, nome, limite_gb=400):
     h = df[df["banco"] == nome].sort_values("data")
@@ -244,13 +256,61 @@ def status_banco(df, nome, limite_gb=400):
     return {"banco": nome, "gb": gb, "crescimento_gb": cresc, "alerta": gb >= limite_gb}
 
 df = pd.read_csv("coleta.csv", parse_dates=["data"])
-print(status_banco(df, "ERP_PROD"))
+app = FastAPI(title="Monitor de bancos")
+
+# TODO: a rota GET /bancos/{nome}/status
+
+async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://api") as cliente:
+    r_erp = None   # TODO
+    r_xyz = None   # TODO
+print(r_erp, r_xyz)
 `,
-dica:R`Filtre o banco e ordene por data: ‹h = df[df["banco"] == nome].sort_values("data")›. Se ‹h.empty›, ‹raise KeyError(nome)›. O último valor é ‹h["gb"].iloc[-1]› e o anterior, ‹h["gb"].iloc[-2]›.`},
+check:R`import httpx
+assert r_erp is not None and r_xyz is not None, "Guarde as duas respostas em r_erp e r_xyz (com await cliente.get(...))."
+assert r_erp.status_code == 200, f"/bancos/ERP_PROD/status deveria dar 200; deu {r_erp.status_code}. A rota existe? O caminho é /bancos/{{nome}}/status."
+assert r_erp.json() == {"banco": "ERP_PROD", "gb": 412.7, "crescimento_gb": 2.5, "alerta": True}, f"A resposta deveria ser o dicionário de status_banco; veio {r_erp.json()}."
+assert r_xyz.status_code == 404, f"Banco inexistente deveria dar 404; deu {r_xyz.status_code}. Troque o KeyError por HTTPException(status_code=404, ...)."
+assert r_xyz.json() == {"detail": "banco XYZ não encontrado"}, f"O detail do 404 deveria ser 'banco XYZ não encontrado'; veio {r_xyz.json()}."
+async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://api") as c:
+    r = await c.get("/bancos/MES/status", params={"limite_gb": 250})
+    assert r.status_code == 200 and r.json()["alerta"] is True, "Com ?limite_gb=250, o MES (250.0) deveria estar em alerta. A rota recebe limite_gb e passa para status_banco?"
+    r = await c.get("/bancos/DW/status")
+    assert r.json()["alerta"] is False, "Sem limite_gb na URL, o padrão é 400: o DW (198.3) não está em alerta."
+    r = await c.get("/bancos/DW/status", params={"limite_gb": "muito"})
+    assert r.status_code == 422, f"limite_gb='muito' deveria dar 422 (o FastAPI valida pelo tipo); deu {r.status_code}. Declare limite_gb: float = 400."
+`,
+sol:R`from fastapi import FastAPI, HTTPException
+import httpx
+import pandas as pd
+
+def status_banco(df, nome, limite_gb=400):
+    h = df[df["banco"] == nome].sort_values("data")
+    if h.empty:
+        raise KeyError(nome)
+    gb = float(h["gb"].iloc[-1])
+    cresc = round(gb - h["gb"].iloc[-2], 1) if len(h) > 1 else None
+    return {"banco": nome, "gb": gb, "crescimento_gb": cresc, "alerta": gb >= limite_gb}
+
+df = pd.read_csv("coleta.csv", parse_dates=["data"])
+app = FastAPI(title="Monitor de bancos")
+
+@app.get("/bancos/{nome}/status")
+def status(nome: str, limite_gb: float = 400):
+    try:
+        return status_banco(df, nome, limite_gb)
+    except KeyError:
+        raise HTTPException(status_code=404, detail=f"banco {nome} não encontrado")
+
+async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://api") as cliente:
+    r_erp = await cliente.get("/bancos/ERP_PROD/status")
+    r_xyz = await cliente.get("/bancos/XYZ/status")
+print(r_erp, r_xyz)
+`,
+dica:R`A rota: ‹@app.get("/bancos/{nome}/status")› sobre ‹def status(nome: str, limite_gb: float = 400):›. Dentro, ‹try: return status_banco(df, nome, limite_gb)› e ‹except KeyError: raise HTTPException(status_code=404, detail=f"banco {nome} não encontrado")›. As chamadas: ‹r_erp = await cliente.get("/bancos/ERP_PROD/status")›.`},
 faca:[
 "Instalar ‹fastapi[standard]›, rodar o ‹api.py› da aula e testar as rotas em ‹/docs›",
 "Chamar a sua API pelo Python com ‹requests.get(..., timeout=10)› (aula de requests) e ler o JSON",
-"Acrescentar a rota ‹/bancos/{nome}/status› usando a função do exercício e devolvendo 404 com ‹HTTPException›"
+"Levar a rota do exercício para o ‹api.py› do PC e escrever um teste com ‹TestClient› no pytest"
 ],
 q:[
 ["Onde o FastAPI gera a documentação interativa?",["/help","/docs","/api","/swagger.json apenas"],1,"Dá para testar cada rota pelo navegador."],
